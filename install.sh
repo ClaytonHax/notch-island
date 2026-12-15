@@ -16,7 +16,7 @@ fail() { printf "\n%s✗ %s%s\n" "$o" "$*" "$r"; exit 1; }
 ask()  {
   if [ "${NI_YES:-}" = 1 ]; then return 0; fi
   local a; printf "%s %s[y/N]%s " "$1" "$d" "$r"
-  read -r a </dev/tty || a=""
+  { read -r a </dev/tty; } 2>/dev/null || a=""
   [[ "$a" =~ ^[Yy] ]]
 }
 
