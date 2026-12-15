@@ -1,0 +1,5 @@
+/target
+/_old
+.DS_Store
+*.p12
+*.pem
