@@ -1,5 +1,7 @@
 # Notch Island
 
+![Notch Island: ask Claude from the MacBook notch](docs/hero.webp)
+
 **Ask Claude from your MacBook's notch.** Hover over the notch, type (or dictate) a question, press ⏎. If your question is about what's on your screen, a screenshot goes with it. The message opens as a new chat in the Claude desktop app and sends itself, and a little wheel in the notch shows how much of your Claude usage you've got left.
 
 Written in Rust, talking straight to AppKit and ScreenCaptureKit through [`objc2`](https://github.com/madsmtm/objc2). No Electron, no Swift, no server. Free and open source (MIT).
