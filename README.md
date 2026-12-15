@@ -8,6 +8,24 @@ Written in Rust, talking straight to AppKit and ScreenCaptureKit through [`objc2
 
 > Not affiliated with Apple or Anthropic. "Dynamic Island" is Apple's name for the iPhone feature this is inspired by.
 
+## Install
+
+Paste this into **Terminal**:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ClaytonHax/notch-island/main/install.sh | bash
+```
+
+It checks your Mac, asks to open the Claude download page if you don't have the Claude app yet, downloads the latest release, installs it to `~/Applications` and opens it. Then just hover the notch.
+
+<details>
+<summary>Prefer to download it yourself?</summary>
+
+1. Download **[NotchIsland.zip](https://github.com/ClaytonHax/notch-island/releases/latest/download/NotchIsland.zip)** and unzip it.
+2. Move **Dynamic Island.app** to your Applications folder.
+3. The app isn't notarised by Apple, so the first time: right-click it → **Open** → **Open**. (Or System Settings → Privacy & Security → **Open Anyway**.)
+</details>
+
 ---
 
 ## What it does
@@ -26,7 +44,7 @@ Written in Rust, talking straight to AppKit and ScreenCaptureKit through [`objc2
 - [Claude Code](https://claude.com/claude-code), signed in (only used for the usage wheel)
 - [Rust](https://rustup.rs) to build it
 
-## Build & run
+## Build from source
 
 ```bash
 git clone https://github.com/ClaytonHax/notch-island.git
