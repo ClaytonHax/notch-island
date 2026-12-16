@@ -442,8 +442,7 @@ impl Island {
         unsafe {
             self.panel.setIgnoresMouseEvents(true);
             self.panel.makeFirstResponder(None);
-            self.panel.orderOut(None);
-            self.panel.orderFrontRegardless();
+            // give focus back without hiding the window (hiding + re-showing caused a one-frame jump)
             if let Some(a) = self.prev_app.take() { a.activateWithOptions(NSApplicationActivationOptions::empty()); }
         }
     }
@@ -644,9 +643,20 @@ impl Island {
             else { Layout::Idle };
 
         let (tw, th, tr) = self.size_of(self.layout);
-        self.w.step(tw, dt, 0.42, 0.84);
-        self.h.step(th, dt, 0.40, 0.88);
-        self.r.step(tr, dt, 0.42, 1.0);
+        let closing = th < self.h.x - 0.5;
+        if closing {
+            // content fades first (see vis_open below), then the shape tucks back with a soft bounce
+            let delay = self.vis_open > 0.35;
+            if !delay {
+                self.w.step(tw, dt, 0.36, 0.74);
+                self.h.step(th, dt, 0.34, 0.80);
+                self.r.step(tr, dt, 0.34, 0.95);
+            }
+        } else {
+            self.w.step(tw, dt, 0.42, 0.84);
+            self.h.step(th, dt, 0.40, 0.88);
+            self.r.step(tr, dt, 0.42, 1.0);
+        }
         self.bump.step(0.0, dt, 0.22, 0.7);
         let W = px((self.w.x + self.bump.x * 8.0).max(10.0));
         let H = px((self.h.x + self.bump.x * 2.0).max(10.0));
@@ -659,7 +669,7 @@ impl Island {
             if cur.size.width != f.size.width || cur.size.height != f.size.height || cur.origin.x != f.origin.x || cur.origin.y != f.origin.y {
                 self.panel.setFrame_display(f, true);
             }
-            let key = if self.layout == Layout::Open { (0.14 * smooth(0.3, 1.0, p) * 100.0).round() / 100.0 } else { 0.0 };
+            let key = ((0.14 * self.vis_open.max(if self.layout == Layout::Open { smooth(0.3, 1.0, p) } else { 0.0 })) * 100.0).round() / 100.0;
             let shape_now = (W, H, (R * 2.0).round() / 2.0, key);
             if shape_now != self.last_shape {
                 self.last_shape = shape_now;
@@ -670,7 +680,7 @@ impl Island {
             }
         }
 
-        let k = 1.0 - (-dt * 16.0).exp();
+        let k = if self.layout == Layout::Open { 1.0 - (-dt * 16.0).exp() } else { 1.0 - (-dt * 26.0).exp() };
         let to = (self.layout == Layout::Open) as i32 as f64;
         let tc = (self.layout == Layout::Compact) as i32 as f64;
         self.vis_open += (to - self.vis_open) * k;
