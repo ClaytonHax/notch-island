@@ -11,7 +11,9 @@
 mod apps;
 mod ask;
 mod calendar;
+mod catalog;
 mod chat;
+mod library;
 mod media;
 mod notifs;
 mod pacer;
@@ -48,6 +50,9 @@ pub const SOCK: &str = "/tmp/notch-island.sock";
 // ============================================================================
 // Single instance + "open settings" messages
 // ============================================================================
+
+/// Wakes the island's frame loop from AppKit callbacks (e.g. the library's Add button).
+pub fn wake_now() { PACER.with(|p| if let Some(h) = p.borrow().as_ref() { h.wake_now(); }); }
 
 fn send(msg: &serde_json::Value) -> bool {
     match UnixStream::connect(SOCK) {
@@ -366,7 +371,7 @@ enum Live { Send, Music, Calendar, Update }
 enum Layout { Idle, Compact(Live), Banner, Prompt, Open }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Hit { Tab(AppId), Gear, Cam, Mic, Send, Field, Prev, PlayPause, Next, Seek, Art, Notif(usize), Action, Cal(usize), Banner, Skip, Update, Badge }
+enum Hit { Tab(AppId), Gear, Cam, Mic, Send, Field, Prev, PlayPause, Next, Seek, Art, Notif(usize), AppNotif(usize), Action, Cal(usize), Banner, Skip, Update, Badge }
 
 struct ActionBtn { bg: Retained<NSBox>, label: Label }
 
@@ -426,6 +431,8 @@ struct UpdateViews {
 
 const UPDATE_BLUE: (f64, f64, f64) = (0.22, 0.52, 1.0);
 
+/// How far outside the open island the pointer may stray before it counts as leaving.
+const HOVER_PAD: f64 = 12.0;
 const NOTIF_ROWS: usize = 3;
 const CAL_ROWS: usize = 3;
 const BARS: usize = 4;
@@ -437,6 +444,11 @@ struct Island {
     target: Retained<ActionTarget>,
     settings_rx: Receiver<()>,
     settings_win: Option<settings::SettingsWindow>,
+    library: Option<library::LibraryWindow>,
+    /// custom-app panel: header icon, last notification ids shown, whether the app is installed
+    custom_icon: Retained<NSImageView>,
+    custom_ids: [i64; NOTIF_ROWS],
+    custom_installed: bool,
     dock_shown: bool,
     pacer: pacer::Handle,
 
@@ -533,11 +545,14 @@ impl Island {
     fn s(&self) -> f64 { self.settings.expanded_scale }
     fn wing(&self) -> f64 { self.nh + 8.0 }
     fn pw(&self) -> f64 { 500.0 * self.s() }
-    fn tab_step(&self) -> f64 { 30.0 * self.s() }
+    fn tab_step(&self) -> f64 {
+        let full = 30.0 * self.s();
+        if self.tabs_in_ear() { full } else { full.min((self.pw() - 36.0 * self.s()) / self.enabled.len().max(1) as f64) }
+    }
     /// Tabs sit in the "ear" left of the notch when they fit; otherwise in a row below it.
     fn tabs_in_ear(&self) -> bool {
         let ear = (self.pw() - self.nw) / 2.0 - 18.0 * self.s() - 10.0;
-        self.enabled.len() as f64 * self.tab_step() <= ear
+        self.enabled.len() as f64 * 30.0 * self.s() <= ear
     }
     fn show_tabs(&self) -> bool { self.enabled.len() > 1 }
     fn content_top(&self) -> f64 {
@@ -550,6 +565,10 @@ impl Island {
         if self.enabled.is_empty() { return 64.0 * s; }
         match self.tab {
             a if a.is_ai() => 30.0 * s + 6.0 * s + 15.0 * s + 14.0 * s,
+            a if a.is_custom() => {
+                let n = self.custom_notifs().len();
+                40.0 * s + if a.has_field() { 36.0 * s } else { 0.0 } + n as f64 * 38.0 * s + if n > 0 { 8.0 * s } else { 4.0 * s }
+            }
             AppId::Music => 66.0 * s + 16.0 * s,
             AppId::Notifications => {
                 if self.notifs.access() != notifs::Access::Ok { return 64.0 * s; }
@@ -563,6 +582,13 @@ impl Island {
             }
             _ => 64.0 * s,
         }
+    }
+
+    /// Recent notifications from the current custom app (needs the notifications backend to have access).
+    fn custom_notifs(&self) -> Vec<notifs::Notif> {
+        let Some(b) = self.tab.bundle() else { return Vec::new() };
+        if self.notifs.access() != notifs::Access::Ok { return Vec::new(); }
+        self.notifs.recent().iter().filter(|n| n.bundle.eq_ignore_ascii_case(b)).take(NOTIF_ROWS).cloned().collect()
     }
 
     fn size_of(&self, l: Layout) -> (f64, f64, f64) {
@@ -604,8 +630,11 @@ impl Island {
         let has = |a| en.contains(&a);
         let (m, n, c) = (has(AppId::Music), has(AppId::Notifications), has(AppId::Calendar));
         self.media.set_enabled(m);
-        self.notifs.set_enabled(n);
+        // custom apps show their own notifications: the backend is push-driven (kqueue), so it costs nothing idle
+        let any_custom = self.enabled.iter().any(|a| a.is_custom());
+        self.notifs.set_enabled(n || any_custom);
         self.cal.set_enabled(c);
+        self.sync_tabs();
         if !self.enabled.contains(&self.tab) {
             if let Some(t) = self.enabled.first().copied() { self.set_tab(t, false); }
         }
@@ -613,12 +642,27 @@ impl Island {
         if !has(AppId::Claude) { self.ping_at = None; }
     }
 
+    /// Tab icons follow the apps list: create views for new apps, drop the ones that were removed.
+    fn sync_tabs(&mut self) {
+        let all: Vec<AppId> = self.settings.apps.iter().map(|a| a.0).collect();
+        self.tabs.retain(|(a, v)| { let keep = all.contains(a); if !keep { unsafe { v.removeFromSuperview(); } } keep });
+        let content = self.panel.contentView().unwrap();
+        for a in all {
+            if self.tabs.iter().any(|t| t.0 == a) { continue; }
+            let iv = image_view(self.mtm);
+            set_app_icon(&iv, a);
+            unsafe { content.addSubview(&iv); }
+            self.tabs.push((a, iv));
+        }
+    }
+
     fn set_tab(&mut self, t: AppId, animate: bool) {
         if self.tab == t && animate { return; }
         self.tab = t;
         self.tab_in = if animate { 0.0 } else { 1.0 };
         self.hover_hit = None;
-        if t.is_ai() {
+        if t.is_custom() { set_app_icon(&self.custom_icon, t); self.custom_installed = apps::installed_path(t).is_some(); }
+        if t.has_field() {
             unsafe { self.ask.field.setPlaceholderString(Some(&ns(t.placeholder()))); }
             set_app_icon(&self.ask.icon, t);
             self.cache[0] = -1;
@@ -627,6 +671,8 @@ impl Island {
         } else if self.open {
             unsafe { let _ = self.panel.makeFirstResponder(None); }
         }
+        // switching (by key or click) to an app that closes when you move away drops the pin
+        if self.open && self.settings.close_mode(t) == settings::CloseMode::Leave { self.pinned = false; }
         if self.open && t == AppId::Calendar && self.cal.access() == calendar::Access::NotAsked { self.cal.request_access(); }
         if self.settings.last_app != t.key() { self.settings.last_app = t.key().into(); self.settings.save(); }
         if self.open && t == AppId::Claude { self.maybe_ping(); }
@@ -694,11 +740,11 @@ impl Island {
         }
         // The field is still hidden while the panel springs open, and macOS won't focus a
         // hidden view, so focus it on the first frame it's visible (see apply_focus).
-        self.want_focus = self.tab.is_ai();
+        self.want_focus = self.tab.has_field();
     }
 
     fn apply_focus(&mut self) {
-        if !self.open || !self.tab.is_ai() { self.want_focus = false; return; }
+        if !self.open || !self.tab.has_field() { self.want_focus = false; return; }
         unsafe {
             if self.ask.field.isHidden() {
                 // never keep frames running for a field that won't show
@@ -729,12 +775,28 @@ impl Island {
             self.panel.setIgnoresMouseEvents(true);
             self.panel.makeFirstResponder(None);
             // give focus back without hiding the window (hiding + re-showing caused a one-frame jump)
-            if let Some(a) = self.prev_app.take() { a.activateWithOptions(NSApplicationActivationOptions::empty()); }
+            // keep it (don't take): a quick reopen happens while we're still frontmost and must hand back to the same app
+            if let Some(a) = &self.prev_app { a.activateWithOptions(NSApplicationActivationOptions::empty()); }
         }
     }
 
     // ---------------- sending ----------------
+    /// Return in a custom app's panel: run its quick action with the text (or just open the app).
+    fn submit_custom(&mut self) {
+        let text = self.field_text();
+        let t = text.trim().to_string();
+        let tab = self.tab;
+        self.remember(&t);
+        self.hist_pos = None;
+        unsafe { self.ask.field.setStringValue(&ns("")); }
+        self.cache[1] = -1;
+        if t.is_empty() { apps::open_app(tab); } else { apps::run_action(tab, &t); }
+        self.prev_app = None; // the other app is coming forward
+        self.close_panel();
+    }
+
     fn submit(&mut self) {
+        if self.tab.is_custom() { if self.tab.has_field() { self.submit_custom(); } return; }
         if !self.tab.is_ai() { return; }
         let text = self.field_text();
         let attach = self.will_attach();
@@ -772,7 +834,7 @@ impl Island {
 
     /// ↑ (older) / ↓ (newer) through history; ↓ past the newest brings back what you were typing.
     fn browse_history(&mut self, older: bool) {
-        if !self.tab.is_ai() || self.history.is_empty() { return; }
+        if !self.tab.has_field() || self.history.is_empty() { return; }
         let cur = self.field_text();
         // typing after recalling something starts a fresh browse from the top
         if let Some((i, _)) = &self.hist_pos { if self.history.get(*i).map(|h| *h != cur).unwrap_or(true) { self.hist_pos = None; } }
@@ -902,11 +964,14 @@ impl Island {
         let mut soon = |t: f64| { if t < later { later = t; } };
 
         // settings
+        let adds = library::take_adds();
+        if !adds.is_empty() { self.add_apps(adds); }
+        if let Some(l) = &mut self.library { l.poll(); }
         let actions: Vec<isize> = ACTIONS.with(|a| a.borrow_mut().drain(..).collect());
         if !actions.is_empty() { self.handle_settings(actions); }
         while self.settings_rx.try_recv().is_ok() { self.open_settings(); }
         if self.dock_shown {
-            if self.settings_win.as_ref().map(|w| !w.is_visible()).unwrap_or(true) {
+            if self.settings_win.as_ref().map(|w| !w.is_visible()).unwrap_or(true) && !self.library.as_ref().map(|l| l.is_visible()).unwrap_or(false) {
                 self.handle_settings(vec![]);
                 unsafe { NSApplication::sharedApplication(self.mtm).setActivationPolicy(NSApplicationActivationPolicy::Accessory); }
                 self.dock_shown = false;
@@ -976,7 +1041,7 @@ impl Island {
         {
             let (zw, zh, _) = self.size_of(if self.open { Layout::Open } else { self.layout });
             let z = self.frame_at(zw, zh);
-            let pad = if self.open { 12.0 } else { 2.0 };
+            let pad = if self.open { HOVER_PAD } else { 2.0 };
             let over = mouse.x >= z.origin.x - pad && mouse.x <= z.origin.x + z.size.width + pad
                 && mouse.y >= z.origin.y - pad && mouse.y <= z.origin.y + z.size.height + 1.0;
             if over {
@@ -989,7 +1054,7 @@ impl Island {
             } else {
                 self.hover_in = None;
                 // typing counts as a click for apps that stay open after one (the draft is in history anyway)
-                if self.open && !self.pinned && self.tab.is_ai() && self.sticky() && !self.field_text().trim().is_empty() { self.pinned = true; }
+                if self.open && !self.pinned && self.tab.has_field() && self.sticky() && !self.field_text().trim().is_empty() { self.pinned = true; }
                 if self.open && !self.pinned {
                     let since = *self.hover_out.get_or_insert(now);
                     let left = 0.22 - since.elapsed().as_secs_f64();
@@ -1026,7 +1091,9 @@ impl Island {
         {
             let (zw, zh, _) = self.size_of(self.layout);
             let z = self.frame_at(zw.max(self.w.x), zh.max(self.h.x));
-            self.pacer.set_zone(z);
+            // must cover the hover test's padding (12 pt while open), or leaving slowly never wakes us to close
+            let pad = HOVER_PAD + 2.0;
+            self.pacer.set_zone(rect(z.origin.x - pad, z.origin.y - pad, z.size.width + 2.0 * pad, z.size.height + pad));
             self.pacer.set_zone_click_outside(self.open);
         }
 
@@ -1073,10 +1140,12 @@ impl Island {
         let k_ban = if self.layout == Layout::Banner { 1.0 - (-dt * 14.0).exp() } else { fast };
         approach(&mut self.vis_open, (self.layout == Layout::Open) as i32 as f64, k_open);
         approach(&mut self.vis_compact, matches!(self.layout, Layout::Compact(_)) as i32 as f64, fast);
-        approach(&mut self.vis_banner, (self.layout == Layout::Banner) as i32 as f64, k_ban);
+        // drop-downs wait for the open panel's content to fade first, so the two never overlap
+        let clear = self.vis_open < 0.12;
+        approach(&mut self.vis_banner, (self.layout == Layout::Banner && clear) as i32 as f64, k_ban);
         approach(&mut self.tab_in, 1.0, 1.0 - (-dt * 18.0).exp());
         let k_pr = if self.layout == Layout::Prompt { 1.0 - (-dt * 14.0).exp() } else { fast };
-        approach(&mut self.vis_prompt, (self.layout == Layout::Prompt) as i32 as f64, k_pr);
+        approach(&mut self.vis_prompt, (self.layout == Layout::Prompt && clear) as i32 as f64, k_pr);
 
         self.hits.clear();
         self.layout_open(W, H, if self.layout == Layout::Open { p } else { 1.0 }, dt);
@@ -1185,15 +1254,16 @@ impl Island {
         if pending && busy.is_none() && d > 0.5 { self.hits.push((rect(bx - 6.0, by - 6.0, rs + 12.0, rs + 12.0), Hit::Badge)); }
 
         if self.enabled.is_empty() {
-            self.hide_ai(H); self.hide_music(H); self.hide_notifs(H); self.hide_cal(H);
+            self.hide_ai(H, false); self.hide_music(H); self.hide_notifs(H); self.hide_cal(H); self.hide_custom(H);
             self.layout_empty(el, top, pw, H, d, "No apps in your island yet", "Pick the apps you want in Settings.", Some("Open Settings"));
             return;
         }
 
-        if tab.is_ai() { self.layout_ask(el, top, pw, H, fade); } else { self.hide_ai(H); }
+        if tab.is_ai() { self.layout_ask(el, top, pw, H, fade); } else { self.hide_ai(H, tab.is_custom() && tab.has_field()); }
         if tab == AppId::Music { self.layout_music(el, top, pw, H, fade); } else { self.hide_music(H); }
         let mut generic = false;
-        if tab == AppId::Notifications { generic = self.layout_notifs(el, top, pw, H, fade); } else { self.hide_notifs(H); }
+        if tab == AppId::Notifications { generic = self.layout_notifs(el, top, pw, H, fade); } else if !tab.is_custom() { self.hide_notifs(H); }
+        if tab.is_custom() { generic = self.layout_custom(el, top, pw, H, fade); } else { self.hide_custom(H); }
         if tab == AppId::Calendar { generic = self.layout_cal(el, top, pw, H, fade); } else { self.hide_cal(H); }
         if !generic { self.hide_generic(H); }
     }
@@ -1263,9 +1333,12 @@ impl Island {
         }
     }
 
-    fn hide_ai(&self, H: f64) {
-        for v in [&*self.ask.icon as &NSView, &self.ask.field, &self.ask.cam, &self.ask.mic, &self.ask.sendb, &self.ask.hint.v] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+    /// `keep_field`: the custom app's panel is using the field and send button (don't toggle them every frame).
+    fn hide_ai(&self, H: f64, keep_field: bool) {
+        for v in [&*self.ask.icon as &NSView, &self.ask.cam, &self.ask.mic, &self.ask.hint.v] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+        if !keep_field { for v in [&*self.ask.field as &NSView, &self.ask.sendb] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); } }
     }
+    fn hide_custom(&self, H: f64) { place(&self.custom_icon, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
     fn hide_music(&self, H: f64) {
         let m = &self.music;
         for v in [&*m.art as &NSView, &m.art_empty, &m.title.v, &m.artist.v, &m.prev, &m.play, &m.next, &m.track, &m.fill, &m.t_el.v, &m.t_rem.v, &m.src] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
@@ -1450,6 +1523,97 @@ impl Island {
             if n.is_some() && a > 0.5 { self.hits.push((rect(el + m - 8.0 * s, y - 3.0 * s, pw - 2.0 * m + 16.0 * s, row_h - 2.0 * s), Hit::Notif(i))); }
         }
         false
+    }
+
+    /// A custom app's panel: icon, name, status, an Open pill, the quick-action field and its recent notifications.
+    /// Returns true (it uses the shared title/subtitle/pill views).
+    fn layout_custom(&mut self, el: f64, top: f64, pw: f64, H: f64, a: f64) -> bool {
+        let s = self.s();
+        let m = 18.0 * s;
+        let tab = self.tab;
+        let notes = self.custom_notifs();
+        let ic = 36.0 * s;
+        place(&self.custom_icon, el + m, top + 2.0 * s, ic, ic, H, a);
+        let bw = 64.0 * s;
+        let tx = el + m + ic + 12.0 * s;
+        let tw = el + pw - m - bw - 10.0 * s - tx;
+        self.empty.set_size(14.0 * s);
+        self.empty.set(tab.title());
+        let status = if !notes.is_empty() { format!("{} recent notification{}", notes.len(), if notes.len() == 1 { "" } else { "s" }) }
+            else if self.custom_installed { "Installed".to_string() }
+            else if tab.url().is_some() { "Opens in your browser".to_string() } else { "Not installed".to_string() };
+        self.empty_sub.set_size(11.5 * s);
+        self.empty_sub.set(&status);
+        place(&self.empty.v, tx, top + 3.0 * s, tw, 18.0 * s, H, a);
+        place(&self.empty_sub.v, tx, top + 22.0 * s, tw, 16.0 * s, H, a * 0.8);
+        self.action.label.set_size(12.0 * s);
+        self.action.label.set("Open");
+        let bh = 26.0 * s;
+        let (bx, by) = (el + pw - m - bw, top + (40.0 * s - bh) / 2.0);
+        unsafe { if (self.action.bg.cornerRadius() - bh / 2.0).abs() > 0.1 { self.action.bg.setCornerRadius(bh / 2.0); } }
+        let hov = self.hover_hit == Some(Hit::Action);
+        place(&self.action.bg, bx, by, bw, bh, H, a * if hov { 1.0 } else { 0.75 });
+        place(&self.action.label.v, bx, by + (bh - 16.0 * s) / 2.0, bw, 16.0 * s, H, a);
+        if a > 0.5 { self.hits.push((rect(bx, by, bw, bh), Hit::Action)); }
+
+        let mut y = top + 40.0 * s;
+        if tab.has_field() {
+            let btn = 20.0 * s;
+            let fw = pw - 2.0 * m - btn - 10.0 * s;
+            unsafe {
+                let want = 14.0 * s;
+                if self.ask.field.font().map(|f| (f.pointSize() - want).abs() > 0.1).unwrap_or(true) {
+                    self.ask.field.setFont(Some(&NSFont::systemFontOfSize_weight(want, NSFontWeightMedium)));
+                }
+            }
+            place(&self.ask.field, el + m, y + 4.0 * s, fw, 22.0 * s, H, a);
+            let ready = !self.field_text().trim().is_empty();
+            if self.cache[1] != ready as i8 {
+                self.cache[1] = ready as i8;
+                let c = if ready { srgb(tab.accent()) } else { unsafe { NSColor::colorWithWhite_alpha(0.32, 1.0) } };
+                unsafe { self.ask.sendb.setContentTintColor(Some(&c)); }
+            }
+            let sx = el + pw - m - btn;
+            place(&self.ask.sendb, sx, y + 5.0 * s, btn, btn, H, a);
+            if a > 0.5 {
+                self.hits.push((rect(el + m, y, fw, 30.0 * s), Hit::Field));
+                self.hits.push((rect(sx - 6.0 * s, y - 1.0 * s, btn + 12.0 * s, btn + 12.0 * s), Hit::Send));
+            }
+            y += 36.0 * s;
+        }
+        // recent notifications from this app (reusing the notification rows)
+        let row_h = 38.0 * s;
+        let nic = 24.0 * s;
+        for i in 0..NOTIF_ROWS {
+            let ry = y + i as f64 * row_h;
+            let n = notes.get(i);
+            let ra = if n.is_some() { a } else { 0.0 };
+            if let Some(n) = n {
+                if self.custom_ids[i] != n.id {
+                    self.custom_ids[i] = n.id;
+                    let img = self.icon_for_bundle(&n.bundle);
+                    unsafe { self.notif_rows[i].icon.setImage(img.as_deref()); }
+                }
+                let r = &mut self.notif_rows[i];
+                let title = if n.subtitle.is_empty() { n.title.clone() } else { format!("{} · {}", n.title, n.subtitle) };
+                r.title.set(&title);
+                r.body.set(&n.body.replace('\n', " "));
+                r.when.set(&ago(n.date));
+                r.title.set_size(12.5 * s);
+                r.body.set_size(11.5 * s);
+                r.when.set_size(10.5 * s);
+            } else { self.custom_ids[i] = 0; }
+            let r = &self.notif_rows[i];
+            place(&r.icon, el + m, ry + 6.0 * s, nic, nic, H, ra);
+            let rx = el + m + nic + 10.0 * s;
+            let rw = el + pw - m - rx;
+            place(&r.head.v, 0.0, 0.0, 1.0, 1.0, H, 0.0);
+            place(&r.title.v, rx, ry + 3.0 * s, rw - 50.0 * s, 16.0 * s, H, ra);
+            place(&r.when.v, el + pw - m - 48.0 * s, ry + 4.0 * s, 48.0 * s, 14.0 * s, H, ra * 0.6);
+            place(&r.body.v, rx, ry + 19.0 * s, rw, 15.0 * s, H, ra * 0.75);
+            if n.is_some() && a > 0.5 { self.hits.push((rect(el + m - 8.0 * s, ry - 1.0 * s, pw - 2.0 * m + 16.0 * s, row_h - 2.0 * s), Hit::AppNotif(i))); }
+        }
+        true
     }
 
     /// Returns true if it used the shared empty/permission views.
@@ -1709,10 +1873,12 @@ impl Island {
                 if let Some(n) = self.notifs.recent().get(i).cloned() { notifs::Notifs::open(&n); self.notifs.dismiss(n.id); self.close_panel(); }
             }
             Some(Hit::Cal(_)) => { calendar::Calendar::open_app(); self.close_panel(); }
+            Some(Hit::AppNotif(_)) => { apps::open_app(self.tab); self.close_panel(); }
             Some(Hit::Action) => {
                 if self.enabled.is_empty() { self.close_panel(); self.open_settings(); }
                 else {
                     match self.tab {
+                        t if t.is_custom() => { apps::open_app(t); self.close_panel(); }
                         AppId::Notifications => { notifs::Notifs::open_access_settings(); self.close_panel(); }
                         AppId::Calendar => {
                             if self.cal.access() == calendar::Access::Denied { open_calendar_privacy(); self.close_panel(); }
@@ -1727,6 +1893,43 @@ impl Island {
         }
         // a click pins apps set to "close when I click elsewhere"; the others still close when you move away
         if self.open { self.pinned = self.sticky(); }
+    }
+
+    // ---------------- app library ----------------
+    fn added_keys(&self) -> std::collections::HashSet<String> { self.settings.apps.iter().map(|a| a.0.key().to_string()).collect() }
+
+    fn open_library(&mut self) {
+        let added = self.added_keys();
+        match &mut self.library {
+            Some(l) => l.show(self.mtm, added),
+            None => {
+                let mut l = library::LibraryWindow::new(self.mtm, self.pacer.waker(), added.clone());
+                l.show(self.mtm, added);
+                self.library = Some(l);
+            }
+        }
+        self.dock_shown = true;
+    }
+
+    /// Apps picked in the library: append them (on), save, and refresh the island and Settings.
+    fn add_apps(&mut self, reqs: Vec<library::AddReq>) {
+        let mut any = false;
+        for r in reqs {
+            // ChatGPT / Perplexity / Sabine come from the library under their built-in keys
+            let id = match AppId::LIBRARY_BUILTINS.iter().find(|a| a.key() == r.key) {
+                Some(b) => *b,
+                None => apps::intern(&r.key, &r.name, r.bundle.as_deref(), r.url, r.action, r.accent),
+            };
+            any |= self.settings.add_app(id);
+        }
+        if any {
+            self.settings.save();
+            self.refresh_enabled();
+            let (mtm, settings) = (self.mtm, self.settings.clone());
+            if let Some(w) = &mut self.settings_win { w.rebuild(mtm, &self.target, &settings); }
+        }
+        let keys = self.added_keys();
+        if let Some(l) = &self.library { l.set_added(keys); }
     }
 
     // ---------------- settings ----------------
@@ -1746,6 +1949,7 @@ impl Island {
         let old = self.settings.clone();
         let mut working = self.settings.clone();
         let mut install = false;
+        let mut add_lib = false;
         for tag in actions {
             if win.apply_action(tag, &mut working) { continue; }
             match tag {
@@ -1759,6 +1963,7 @@ impl Island {
                 }
                 settings::TAG_NOTIF_ACCESS => notifs::Notifs::open_access_settings(),
                 settings::TAG_CHECK_UPDATES => self.updater.check_now(),
+                settings::TAG_ADD_APPS => add_lib = true,
                 settings::TAG_INSTALL_UPDATE => install = true,
                 settings::TAG_CAL_ACCESS => {
                     if self.cal.access() == calendar::Access::NotAsked { self.cal.request_access(); } else { open_calendar_privacy(); }
@@ -1776,8 +1981,16 @@ impl Island {
         self.settings = new;
         // the size slider fires continuously while dragging: save once it settles
         if only_size { self.save_at = Some(Instant::now() + Duration::from_millis(400)); } else if changed { self.settings.save(); }
-        if apps_changed { self.refresh_enabled(); }
+        if apps_changed {
+            self.refresh_enabled();
+            // the Closing card lists only enabled apps, in order: rebuild it in place
+            let (mtm, settings) = (self.mtm, self.settings.clone());
+            if let Some(w) = &mut self.settings_win { w.rebuild(mtm, &self.target, &settings); }
+            let keys = self.added_keys();
+            if let Some(l) = &self.library { l.set_added(keys); }
+        }
         if install { self.start_update(); }
+        if add_lib { self.open_library(); }
         if let Some(w) = &self.settings_win { w.update_labels(&self.settings); }
     }
 }
@@ -1866,7 +2079,8 @@ fn main() {
     // tabs + ears
     let tab_sel = pill(mtm, &white(0.13), 9.0);
     let hover_box = pill(mtm, &white(0.08), 10.0);
-    let tabs: Vec<(AppId, Retained<NSImageView>)> = AppId::ALL.iter().map(|&a| { let iv = image_view(mtm); set_app_icon(&iv, a); (a, iv) }).collect();
+    let tabs: Vec<(AppId, Retained<NSImageView>)> = AppId::BUILTIN.iter().map(|&a| { let iv = image_view(mtm); set_app_icon(&iv, a); (a, iv) }).collect();
+    let custom_icon = image_view(mtm);
     let gear = symbol_view(mtm, "gearshape.fill", &wht);
     let ring_v = ring::UsageRing::new(mtm);
 
@@ -1962,7 +2176,7 @@ fn main() {
 
     // z-order: highlights first, then content
     unsafe {
-        let mut views: Vec<&NSView> = vec![&tab_sel, &hover_box, &gear, &ring_v];
+        let mut views: Vec<&NSView> = vec![&tab_sel, &hover_box, &gear, &ring_v, &custom_icon];
         for (_, v) in &tabs { views.push(v); }
         views.extend([&*ask_v.icon as &NSView, &ask_v.field, &ask_v.cam, &ask_v.mic, &ask_v.sendb, &ask_v.hint.v]);
         views.extend([&*music_v.art as &NSView, &music_v.art_empty, &music_v.title.v, &music_v.artist.v, &music_v.prev, &music_v.play,
@@ -1988,7 +2202,7 @@ fn main() {
 
     let island = Rc::new(RefCell::new(Island {
         mtm, settings, haptics: haptics_init(), target: ActionTarget::new(mtm), settings_rx: srx,
-        settings_win: None, dock_shown: false, pacer: pacer_h.clone(),
+        settings_win: None, library: None, custom_icon, custom_ids: [0; NOTIF_ROWS], custom_installed: false, dock_shown: false, pacer: pacer_h.clone(),
         media: media::Media::new(pacer_h.waker()), notifs: notifs::Notifs::new(pacer_h.waker()), cal: calendar::Calendar::new(pacer_h.waker()),
         panel, shape, screen: sf, nw, nh,
         w: Spring { x: nw, v: 0.0 }, h: Spring { x: nh, v: 0.0 }, r: Spring { x: 9.0, v: 0.0 }, bump: Spring { x: 0.0, v: 0.0 },
@@ -2018,7 +2232,7 @@ fn main() {
     let kc = key_code.clone();
     let key_block = RcBlock::new(move |e: NonNull<NSEvent>| -> *mut NSEvent {
         let ev = unsafe { e.as_ref() };
-        let mode = match isl_k.try_borrow() { Ok(i) => if !i.open { 0 } else if i.tab.is_ai() { 1 } else { 2 }, Err(_) => 0 };
+        let mode = match isl_k.try_borrow() { Ok(i) => if !i.open { 0 } else if i.tab.has_field() { 1 } else { 2 }, Err(_) => 0 };
         if mode == 0 { return e.as_ptr(); }
         let code = unsafe { ev.keyCode() };
         let flags = unsafe { ev.modifierFlags() };

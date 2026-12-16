@@ -58,10 +58,10 @@ pub enum CloseMode {
 }
 
 /// AI apps stay put after a click (you're typing); the others get out of the way.
-pub fn default_sticky() -> Vec<AppId> { AppId::ALL.iter().copied().filter(|a| a.is_ai()).collect() }
+pub fn default_sticky() -> Vec<AppId> { AppId::BUILTIN.iter().copied().filter(|a| a.is_ai()).collect() }
 
 pub fn default_apps() -> Vec<(AppId, bool)> {
-    AppId::ALL.iter().map(|&a| (a, matches!(a, AppId::Claude | AppId::ChatGpt | AppId::Music))).collect()
+    AppId::DEFAULTS.iter().map(|&a| (a, matches!(a, AppId::Claude | AppId::Music))).collect()
 }
 
 impl Default for Settings {
@@ -98,9 +98,13 @@ impl Settings {
                     let mut apps: Vec<(AppId, bool)> = arr.iter().filter_map(|e| {
                         Some((AppId::from_key(e["id"].as_str()?)?, e["on"].as_bool().unwrap_or(true)))
                     }).collect();
-                    apps.dedup_by_key(|a| a.0);
-                    // apps added in newer versions show up at the end, off
-                    for a in AppId::ALL { if !apps.iter().any(|x| x.0 == a) { apps.push((a, false)); } }
+                    let mut seen = std::collections::HashSet::new();
+                    apps.retain(|a| seen.insert(a.0));
+                    // ChatGPT / Perplexity / Sabine used to be listed for everyone; now they're added from the
+                    // library, so drop them unless they were switched on (i.e. actually chosen)
+                    apps.retain(|a| a.1 || !AppId::LIBRARY_BUILTINS.contains(&a.0));
+                    // the defaults are always there (new ones show up at the end, off)
+                    for a in AppId::DEFAULTS { if !apps.iter().any(|x| x.0 == a) { apps.push((a, false)); } }
                     s.apps = apps;
                 }
             }
@@ -114,8 +118,15 @@ impl Settings {
     pub fn set_close_mode(&mut self, a: AppId, m: CloseMode) {
         self.sticky.retain(|x| *x != a);
         if m == CloseMode::ClickAway { self.sticky.push(a); }
-        let idx = |x: &AppId| AppId::ALL.iter().position(|y| y == x).unwrap_or(0);
-        self.sticky.sort_by_key(idx);
+        let apps = self.apps.clone();
+        self.sticky.sort_by_key(|x| apps.iter().position(|y| y.0 == *x).unwrap_or(usize::MAX));
+    }
+
+    /// Appends an app (switched on) if it isn't there yet. Returns true if it was added.
+    pub fn add_app(&mut self, id: AppId) -> bool {
+        if self.apps.iter().any(|a| a.0 == id) || self.apps.len() >= MAX_APPS { return false; }
+        self.apps.push((id, true));
+        true
     }
 
     /// Enabled apps, in order.
@@ -141,13 +152,18 @@ impl Settings {
 /// Reorder / toggle / access-button tags. App rows use slot index: TOGGLE + i, UP + i, DOWN + i.
 pub const TAG_CHECK_UPDATES: isize = 120;
 pub const TAG_INSTALL_UPDATE: isize = 121;
+pub const TAG_ADD_APPS: isize = 130;
+/// Most apps the island can hold (slot tags are base + 0..99).
+pub const MAX_APPS: usize = 90;
 pub const TAG_NOTIF_ACCESS: isize = 110;
 pub const TAG_CAL_ACCESS: isize = 111;
 pub const TAG_APP_TOGGLE_BASE: isize = 200;
 pub const TAG_APP_UP_BASE: isize = 300;
 pub const TAG_APP_DOWN_BASE: isize = 400;
-/// Close-mode popups: TAG_CLOSE_BASE + index in AppId::ALL.
+/// Close-mode popups: TAG_CLOSE_BASE + index in settings.apps.
 pub const TAG_CLOSE_BASE: isize = 500;
+/// Remove buttons on custom app rows: TAG_APP_REMOVE_BASE + slot.
+pub const TAG_APP_REMOVE_BASE: isize = 600;
 const TAG_OPT: isize = 10;
 
 const W: f64 = 520.0;
@@ -157,7 +173,6 @@ const CW: f64 = W - 2.0 * M; // card width
 const ROW: f64 = 52.0;
 const SLIDER_ROW: f64 = 56.0;
 const BAR: f64 = 60.0; // bottom bar height
-const NAPPS: usize = AppId::ALL.len();
 
 fn r(x: f64, y: f64, w: f64, h: f64) -> NSRect { NSRect::new(NSPoint::new(x, y), NSSize::new(w, h)) }
 
@@ -240,6 +255,7 @@ struct AppRow {
     up: Retained<NSButton>,
     down: Retained<NSButton>,
     access: Option<Retained<NSButton>>,
+    remove: Option<Retained<NSButton>>,
 }
 
 fn app_status(id: AppId) -> &'static str {
@@ -248,7 +264,9 @@ fn app_status(id: AppId) -> &'static str {
         AppId::Claude => if native { "App installed" } else { "Opens claude.ai" },
         AppId::ChatGpt => if native { "App installed" } else { "Opens chatgpt.com" },
         AppId::Perplexity => if native { "App installed" } else { "Opens perplexity.ai" },
+        AppId::Sabine => if native { "App installed" } else { "Get it at getsabine.com" },
         AppId::Siri => "Types your question to Siri",
+        AppId::Custom(_) => if native { "Installed" } else if id.url().is_some() { "Opens in your browser" } else { "From the App Store" },
         AppId::Music => "Apple Music & Spotify",
         AppId::Notifications => "Needs Full Disk Access",
         AppId::Calendar => "Needs Calendar access",
@@ -268,16 +286,47 @@ pub struct SettingsWindow {
     upd_install: Retained<NSButton>,
     /// Last values pushed by `set_update_status`, so views are only touched on change.
     upd_cache: std::cell::RefCell<(String, bool)>,
+    scroll: Retained<NSScrollView>,
 }
 
 impl SettingsWindow {
+    /// Rebuilds the contents in place (same window, same scroll position), e.g. after apps were
+    /// switched on/off so the Closing card only lists the enabled ones.
+    pub fn rebuild(&mut self, mtm: MainThreadMarker, target: &ActionTarget, s: &Settings) {
+        unsafe {
+            // remember how far down we were, measured from the top of the document
+            let clip = self.scroll.contentView();
+            let doc_h = self.scroll.documentView().map(|d| d.frame().size.height).unwrap_or(0.0);
+            let from_top = doc_h - (clip.bounds().origin.y + clip.bounds().size.height);
+            let fresh = SettingsWindow::new(mtm, target, s);
+            let content = fresh.window.contentView();
+            fresh.window.setContentView(None);
+            self.window.setContentView(content.as_deref());
+            let SettingsWindow { size, size_val, rows, order, checks, close_pops, upd_status, upd_install, scroll, .. } = fresh;
+            let cache = self.upd_cache.borrow().clone();
+            self.size = size; self.size_val = size_val; self.rows = rows; self.order = order; self.checks = checks;
+            self.close_pops = close_pops; self.upd_status = upd_status; self.upd_install = upd_install; self.scroll = scroll;
+            // push the last update status into the new views
+            *self.upd_cache.borrow_mut() = (String::new(), false);
+            self.set_update_status(&cache.0, cache.1);
+            let clip = self.scroll.contentView();
+            let new_h = self.scroll.documentView().map(|d| d.frame().size.height).unwrap_or(0.0);
+            let y = (new_h - from_top - clip.bounds().size.height).max(0.0);
+            clip.scrollToPoint(NSPoint::new(0.0, y));
+            self.scroll.reflectScrolledClipView(&clip);
+        }
+    }
+
     pub fn new(mtm: MainThreadMarker, target: &ActionTarget, s: &Settings) -> SettingsWindow {
         let t: &AnyObject = target;
         let act = Some(sel!(clicked:));
         // document layout, top-down (y measured from the top of the document)
-        let apps_y = 96.0; let apps_h = ROW * NAPPS as f64;
-        let close_label_y = apps_y + apps_h + 40.0; let close_y = close_label_y + 20.0; let close_h = ROW * NAPPS as f64;
-        let live_label_y = close_y + close_h + 40.0; let live_y = live_label_y + 20.0; let live_h = ROW * 2.0;
+        let napps = s.apps.len().max(1);
+        let apps_y = 96.0; let apps_h = ROW * napps as f64;
+        // Closing lists only the apps that are switched on, in the island's order (and disappears if none are)
+        let closing: Vec<AppId> = s.apps.iter().filter(|a| a.1).map(|a| a.0).collect();
+        let close_label_y = apps_y + apps_h + 40.0; let close_y = close_label_y + 20.0; let close_h = ROW * closing.len() as f64;
+        let live_label_y = if closing.is_empty() { close_label_y } else { close_y + close_h + 40.0 }; let live_y = live_label_y + 20.0; let live_h = ROW * 2.0;
         let ask_label_y = live_y + live_h + 20.0; let ask_y = ask_label_y + 20.0; let ask_h = ROW * 4.0 + SLIDER_ROW;
         let upd_label_y = ask_y + ask_h + 48.0; let upd_y = upd_label_y + 20.0; let upd_h = ROW;
         let dh = upd_y + upd_h + 28.0;
@@ -310,7 +359,7 @@ impl SettingsWindow {
             doc.addSubview(&section("Apps in your island", apps_y - 20.0));
             let apps_card = card(mtm, apps_y, apps_h, dh);
             let acv = apps_card.contentView().unwrap();
-            for i in 1..NAPPS { acv.addSubview(&hairline(mtm, 16.0, apps_h - ROW * i as f64, CW - 32.0)); }
+            for i in 1..napps { acv.addSubview(&hairline(mtm, 16.0, apps_h - ROW * i as f64, CW - 32.0)); }
             let mut rows = Vec::new();
             for (id, on) in &s.apps {
                 let v = NSView::initWithFrame(NSView::alloc(mtm), r(0.0, 0.0, CW, ROW));
@@ -340,12 +389,19 @@ impl SettingsWindow {
                     }
                     _ => None,
                 };
+                let remove = if id.removable() {
+                    let b = chevron(mtm, t, "minus.circle", CW - 16.0 - 38.0 - 10.0 - 22.0 - 22.0 - 12.0 - 22.0);
+                    b.setToolTip(Some(&ns("Remove from the island")));
+                    v.addSubview(&b);
+                    Some(b)
+                } else { None };
                 v.addSubview(&up); v.addSubview(&down); v.addSubview(&sw);
                 acv.addSubview(&v);
-                rows.push(AppRow { id: *id, view: v, sw, up, down, access });
+                rows.push(AppRow { id: *id, view: v, sw, up, down, access, remove });
             }
             doc.addSubview(&apps_card);
-            doc.addSubview(&label(mtm, "Use the arrows to reorder. The first enabled app opens by default.", 11.0, false, true, r(M + 4.0, top(apps_y + apps_h + 8.0, 14.0), CW, 14.0)));
+            doc.addSubview(&label(mtm, "Use the arrows to reorder. The first enabled app opens by default.", 11.0, false, true, r(M + 4.0, top(apps_y + apps_h + 8.0, 14.0), CW - 120.0, 14.0)));
+            doc.addSubview(&small_button(mtm, t, "Add Apps…", TAG_ADD_APPS, r(M + CW - 104.0, top(apps_y + apps_h + 5.0, 22.0), 104.0, 22.0)));
 
             // generic switch row: title + subtitle + switch
             let opt_row = |parent: &NSView, ch: f64, slot: usize, title: &str, sub: &str, on: bool| -> Retained<NSSwitch> {
@@ -359,12 +415,13 @@ impl SettingsWindow {
             let mut checks: Vec<(&'static str, Retained<NSSwitch>)> = Vec::new();
 
             // ---- closing card ----
+            let mut close_pops = Vec::new();
+            if !closing.is_empty() {
             doc.addSubview(&section("Closing", close_label_y));
             let closec = card(mtm, close_y, close_h, dh);
             let ccv = closec.contentView().unwrap();
-            for i in 1..NAPPS { ccv.addSubview(&hairline(mtm, 16.0, close_h - ROW * i as f64, CW - 32.0)); }
-            let mut close_pops = Vec::new();
-            for (i, id) in AppId::ALL.iter().enumerate() {
+            for i in 1..closing.len() { ccv.addSubview(&hairline(mtm, 16.0, close_h - ROW * i as f64, CW - 32.0)); }
+            for (i, id) in closing.iter().enumerate() {
                 let y0 = close_h - ROW * (i as f64 + 1.0);
                 let ic = match crate::apps::icon(*id) {
                     Some(im) => NSImageView::imageViewWithImage(&im, mtm),
@@ -386,7 +443,7 @@ impl SettingsWindow {
                 pop.addItemWithTitle(&ns("When I move away"));
                 pop.addItemWithTitle(&ns("When I click elsewhere"));
                 pop.selectItemAtIndex(if s.close_mode(*id) == CloseMode::ClickAway { 1 } else { 0 });
-                pop.setTag(TAG_CLOSE_BASE + i as isize);
+                pop.setTag(TAG_CLOSE_BASE + s.apps.iter().position(|a| a.0 == *id).unwrap_or(0) as isize);
                 pop.setTarget(Some(t));
                 pop.setAction(act);
                 ccv.addSubview(&pop);
@@ -394,6 +451,7 @@ impl SettingsWindow {
             }
             doc.addSubview(&closec);
             doc.addSubview(&label(mtm, "What keeps each app open after you click in it.", 11.0, false, true, r(M + 4.0, top(close_y + close_h + 8.0, 14.0), CW, 14.0)));
+            }
 
             // ---- live card ----
             doc.addSubview(&section("In the notch", live_label_y));
@@ -457,7 +515,7 @@ impl SettingsWindow {
             fx.addSubview(&q); fx.addSubview(&un);
 
             let order = std::cell::RefCell::new(s.apps.iter().map(|a| a.0).collect::<Vec<_>>());
-            let w = SettingsWindow { window, size, size_val, rows, order, checks, close_pops, upd_status, upd_install, upd_cache: std::cell::RefCell::new((initial, false)) };
+            let w = SettingsWindow { window, size, size_val, rows, order, checks, close_pops, upd_status, upd_install, upd_cache: std::cell::RefCell::new((initial, false)), scroll: sv };
             w.layout();
             w.update_labels(s);
             w
@@ -476,6 +534,7 @@ impl SettingsWindow {
                 row.sw.setTag(TAG_APP_TOGGLE_BASE + slot as isize);
                 row.up.setTag(TAG_APP_UP_BASE + slot as isize);
                 row.down.setTag(TAG_APP_DOWN_BASE + slot as isize);
+                if let Some(b) = &row.remove { b.setTag(TAG_APP_REMOVE_BASE + slot as isize); }
                 if row.up.isEnabled() != (slot > 0) { row.up.setEnabled(slot > 0); }
                 if row.down.isEnabled() != (slot + 1 < n) { row.down.setEnabled(slot + 1 < n); }
             }
@@ -517,8 +576,16 @@ impl SettingsWindow {
     pub fn apply_action(&self, tag: isize, s: &mut Settings) -> bool {
         let n = self.order.borrow().len() as isize;
         let (base, off) = (tag - tag.rem_euclid(100), tag.rem_euclid(100));
-        if !(0..n).contains(&off) || ![TAG_APP_TOGGLE_BASE, TAG_APP_UP_BASE, TAG_APP_DOWN_BASE].contains(&base) { return false; }
+        if !(0..n).contains(&off) || ![TAG_APP_TOGGLE_BASE, TAG_APP_UP_BASE, TAG_APP_DOWN_BASE, TAG_APP_REMOVE_BASE].contains(&base) { return false; }
         let i = off as usize;
+        if base == TAG_APP_REMOVE_BASE {
+            let id = self.order.borrow()[i];
+            if !id.removable() { return true; }
+            self.order.borrow_mut().remove(i);
+            s.sticky.retain(|x| *x != id);
+            s.apps = self.apps_state();
+            return true;
+        }
         match base {
             TAG_APP_UP_BASE if i > 0 => self.order.borrow_mut().swap(i, i - 1),
             TAG_APP_DOWN_BASE if (i as isize) + 1 < n => self.order.borrow_mut().swap(i, i + 1),
@@ -541,7 +608,8 @@ impl SettingsWindow {
                     "login" => s.login = on, "music_live" => s.music_live = on, "notif_banners" => s.notif_banners = on, _ => {}
                 }
             }
-            for (id, p) in &self.close_pops {
+            let order = self.order.borrow();
+            for (id, p) in self.close_pops.iter().filter(|(id, _)| order.contains(id)) {
                 s.set_close_mode(*id, if p.indexOfSelectedItem() == 1 { CloseMode::ClickAway } else { CloseMode::Leave });
             }
             self.refresh_access();

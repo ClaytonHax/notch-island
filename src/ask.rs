@@ -157,6 +157,7 @@ extern "C" { fn CFRelease(p: *const c_void); }
 const KEY_V: u16 = 9;
 const KEY_N: u16 = 45;
 const KEY_RETURN: u16 = 36;
+const KEY_R: u16 = 15;
 const FLAG_CMD: u64 = 0x0010_0000;
 
 fn press(key: u16, cmd: bool) {
@@ -183,6 +184,47 @@ pub fn accessibility(prompt: bool) -> bool {
         }
         false
     }
+}
+
+const SABINE: &str = "com.claytonhax.sabine";
+
+/// Is Sabine's app process up? It runs as Python (`python -m app.macos`), so look for that.
+fn sabine_running() -> bool {
+    Command::new("/usr/bin/pgrep").args(["-f", "[Pp]ython.* -m app[.]macos"]).stdout(std::process::Stdio::null()).status().map(|s| s.success()).unwrap_or(false)
+}
+
+/// One small JSON request to Sabine's local server (127.0.0.1, ports 8000-8019). Localhost, short timeouts.
+fn sabine_post(path: &str, body: &str) -> Option<serde_json::Value> {
+    use std::io::{BufRead, BufReader, Read, Write};
+    for port in 8000u16..8020 {
+        let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+        let Ok(mut s) = std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(60)) else { continue };
+        s.set_read_timeout(Some(Duration::from_millis(800))).ok();
+        let req = format!("POST {path} HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+        if s.write_all(req.as_bytes()).is_err() { continue; }
+        // the server answers HTTP/1.1 and may keep the socket open: read exactly Content-Length
+        let mut r = BufReader::new(s);
+        let mut len = 0usize;
+        loop {
+            let mut l = String::new();
+            if r.read_line(&mut l).unwrap_or(0) == 0 { break; }
+            if l == "\r\n" { break; }
+            if let Some(v) = l.to_ascii_lowercase().strip_prefix("content-length:") { len = v.trim().parse().unwrap_or(0); }
+        }
+        if len == 0 || len > 4 << 20 { continue; }
+        let mut buf = vec![0u8; len];
+        if r.read_exact(&mut buf).is_err() { continue; }
+        if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&buf) { if v.get("state").is_some() { return Some(v); } }
+    }
+    None
+}
+
+/// Puts Sabine in its Chat workspace. True if it had to switch (it was in Code).
+fn sabine_to_chat() -> bool {
+    let Some(v) = sabine_post("/api/state", r#"{"patch":{}}"#) else { return false };
+    if v["state"]["workspace"].as_str() != Some("code") { return false; }
+    sabine_post("/api/state", r#"{"patch":{"workspace":"chat"}}"#)
+        .map(|v| v["state"]["workspace"].as_str() == Some("chat")).unwrap_or(false)
 }
 
 fn frontmost_bundle() -> String {
@@ -229,7 +271,7 @@ use crate::apps::{self, AppId};
 
 /// One scripted action after the target app is in front. Each carries the pause that follows it.
 #[derive(Clone, Copy, PartialEq)]
-enum Act { NewChat, PasteText, PasteShot, Return, Restore }
+enum Act { NewChat, PasteText, PasteShot, Return, Restore, SabineChat, Reload }
 
 /// What to wait for after opening.
 enum Wait { Bundle(&'static str), Browser { was: String }, Until(Instant) }
@@ -250,7 +292,7 @@ struct Plan {
 fn is_native(t: AppId) -> bool { apps::installed_path(t).is_some() }
 
 fn web_base(t: AppId) -> &'static str {
-    match t { AppId::ChatGpt => "https://chatgpt.com/", AppId::Perplexity => "https://www.perplexity.ai/", _ => "https://claude.ai/new" }
+    match t { AppId::ChatGpt => "https://chatgpt.com/", AppId::Perplexity => "https://www.perplexity.ai/", AppId::Sabine => "https://getsabine.com", _ => "https://claude.ai/new" }
 }
 
 /// URL that opens a web chat with the text pre-filled.
@@ -260,6 +302,7 @@ fn web_url(t: AppId, text: &str) -> String {
     match t {
         AppId::ChatGpt => format!("https://chatgpt.com/?q={q}"),
         AppId::Perplexity => format!("https://www.perplexity.ai/search?q={q}"),
+        AppId::Sabine => web_base(t).to_string(),
         _ => format!("https://claude.ai/new?q={q}"),
     }
 }
@@ -278,6 +321,17 @@ fn plan(t: AppId, text: &str, has_shot: bool, auto_send: bool) -> Plan {
             let url = if has_text { format!("claude://claude.ai/new?q={}", url_encode(text)) } else { "claude://claude.ai/new".into() };
             Plan { open: vec![url], wait: Some(Wait::Bundle(bundle)), settle: 850, acts,
                    manual_hint: "Press ⌘V in Claude to paste the screenshot" }
+        }
+        // Sabine: like ChatGPT (⌘N, paste, Return), but a cold start loads its web UI first, so wait longer.
+        (AppId::Sabine, true) => {
+            let running = sabine_running();
+            acts.push((Act::SabineChat, 40));
+            acts.push((Act::NewChat, 450));
+            if has_text { acts.push((Act::PasteText, 400)); }
+            if has_shot { acts.push((Act::PasteShot, 1500)); }
+            ret(&mut acts); acts.push((Act::Restore, 0));
+            Plan { open: vec!["-b".into(), bundle.into()], wait: Some(Wait::Bundle(bundle)), settle: if running { 600 } else { 5000 }, acts,
+                   manual_hint: "Press ⌘V in Sabine to paste" }
         }
         // Native ChatGPT / Perplexity: activate, new chat, paste text, paste screenshot.
         (_, true) => {
@@ -381,7 +435,8 @@ impl SendJob {
             Step::WaitFront(deadline) => {
                 let front = frontmost_bundle();
                 let ready = match &self.plan.as_ref().unwrap().wait {
-                    Some(Wait::Bundle(b)) => front == *b,
+                    // Sabine's launcher execs Python, so its window belongs to org.python.python
+                    Some(Wait::Bundle(b)) => front == *b || (*b == SABINE && front == "org.python.python" && sabine_running()),
                     Some(Wait::Browser { was }) => front != OWN_BUNDLE && !front.is_empty() && (front != *was || now + Duration::from_secs(6) > deadline),
                     Some(Wait::Until(t)) => now >= *t,
                     None => true,
@@ -419,6 +474,19 @@ impl SendJob {
                     }
                     Act::Return => press(KEY_RETURN, false),
                     Act::Restore => { self.finish(); return; }
+                    Act::Reload => press(KEY_R, true),
+                    Act::SabineChat => {
+                        // questions from the island go to Chat, not Code: switch Sabine over (and reload its
+                        // page so the window shows it) only when it's in Code
+                        // reloading while a Code chat is open would reopen it (and flip back to Code), so start a
+                        // new chat first (the page goes to "/"), then reload so the window shows Chat
+                        if sabine_to_chat() {
+                            press(KEY_N, true);
+                            self.queue.push_front((Act::Reload, 2500));
+                            self.at = now + Duration::from_millis(400);
+                            return;
+                        }
+                    }
                 }
                 self.at = now + Duration::from_millis(pause.max(40));
                 if self.queue.is_empty() { self.queue.push_back((Act::Restore, 0)); }
@@ -438,6 +506,8 @@ pub fn send_target_hint(target: AppId) -> &'static str {
         (AppId::ChatGpt, true) => "⏎ opens a new ChatGPT chat",
         (AppId::ChatGpt, false) => "⏎ asks ChatGPT on the web",
         (AppId::Siri, _) => "⏎ types to Siri (turn on Type to Siri)",
+        (AppId::Sabine, true) => "⏎ opens a new Sabine chat",
+        (AppId::Sabine, false) => "Sabine isn't installed — getsabine.com",
         (_, true) => "⏎ searches in Perplexity",
         _ => "⏎ searches Perplexity on the web",
     }
@@ -447,6 +517,7 @@ pub fn send_target_hint(target: AppId) -> &'static str {
 fn is_native_cached(t: AppId) -> bool {
     thread_local! { static C: std::cell::RefCell<Option<(Instant, [bool; 3])>> = const { std::cell::RefCell::new(None) }; }
     if t == AppId::Siri { return true; }
+    if t == AppId::Sabine { return apps::installed_path(AppId::Sabine).is_some(); }
     let idx = match t { AppId::Claude => 0, AppId::ChatGpt => 1, _ => 2 };
     C.with(|c| {
         let mut c = c.borrow_mut();
@@ -456,3 +527,4 @@ fn is_native_cached(t: AppId) -> bool {
         c.as_ref().unwrap().1[idx]
     })
 }
+

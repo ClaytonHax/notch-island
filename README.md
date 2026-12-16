@@ -40,6 +40,7 @@ It checks your Mac, asks to open the Claude download page if you don't have the 
 | **Notifications** (optional) | Your latest notifications; click one to open its app | New ones drop down from the notch |
 | **Calendar** | What's next today and tomorrow | A countdown when an event starts within 10 minutes |
 
+- **Any app in your island.** Settings → **Add Apps…** opens a searchable library (hundreds of curated apps and web services, plus everything installed on your Mac): Mail, WhatsApp, Slack, Spotify, Notes, … Each gets a tab with an Open button, its recent notifications, and (where it has one) a quick action: type and press Return to message, search or add a to-do.
 - **Hover to open, click to pin.** Hovering the notch opens on whatever it's showing (the song, the notification) or the app you used last. Switch apps with a click, <kbd>Tab</kbd>, <kbd>⌘1</kbd>–<kbd>⌘9</kbd> or the arrow keys.
 - **Screenshots only when they're needed.** As you type, the island guesses whether you're asking about your screen ("what's this error", "explain this") and lights up the camera. Click it to override.
 - **Usage wheel** for Claude: your 5-hour and weekly usage, read with a tiny Haiku request at most every few minutes.

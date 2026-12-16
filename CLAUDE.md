@@ -18,9 +18,11 @@ open ~/Applications/"Dynamic Island.app" --args --background
 
 | File | What |
 |---|---|
-| `main.rs` | Island UI: `KeyPanel` window, springs, layouts (Idle / Compact live activity / Banner / update Prompt / Open), app tabs in the left "ear", per-app panels (ask bar, Now Playing, Notifications, Calendar), hit-testing, settings wiring. `tick()` returns `pacer::Wants` |
+| `main.rs` | Island UI: `KeyPanel` window, springs, layouts (Idle / Compact live activity / Banner / update Prompt / Open), app tabs in the left "ear", per-app panels (ask bar, Now Playing, Notifications, Calendar, `layout_custom` for library apps: icon, Open pill, quick-action field that reuses the ask field + history, that app's recent notifications), hit-testing, settings wiring. `tick()` returns `pacer::Wants` |
 | `pacer.rs` | Frame pacing: CADisplayLink while animating, one coalesced NSTimer for `After(d)`, nothing at all when `Idle`. Wakes on mouse near the zone (global/local NSEvent monitors), `Waker::wake()` (any thread), `Handle::wake_now()`. Queues clicks (`take_events`). `NI_PACER_DEBUG=1` prints tick rates |
-| `apps.rs` | `AppId` (Claude, ChatGPT, Perplexity, Siri, Music, Notifications, Calendar): keys, titles, accents, bundles, icons |
+| `apps.rs` | `AppId` (built-ins `AppId::BUILTIN`, plus `AppId::Custom(u16)`: an index into an append-only registry, interned by key `app:<bundle id>` / `web:<slug>`, strings leaked once so the id stays `Copy`): keys, titles, accents, bundles, icons, quick `Action`s (`{q}` URL templates), `open_app` / `run_action` |
+| `catalog.rs` | App catalog: the curated table `CURATED` (600+ entries: name, bundle id or "" if unsure, web URL, category, quick action, accent) and the installed-app scan (`scan_installed`: standard folders + Spotlight, background thread only) |
+| `library.rs` | App Library window (Settings → Add Apps…): `NSTableView` with a data source (`define_class!`), search + category filter, lazy cached icons. Adds go through `take_adds()` → `Island::add_apps`. Nothing runs while closed; the scan runs when it opens (and only if the apps folders changed) |
 | `ask.rs` | `KeyPanel`, `wants_screen()`, ScreenCaptureKit `capture_async(path, waker)`, `SendJob` per-target plans (deep link / activate + ⌘N + paste / web URL / Siri via Type to Siri), `send_target_hint()` |
 | `media.rs` | Now Playing for Music + Spotify: distributed notifications (push), osascript only on change/commands, artwork to ~/Library/Caches/DynamicIsland |
 | `notifs.rs` | Mirrors notifications from the usernoted SQLite DB (needs Full Disk Access), kqueue-watched, no polling |
