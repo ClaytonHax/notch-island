@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "web:calendly",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Meetings",
+      "icon": "calendar",
+      "action": "meetings"
+    },
+    {
+      "label": "Event types",
+      "icon": "list.bullet",
+      "action": "event-types"
+    }
+  ],
+  "actions": {
+    "meetings": {
+      "url": "https://calendly.com/app/scheduled_events/user/me"
+    },
+    "event-types": {
+      "url": "https://calendly.com/event_types/user/me"
+    }
+  },
+  "version": 1
+}

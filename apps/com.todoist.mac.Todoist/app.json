@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "app:com.todoist.mac.Todoist",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "New task…",
+    "action": "add"
+  },
+  "buttons": [
+    {
+      "label": "Today",
+      "icon": "star.fill",
+      "action": "today"
+    },
+    {
+      "label": "Inbox",
+      "icon": "tray",
+      "action": "inbox"
+    },
+    {
+      "label": "Upcoming",
+      "icon": "calendar",
+      "action": "upcoming"
+    }
+  ],
+  "actions": {
+    "add": {
+      "url": "todoist://addtask?content={q}"
+    },
+    "today": {
+      "url": "todoist://today"
+    },
+    "inbox": {
+      "url": "todoist://inbox"
+    },
+    "upcoming": {
+      "url": "todoist://upcoming"
+    }
+  },
+  "version": 1
+}

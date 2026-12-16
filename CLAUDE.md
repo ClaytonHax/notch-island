@@ -22,6 +22,7 @@ open ~/Applications/"Dynamic Island.app" --args --background
 | `pacer.rs` | Frame pacing: CADisplayLink while animating, one coalesced NSTimer for `After(d)`, nothing at all when `Idle`. Wakes on mouse near the zone (global/local NSEvent monitors), `Waker::wake()` (any thread), `Handle::wake_now()`. Queues clicks (`take_events`). `NI_PACER_DEBUG=1` prints tick rates |
 | `apps.rs` | `AppId` (built-ins `AppId::BUILTIN`, plus `AppId::Custom(u16)`: an index into an append-only registry, interned by key `app:<bundle id>` / `web:<slug>`, strings leaked once so the id stays `Copy`): keys, titles, accents, bundles, icons, quick `Action`s (`{q}` URL templates), `open_app` / `run_action` |
 | `catalog.rs` | App catalog: the curated table `CURATED` (600+ entries: name, bundle id or "" if unsure, web URL, category, quick action, accent) and the installed-app scan (`scan_installed`: standard folders + Spotlight, background thread only) |
+| `packs.rs` | App packs (see `apps/SCHEMA.md`): index + per-app packs downloaded from the repo's `apps/` on add (sha256-verified), run off-thread with a 4 s timeout; generic features for every app (menu-command search via AX, windows, recent docs). `NI_PACKS_BASE=file:///…/apps` tests unpublished packs (copy them out of ~/Documents first: the app can't read it) |
 | `library.rs` | App Library window (Settings → Add Apps…): `NSTableView` with a data source (`define_class!`), search + category filter, lazy cached icons. Adds go through `take_adds()` → `Island::add_apps`. Nothing runs while closed; the scan runs when it opens (and only if the apps folders changed) |
 | `ask.rs` | `KeyPanel`, `wants_screen()`, ScreenCaptureKit `capture_async(path, waker)`, `SendJob` per-target plans (deep link / activate + ⌘N + paste / web URL / Siri via Type to Siri), `send_target_hint()` |
 | `media.rs` | Now Playing for Music + Spotify: distributed notifications (push), osascript only on change/commands, artwork to ~/Library/Caches/DynamicIsland |
@@ -44,6 +45,10 @@ objc2 0.6 / objc2-app-kit 0.3. Common compile fixes: import `AllocAnyThread` / `
 - **No Claude Code hooks.** An old version added `notch-island hook` hooks to `~/.claude/settings.json`; they relaunched the app and popped Settings. They've been removed, and the binary ignores a `hook` argument. Don't add hooks back.
 - **Updates replace the bundle with the ad-hoc signed release**, so Screen Recording / Accessibility have to be granted again after an update. Keep `Cargo.toml` `version` and `build_app.sh`'s `CFBundleShortVersionString` in step: the updater compares against `CARGO_PKG_VERSION`.
 - The bundle is still named **Dynamic Island.app** with id `com.clayton.dynamicisland`. Renaming resets permissions. ("Dynamic Island" is Apple's term, so consider renaming before wider sharing.)
+
+## App packs
+
+Edit packs under `apps/<dir>/`, bump that pack's `version`, then run `python3 scripts/build_app_index.py` (validates + writes `apps/index.json`). Packs go live when pushed to `main`; installed islands pick them up on their next update check.
 
 ## Releasing
 

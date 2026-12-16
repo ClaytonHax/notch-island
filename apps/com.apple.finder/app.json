@@ -1,0 +1,73 @@
+{
+  "key": "app:com.apple.finder",
+  "title": "Finder",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Go to folder (~/Documents)…",
+    "action": "goto"
+  },
+  "buttons": [
+    {
+      "label": "Downloads",
+      "icon": "arrow.down.circle",
+      "action": "dl"
+    },
+    {
+      "label": "Desktop",
+      "icon": "menubar.dock.rectangle",
+      "action": "desk"
+    },
+    {
+      "label": "New",
+      "icon": "macwindow.badge.plus",
+      "action": "new"
+    }
+  ],
+  "list": {
+    "source": "dl",
+    "title": "{name}",
+    "subtitle": "{when}",
+    "icon": "doc",
+    "on_click": "openfile",
+    "empty": "Downloads is empty"
+  },
+  "sources": {
+    "dl": {
+      "jxa": "downloads.js",
+      "ttl": 15
+    }
+  },
+  "actions": {
+    "goto": {
+      "shell": "goto.sh",
+      "args": [
+        "{q}"
+      ]
+    },
+    "openfile": {
+      "shell": "openfile.sh",
+      "args": [
+        "{name}"
+      ]
+    },
+    "dl": {
+      "shell": "goto.sh",
+      "args": [
+        "~/Downloads"
+      ]
+    },
+    "desk": {
+      "shell": "goto.sh",
+      "args": [
+        "~/Desktop"
+      ]
+    },
+    "new": {
+      "keys": "cmd+n"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

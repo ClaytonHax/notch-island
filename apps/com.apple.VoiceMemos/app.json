@@ -1,0 +1,42 @@
+{
+  "key": "app:com.apple.VoiceMemos",
+  "title": "Voice Memos",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search recordings…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "Record",
+      "icon": "mic",
+      "action": "rec"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.apple.VoiceMemos",
+        "cmd",
+        "f",
+        "{q}"
+      ]
+    },
+    "open": {
+      "open": true
+    },
+    "rec": {
+      "keys": "cmd+n"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

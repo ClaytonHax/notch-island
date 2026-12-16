@@ -1,0 +1,34 @@
+{
+  "key": "app:com.apple.TV",
+  "title": "TV",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search Apple TV…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.apple.TV",
+        "cmd",
+        "f",
+        "{q}"
+      ]
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

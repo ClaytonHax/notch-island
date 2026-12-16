@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "app:org.audacityteam.audacity",
+  "version": 1,
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "Play/Stop",
+      "icon": "playpause.fill",
+      "action": "playstop"
+    },
+    {
+      "label": "Record",
+      "icon": "record.circle",
+      "action": "rec"
+    },
+    {
+      "label": "Pause",
+      "icon": "pause.fill",
+      "action": "pause"
+    }
+  ],
+  "actions": {
+    "playstop": {
+      "keys": "space"
+    },
+    "rec": {
+      "keys": "r"
+    },
+    "pause": {
+      "keys": "p"
+    }
+  }
+}

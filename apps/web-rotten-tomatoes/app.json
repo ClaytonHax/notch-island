@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:rotten-tomatoes",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Rotten Tomatoes…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "In theaters",
+      "icon": "ticket",
+      "action": "b1"
+    },
+    {
+      "label": "At home",
+      "icon": "tv",
+      "action": "b2"
+    },
+    {
+      "label": "TV",
+      "icon": "play.tv",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.rottentomatoes.com/search?search={q}"
+    },
+    "b1": {
+      "url": "https://www.rottentomatoes.com/browse/movies_in_theaters/"
+    },
+    "b2": {
+      "url": "https://www.rottentomatoes.com/browse/movies_at_home/"
+    },
+    "b3": {
+      "url": "https://www.rottentomatoes.com/browse/tv_series_browse/"
+    }
+  }
+}

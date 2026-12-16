@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:imdb",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search IMDb…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Watchlist",
+      "icon": "plus",
+      "action": "b1"
+    },
+    {
+      "label": "Top 250",
+      "icon": "star",
+      "action": "b2"
+    },
+    {
+      "label": "Box office",
+      "icon": "ticket",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.imdb.com/find/?q={q}"
+    },
+    "b1": {
+      "url": "https://www.imdb.com/watchlist"
+    },
+    "b2": {
+      "url": "https://www.imdb.com/chart/top/"
+    },
+    "b3": {
+      "url": "https://www.imdb.com/chart/boxoffice/"
+    }
+  }
+}

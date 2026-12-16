@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:soundcloud",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search SoundCloud…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Feed",
+      "icon": "list.bullet",
+      "action": "b1"
+    },
+    {
+      "label": "Likes",
+      "icon": "heart",
+      "action": "b2"
+    },
+    {
+      "label": "Discover",
+      "icon": "safari",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://soundcloud.com/search?q={q}"
+    },
+    "b1": {
+      "url": "https://soundcloud.com/feed"
+    },
+    "b2": {
+      "url": "https://soundcloud.com/you/likes"
+    },
+    "b3": {
+      "url": "https://soundcloud.com/discover"
+    }
+  }
+}

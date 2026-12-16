@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "web:readwise",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Library",
+      "icon": "books.vertical",
+      "action": "b1"
+    },
+    {
+      "label": "Daily review",
+      "icon": "sparkles",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "b1": {
+      "url": "https://readwise.io/library"
+    },
+    "b2": {
+      "url": "https://readwise.io/dailyreview"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:google-calendar",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search calendar…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Day",
+      "icon": "calendar",
+      "action": "day"
+    },
+    {
+      "label": "Week",
+      "icon": "calendar",
+      "action": "week"
+    },
+    {
+      "label": "New event",
+      "icon": "plus",
+      "action": "new-event"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://calendar.google.com/calendar/u/0/r/search?q={q}"
+    },
+    "day": {
+      "url": "https://calendar.google.com/calendar/u/0/r/day"
+    },
+    "week": {
+      "url": "https://calendar.google.com/calendar/u/0/r/week"
+    },
+    "new-event": {
+      "url": "https://calendar.google.com/calendar/u/0/r/eventedit"
+    }
+  },
+  "version": 1
+}

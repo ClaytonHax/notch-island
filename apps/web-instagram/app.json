@@ -1,0 +1,44 @@
+{
+  "key": "web:instagram",
+  "title": "Instagram",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Open profile by username…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Direct",
+      "icon": "paperplane",
+      "action": "b0"
+    },
+    {
+      "label": "Explore",
+      "icon": "safari",
+      "action": "b1"
+    },
+    {
+      "label": "Home",
+      "icon": "house",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.instagram.com/{q}/"
+    },
+    "b0": {
+      "url": "https://www.instagram.com/direct/inbox/"
+    },
+    "b1": {
+      "url": "https://www.instagram.com/explore/"
+    },
+    "b2": {
+      "url": "https://www.instagram.com/"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

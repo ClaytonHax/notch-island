@@ -1,0 +1,21 @@
+{
+  "key": "web:nextdoor",
+  "title": "Nextdoor",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "News Feed",
+      "icon": "house",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://nextdoor.com/news_feed/"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

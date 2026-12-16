@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:hugging-face",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Hugging Face…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Models",
+      "icon": "cpu",
+      "action": "b1"
+    },
+    {
+      "label": "Datasets",
+      "icon": "tablecells",
+      "action": "b2"
+    },
+    {
+      "label": "Spaces",
+      "icon": "square.grid.2x2",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://huggingface.co/search/full-text?q={q}"
+    },
+    "b1": {
+      "url": "https://huggingface.co/models"
+    },
+    "b2": {
+      "url": "https://huggingface.co/datasets"
+    },
+    "b3": {
+      "url": "https://huggingface.co/spaces"
+    }
+  }
+}

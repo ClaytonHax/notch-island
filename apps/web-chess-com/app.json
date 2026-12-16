@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "web:chess-com",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Play",
+      "icon": "crown",
+      "action": "b1"
+    },
+    {
+      "label": "Puzzles",
+      "icon": "puzzlepiece",
+      "action": "b2"
+    },
+    {
+      "label": "Lessons",
+      "icon": "graduationcap",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "b1": {
+      "url": "https://www.chess.com/play/online"
+    },
+    "b2": {
+      "url": "https://www.chess.com/puzzles"
+    },
+    "b3": {
+      "url": "https://www.chess.com/lessons"
+    }
+  }
+}

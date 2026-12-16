@@ -1,0 +1,42 @@
+{
+  "key": "app:com.apple.AppStore",
+  "title": "App Store",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search the App Store…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "Updates",
+      "icon": "arrow.down.circle",
+      "action": "upd"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.apple.AppStore",
+        "cmd",
+        "f",
+        "{q}"
+      ]
+    },
+    "open": {
+      "open": true
+    },
+    "upd": {
+      "url": "macappstore://showUpdatesPage"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "web:duolingo",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Learn",
+      "icon": "graduationcap",
+      "action": "learn"
+    },
+    {
+      "label": "Leaderboards",
+      "icon": "trophy",
+      "action": "leaderboards"
+    },
+    {
+      "label": "Practice",
+      "icon": "dumbbell",
+      "action": "practice"
+    }
+  ],
+  "actions": {
+    "learn": {
+      "url": "https://www.duolingo.com/learn"
+    },
+    "leaderboards": {
+      "url": "https://www.duolingo.com/leaderboard"
+    },
+    "practice": {
+      "url": "https://www.duolingo.com/practice-hub"
+    }
+  },
+  "version": 1
+}

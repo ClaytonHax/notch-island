@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "app:com.colliderli.iina",
+  "version": 1,
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Play a URL…",
+    "action": "open_url"
+  },
+  "buttons": [
+    {
+      "label": "Back",
+      "icon": "gobackward.5",
+      "action": "back"
+    },
+    {
+      "label": "Play",
+      "icon": "playpause.fill",
+      "action": "playpause"
+    },
+    {
+      "label": "Fwd",
+      "icon": "goforward.5",
+      "action": "fwd"
+    }
+  ],
+  "actions": {
+    "open_url": {
+      "url": "iina://open?url={q}"
+    },
+    "back": {
+      "keys": "left"
+    },
+    "playpause": {
+      "keys": "space"
+    },
+    "fwd": {
+      "keys": "right"
+    }
+  }
+}

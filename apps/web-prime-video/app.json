@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "key": "web:prime-video",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Prime Video…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Watchlist",
+      "icon": "plus",
+      "action": "b1"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.amazon.com/s?k={q}&i=instant-video"
+    },
+    "b1": {
+      "url": "https://www.primevideo.com/mystuff/watchlist"
+    }
+  }
+}

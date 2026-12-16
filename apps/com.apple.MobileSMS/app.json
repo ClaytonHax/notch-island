@@ -1,0 +1,44 @@
+{
+  "key": "app:com.apple.MobileSMS",
+  "title": "Messages",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Number or email to message…",
+    "action": "new_to"
+  },
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "square.and.pencil",
+      "action": "new"
+    },
+    {
+      "label": "Search",
+      "icon": "magnifyingglass",
+      "action": "search"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "new_to": {
+      "url": "sms:{q}"
+    },
+    "new": {
+      "url": "sms:"
+    },
+    "search": {
+      "keys": "cmd+f"
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

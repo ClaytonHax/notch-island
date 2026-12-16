@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "app:com.github.GitHubClient",
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "Fetch",
+      "icon": "arrow.triangle.2.circlepath",
+      "action": "k0"
+    },
+    {
+      "label": "Pull",
+      "icon": "arrow.down.circle",
+      "action": "k1"
+    },
+    {
+      "label": "Push",
+      "icon": "arrow.up.circle",
+      "action": "k2"
+    }
+  ],
+  "actions": {
+    "k0": {
+      "keys": "cmd+shift+t"
+    },
+    "k1": {
+      "keys": "cmd+shift+p"
+    },
+    "k2": {
+      "keys": "cmd+p"
+    }
+  },
+  "version": 1
+}

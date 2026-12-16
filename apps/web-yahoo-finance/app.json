@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:yahoo-finance",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Open a ticker on Yahoo Finance…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Markets",
+      "icon": "chart.line.uptrend.xyaxis",
+      "action": "markets"
+    },
+    {
+      "label": "Watchlists",
+      "icon": "star",
+      "action": "watchlists"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://finance.yahoo.com/quote/{q}"
+    },
+    "markets": {
+      "url": "https://finance.yahoo.com/markets/"
+    },
+    "watchlists": {
+      "url": "https://finance.yahoo.com/watchlists/"
+    }
+  },
+  "version": 1
+}

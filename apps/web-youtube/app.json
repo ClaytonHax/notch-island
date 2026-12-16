@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:youtube",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search YouTube…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Subs",
+      "icon": "play.rectangle.on.rectangle",
+      "action": "b1"
+    },
+    {
+      "label": "Later",
+      "icon": "clock",
+      "action": "b2"
+    },
+    {
+      "label": "History",
+      "icon": "clock.arrow.circlepath",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.youtube.com/results?search_query={q}"
+    },
+    "b1": {
+      "url": "https://www.youtube.com/feed/subscriptions"
+    },
+    "b2": {
+      "url": "https://www.youtube.com/playlist?list=WL"
+    },
+    "b3": {
+      "url": "https://www.youtube.com/feed/history"
+    }
+  }
+}

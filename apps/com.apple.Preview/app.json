@@ -1,0 +1,61 @@
+{
+  "key": "app:com.apple.Preview",
+  "title": "Preview",
+  "permissions": [
+    "automation",
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "Open File",
+      "icon": "folder",
+      "action": "openf"
+    },
+    {
+      "label": "Markup",
+      "icon": "pencil.tip.crop.circle",
+      "action": "markup"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "docs",
+    "title": "{name}",
+    "icon": "doc.richtext",
+    "on_click": "raise",
+    "empty": "No documents open"
+  },
+  "sources": {
+    "docs": {
+      "jxa": "docs.js",
+      "ttl": 10
+    }
+  },
+  "actions": {
+    "openf": {
+      "keys": "cmd+o"
+    },
+    "markup": {
+      "menu": [
+        "Tools",
+        "Show Markup Toolbar"
+      ]
+    },
+    "raise": {
+      "jxa": "raise.js",
+      "args": [
+        "com.apple.Preview",
+        "{name}"
+      ]
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

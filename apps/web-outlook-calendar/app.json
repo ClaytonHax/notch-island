@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "web:outlook-calendar",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Day",
+      "icon": "calendar",
+      "action": "day"
+    },
+    {
+      "label": "Week",
+      "icon": "calendar",
+      "action": "week"
+    },
+    {
+      "label": "New event",
+      "icon": "plus",
+      "action": "new-event"
+    }
+  ],
+  "actions": {
+    "day": {
+      "url": "https://outlook.live.com/calendar/0/view/day"
+    },
+    "week": {
+      "url": "https://outlook.live.com/calendar/0/view/week"
+    },
+    "new-event": {
+      "url": "https://outlook.live.com/calendar/0/deeplink/compose"
+    }
+  },
+  "version": 1
+}

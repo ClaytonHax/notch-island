@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "key": "app:com.culturedcode.ThingsMac",
+  "permissions": [
+    "automation"
+  ],
+  "status": {
+    "source": "today",
+    "text": "{count} today"
+  },
+  "field": {
+    "placeholder": "New to-do…",
+    "action": "add"
+  },
+  "buttons": [
+    {
+      "label": "Today",
+      "icon": "star.fill",
+      "action": "today"
+    },
+    {
+      "label": "Inbox",
+      "icon": "tray",
+      "action": "inbox"
+    },
+    {
+      "label": "Quick entry",
+      "icon": "plus.circle",
+      "action": "quick"
+    }
+  ],
+  "list": {
+    "source": "today",
+    "title": "{name}",
+    "subtitle": "{where}",
+    "icon": "circle",
+    "on_click": "show",
+    "empty": "Nothing left for Today"
+  },
+  "sources": {
+    "today": {
+      "jxa": "today.js",
+      "ttl": 15
+    }
+  },
+  "actions": {
+    "add": {
+      "url": "things:///add?title={q}"
+    },
+    "show": {
+      "url": "things:///show?id={id}"
+    },
+    "today": {
+      "url": "things:///show?id=today"
+    },
+    "inbox": {
+      "url": "things:///show?id=inbox"
+    },
+    "quick": {
+      "url": "things:///add?show-quick-entry=true"
+    }
+  },
+  "version": 1
+}

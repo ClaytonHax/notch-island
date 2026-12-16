@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:project-gutenberg",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Project Gutenberg…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.gutenberg.org/ebooks/search/?query={q}"
+    }
+  }
+}

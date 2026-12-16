@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "key": "app:net.shinyfrog.bear",
+  "permissions": [
+    "full-disk"
+  ],
+  "field": {
+    "placeholder": "New note…  (start with ? to search)",
+    "action": "note"
+  },
+  "buttons": [
+    {
+      "label": "Today",
+      "icon": "calendar",
+      "action": "b0"
+    },
+    {
+      "label": "To-do",
+      "icon": "checklist",
+      "action": "b1"
+    },
+    {
+      "label": "Untagged",
+      "icon": "tag.slash",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "note": {
+      "jxa": "note.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "b0": {
+      "url": "bear://x-callback-url/today"
+    },
+    "b1": {
+      "url": "bear://x-callback-url/todo"
+    },
+    "b2": {
+      "url": "bear://x-callback-url/untagged"
+    },
+    "open_note": {
+      "url": "bear://x-callback-url/open-note?id={id}"
+    }
+  },
+  "list": {
+    "source": "recent",
+    "title": "{title}",
+    "subtitle": "{edited}",
+    "icon": "doc.text",
+    "on_click": "open_note",
+    "empty": "No notes found"
+  },
+  "sources": {
+    "recent": {
+      "shell": "recent.sh",
+      "ttl": 30
+    }
+  },
+  "version": 1
+}

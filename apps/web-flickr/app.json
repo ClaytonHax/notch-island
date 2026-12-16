@@ -1,0 +1,28 @@
+{
+  "key": "web:flickr",
+  "title": "Flickr",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Flickr…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Explore",
+      "icon": "safari",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.flickr.com/search/?text={q}"
+    },
+    "b0": {
+      "url": "https://www.flickr.com/explore"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

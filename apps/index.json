@@ -1,0 +1,2526 @@
+{
+  "packs": {
+    "app:Cisco-Systems.Spark": {
+      "dir": "Cisco-Systems.Spark",
+      "files": {
+        "app.json": "d00ae2c655970f82d06897d02cc62c14e54a5d63b2506e930ce473f93c2557f0"
+      },
+      "version": 1
+    },
+    "app:ch.protonmail.desktop": {
+      "dir": "ch.protonmail.desktop",
+      "files": {
+        "app.json": "a14abc5c5dc0f51ee84abb72ff1fd3c23b3d42161dcff1aecfc554f4045b65a7"
+      },
+      "version": 1
+    },
+    "app:chat.rocket": {
+      "dir": "chat.rocket",
+      "files": {
+        "app.json": "5bd26470fb7d3702e65c724efe899180b64f62c42f7de5bff4b4980814b11017"
+      },
+      "version": 1
+    },
+    "app:co.zeit.hyper": {
+      "dir": "co.zeit.hyper",
+      "files": {
+        "app.json": "04f6cf841b124d981aafda2afc585c146ace26872998f128111c0143d0b20ae7"
+      },
+      "version": 1
+    },
+    "app:com.1password.1password": {
+      "dir": "com.1password.1password",
+      "files": {
+        "app.json": "3e21efbced04671738229a2ff3508ffafab2986b798e34ca78e2efa0b2e1b0a1"
+      },
+      "version": 1
+    },
+    "app:com.ableton.live": {
+      "dir": "com.ableton.live",
+      "files": {
+        "app.json": "5ce837b7abf7309d6328ad279e757eeeecc2f6b48c9405397ef03c7840358123"
+      },
+      "version": 1
+    },
+    "app:com.adobe.InDesign": {
+      "dir": "com.adobe.InDesign",
+      "files": {
+        "app.json": "88dd7f1ce19cb38f862e71a533f0f6b123c3168c20fb0e8964c0d9f26a8f82dd"
+      },
+      "version": 1
+    },
+    "app:com.adobe.Photoshop": {
+      "dir": "com.adobe.Photoshop",
+      "files": {
+        "app.json": "a76f52488d0dc6f5fe7d9ef34aac6f30ff7fb0ca0d5f129cd2acb6a218a2d791"
+      },
+      "version": 1
+    },
+    "app:com.adobe.illustrator": {
+      "dir": "com.adobe.illustrator",
+      "files": {
+        "app.json": "9d1cd6a66d009266883100fa6a18d9bd12c997bde07e87f2fb8a5efa0b3bec1a"
+      },
+      "version": 1
+    },
+    "app:com.agiletortoise.Drafts-OSX": {
+      "dir": "com.agiletortoise.Drafts-OSX",
+      "files": {
+        "app.json": "64312ecde32b71712d90604137b92514de047179077169ff68536622075b0d58",
+        "note.js": "961d67f130ebe3da0340329d4903c6ab907e7adff653963516b4ae365e16b036"
+      },
+      "version": 1
+    },
+    "app:com.apple.ActivityMonitor": {
+      "dir": "com.apple.ActivityMonitor",
+      "files": {
+        "app.json": "500ec1f8157a4bd6a4fbc613c82e6f3825c9710e10b524a79fba62a9447b49d3",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017",
+        "load.js": "5e8236d99b0bcbeb2e257b27fa6508e15f416e68fd0d383b1a3b7c90760b9f0d",
+        "top.js": "ee2e2235f50479c844e2251ef4ff671f4d3305e31aa20e0cfbcb4e474f3960a3"
+      },
+      "version": 1
+    },
+    "app:com.apple.AddressBook": {
+      "dir": "com.apple.AddressBook",
+      "files": {
+        "app.json": "7123fe62666411f42f193ba9c8c0448bd4d769d8467b9ef5a7016b877c4d69e5",
+        "count.js": "6ef02dfe069258b32f1ad09971dd62680526f4e657f82019c90c2a2707bbc6e9",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.apple.AppStore": {
+      "dir": "com.apple.AppStore",
+      "files": {
+        "app.json": "18261ac84938a62d3c8061ff62e276de892bcd270ffb74ec649f7416340a9d45",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.apple.Automator": {
+      "dir": "com.apple.Automator",
+      "files": {
+        "app.json": "f121f38223c2d79e147972f412989aafae2f6e4ede20d41ce56144105263d68b",
+        "docs.js": "1de974d3bd9cd8e7bd8fc8ecfe4873a6f4986762a88830a2f37fb998916278a2",
+        "raise.js": "67fa6ac262a5ef5af1ea854b3236cb547e00200d09c4fe8d987e76ae69e2fdee"
+      },
+      "version": 1
+    },
+    "app:com.apple.Chess": {
+      "dir": "com.apple.Chess",
+      "files": {
+        "app.json": "29625165d1ba62c5dc370ee0aba75c7ababaadc274c9985cc4e3dbbfc999b3c1"
+      },
+      "version": 1
+    },
+    "app:com.apple.Console": {
+      "dir": "com.apple.Console",
+      "files": {
+        "app.json": "874a4564a01690816ea38fd8ad5d8cc8ef45714a33855fd240b8b33ebfd77439",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.apple.Dictionary": {
+      "dir": "com.apple.Dictionary",
+      "files": {
+        "app.json": "29ce2e1f4f8ce75529fe371abe7c85d60d27792522649e3d9f8f94cd91f614cb",
+        "define.js": "08e8b93051f22c6804de28e591bde178380b44a433081eaa0e92c72d68b5d8f8",
+        "history.js": "3c2531f79a43ce3e479acb016ef3b1431971554f3671304537a2de5710b909cf"
+      },
+      "version": 1
+    },
+    "app:com.apple.DiskUtility": {
+      "dir": "com.apple.DiskUtility",
+      "files": {
+        "app.json": "9e2804fadf59bcf9377d616e0dd869b588c3be361975be4813cab095d8cad494",
+        "reveal.sh": "442d267a058123969a7bcc57aea3b583f09682f1c4b6d21ceeba40f36ceab197",
+        "vols.js": "e2e7ca58f468ad731235475f77e79fccfbb9a2bd9e989df9fb6cb4a298f234c8"
+      },
+      "version": 1
+    },
+    "app:com.apple.FaceTime": {
+      "dir": "com.apple.FaceTime",
+      "files": {
+        "app.json": "3da49ade02270b6b419f7fa3d3408507ae72fad7ffbc8701e5f15e3df5031a06"
+      },
+      "version": 1
+    },
+    "app:com.apple.FontBook": {
+      "dir": "com.apple.FontBook",
+      "files": {
+        "app.json": "470af7f1457513eac4ae210d7ef5fb8926ca117fafc222832da5e9521be66f8b",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.apple.GenerativePlaygroundApp": {
+      "dir": "com.apple.GenerativePlaygroundApp",
+      "files": {
+        "app.json": "6ae62913c33e786deff2418637fc6221bb293d41391c05d49c0027b761119178",
+        "prompt.js": "f59a0b79572ac4b46a08fb4a8771a5612e8244d0c7b72fe347e74d689fc5f4b2"
+      },
+      "version": 1
+    },
+    "app:com.apple.Maps": {
+      "dir": "com.apple.Maps",
+      "files": {
+        "app.json": "eb2ccfdd7f355908cf1b66f5bbd999c87c7e5a88949464f3589b2c607b618e79"
+      },
+      "version": 1
+    },
+    "app:com.apple.MobileSMS": {
+      "dir": "com.apple.MobileSMS",
+      "files": {
+        "app.json": "c744e621558efab420215f1a0f9d141cd2374c98871cec1d1b6d0ca09e89e343"
+      },
+      "version": 1
+    },
+    "app:com.apple.Notes": {
+      "dir": "com.apple.Notes",
+      "files": {
+        "app.json": "4eb465f1ba6a9c3c1a2535197a331262aa489288577cb8ae8d303361a7544774",
+        "create.applescript": "51cfb6ef7e1da8482a08f48a27bdb06781f1ccde1e3991658869534117902678",
+        "recent.js": "85cdf27ede7c807108b21dd9ec6855eb1a609cb973971ad104d79b96e52cb906",
+        "show.applescript": "bf5309a0380186a126222b76a6ded307a103f1a27ff77ce6b47fa30e354a7af6"
+      },
+      "version": 1
+    },
+    "app:com.apple.Passwords": {
+      "dir": "com.apple.Passwords",
+      "files": {
+        "app.json": "fc0e3922b909aff2685dbcc1252c8d67c967e394e5261aadd926e36daf9390bf",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.apple.PhotoBooth": {
+      "dir": "com.apple.PhotoBooth",
+      "files": {
+        "app.json": "054d13b86d1ce386ab5a48285b9f53061297dba2d89bd7b3a59cb8c9c09fc0fb"
+      },
+      "version": 1
+    },
+    "app:com.apple.Photos": {
+      "dir": "com.apple.Photos",
+      "files": {
+        "app.json": "9b313324945ceb02a9d23b91b9caa8b881e764453b152aead303b5052129bec3",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.apple.Preview": {
+      "dir": "com.apple.Preview",
+      "files": {
+        "app.json": "1d858a45a6b7b0fee9e9fe0cdab0c44b18c3c67aeadc95c2cddeeda6c36fc1f1",
+        "docs.js": "43f236166ced7062607e3d37bc2488467a0a32b6c887e025d3f311ff5ba86c89",
+        "raise.js": "67fa6ac262a5ef5af1ea854b3236cb547e00200d09c4fe8d987e76ae69e2fdee"
+      },
+      "version": 1
+    },
+    "app:com.apple.QuickTimePlayerX": {
+      "dir": "com.apple.QuickTimePlayerX",
+      "files": {
+        "app.json": "e8bdb95c95c07cc8e6107500e49366c519be806a11dfb8ba896eea10be09f0f7",
+        "docs.js": "e4eee335a8d11d89b2230997748306286e02a6ab415ca0c99db034ce67bb6c2d",
+        "raise.js": "67fa6ac262a5ef5af1ea854b3236cb547e00200d09c4fe8d987e76ae69e2fdee",
+        "rec.applescript": "3ebd8aa9ab2951af2d2308354cfe4c85d819a267d13f79eace6cd7af39786546"
+      },
+      "version": 1
+    },
+    "app:com.apple.Safari": {
+      "dir": "com.apple.Safari",
+      "files": {
+        "app.json": "e7ebeefeb7de6d6b65fba476a0577d7d4982b4706d4e6886036513525386631b",
+        "go.js": "1303277122c5118c54bd8cf4aec948bd3872776c5f0f5bc38d9b9e8781d719b3",
+        "switch.applescript": "179261743266ef62562780d0f4db4bcd8b84fd66e97920d28982e2dd6a4d572c",
+        "tabs.js": "f3c6adc797b9a2bdac8cf99838c08053e52871efa1cb7d9cc98ca2dadb62d82f"
+      },
+      "version": 1
+    },
+    "app:com.apple.Screenshot": {
+      "dir": "com.apple.Screenshot",
+      "files": {
+        "app.json": "65fe8bf5ae78b9b7fd7407dbcef18c392f32fbc23341a39c472bfbc46b0ee40d",
+        "shot.sh": "2b417e94a8bb56536b2563dcd711ce7cf2c041cb402188f18800bad7280ab47c"
+      },
+      "version": 1
+    },
+    "app:com.apple.ScriptEditor2": {
+      "dir": "com.apple.ScriptEditor2",
+      "files": {
+        "app.json": "46cc82271a4b4a1264370ddafe88ac12c41e3ede1c3ed3b0f74d81c3083159ed",
+        "docs.js": "89383d94fd623cbf868d1cc45df6af9252252cdc9abb5d0b953f41ef74fae54d",
+        "raise.js": "67fa6ac262a5ef5af1ea854b3236cb547e00200d09c4fe8d987e76ae69e2fdee"
+      },
+      "version": 1
+    },
+    "app:com.apple.SystemProfiler": {
+      "dir": "com.apple.SystemProfiler",
+      "files": {
+        "app.json": "e6b992ed8148b462155ffe268822f34ec849e9e5ba42df73918ad601e434121a",
+        "info.js": "1f4d534203c456b6286a1da809ea0570463ba8446726c7b832ea406cd6b8492a"
+      },
+      "version": 1
+    },
+    "app:com.apple.TV": {
+      "dir": "com.apple.TV",
+      "files": {
+        "app.json": "2d8df08f4428d0a3bcd61535690291ab2222c49fd5b9ef4d33d8a07f38a17bd9",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.apple.Terminal": {
+      "dir": "com.apple.Terminal",
+      "files": {
+        "app.json": "f20b205bb38f9ba52aff697275c7394e8734164ea334e736502838c2f3fc9a21",
+        "raise.applescript": "c86ebc77dd18b41301b0d4b0599af3895ad53558b9ed89204d0e7237f1963569",
+        "run.applescript": "692de87d6f92b787fa7c785eb3df89fa018b2b204a27b10d7fb8905b8323d98d",
+        "wins.js": "bf90da238e6b8f86ef10404b62b7813fc5a139eb921737c4cd27cefedb4d51e4"
+      },
+      "version": 1
+    },
+    "app:com.apple.TextEdit": {
+      "dir": "com.apple.TextEdit",
+      "files": {
+        "app.json": "4b289334c33ec49fc2801f7254f355b059a22d82220ead156bde3d5459e13ff3",
+        "create.js": "2a035c5c4a1682e65940af5acce7ea3ece10a0709854bdcd007052a963d422cb",
+        "docs.js": "bac5d1f0a814d7ea17b2392709301f3f485dd08b1845a5276df117f6e8b50779",
+        "raise.js": "67fa6ac262a5ef5af1ea854b3236cb547e00200d09c4fe8d987e76ae69e2fdee"
+      },
+      "version": 1
+    },
+    "app:com.apple.VoiceMemos": {
+      "dir": "com.apple.VoiceMemos",
+      "files": {
+        "app.json": "ab7b4c948e33dfbe91c7b7d2ce06f01252b517e8f2c559a5c3455d4ef905c612",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.apple.calculator": {
+      "dir": "com.apple.calculator",
+      "files": {
+        "app.json": "4c80bb8248015c21737260f90213e8d37e0b93b7f2474ef94f63ca0831eb5472",
+        "calc.js": "0d44a003b3bed4b774beec423672202ee8b5ba57bd06777dd5628a64d7f2b20b",
+        "copy.sh": "edf57c5fd00f6d960fe180ccacf60caee8df5e996ca5c047091829bf1f4ffa3a",
+        "history.js": "59fd096afdc33e1c1661845e0cea921e7cdc161457ed1a115398b5a492ed7330"
+      },
+      "version": 1
+    },
+    "app:com.apple.clock": {
+      "dir": "com.apple.clock",
+      "files": {
+        "app.json": "3f17c65591e1460feea66c5adb13d385f5c5f012b7da073491dcddbc2f0a75e2",
+        "now.js": "0898d27cadd73b8c3f5a12fd0f577d8a062fa76493fc08a1b20d129ee2a19a7e"
+      },
+      "version": 1
+    },
+    "app:com.apple.dt.Xcode": {
+      "dir": "com.apple.dt.Xcode",
+      "files": {
+        "app.json": "61c3d7b1257727bd05240911aaebe195eeb6c62f0a2015662e001a5bb13d5252",
+        "open.js": "252744543767e7abc9fc284ebd110f7176bb94c2254145b99ac5dc08891c7792",
+        "open.sh": "a98f34496f092cda6b0af8c224c27e66b13c92f2ddbcf9441a46633fb955af72",
+        "recent.js": "e7108a8a22bf0d2c0f7cc07cf6d091907ed1267b12532d1b632769157dd870bb"
+      },
+      "version": 1
+    },
+    "app:com.apple.finder": {
+      "dir": "com.apple.finder",
+      "files": {
+        "app.json": "60f1ee05d99a9f69af00ffb6f4d7468668b29bf4083634b961b0adfd5112924e",
+        "downloads.js": "3f91f9fea05b1ca456f17745d3ef6eb2d2822f2400b9d89831740521d270b0c5",
+        "goto.sh": "dc0883b38391af96c8491bcd781f7120fb24bec9e0b6137699b32fee21f182c6",
+        "openfile.sh": "6b792e6d8cdc048925a45d7f87e7731904c5a71d62620378eb5f1bb6c6456632"
+      },
+      "version": 1
+    },
+    "app:com.apple.freeform": {
+      "dir": "com.apple.freeform",
+      "files": {
+        "app.json": "99b3ce795012db8ae424556c1bb88405eb2f6dedc43c04f5cc987df8ea219d14"
+      },
+      "version": 1
+    },
+    "app:com.apple.garageband10": {
+      "dir": "com.apple.garageband10",
+      "files": {
+        "app.json": "9fc8b2970e99a2e38e5b9c35a769ff462856b48fc75a09cb7f2f9d0125ced7c7"
+      },
+      "version": 1
+    },
+    "app:com.apple.iBooksX": {
+      "dir": "com.apple.iBooksX",
+      "files": {
+        "app.json": "989594155d94969da21c461332d0d92ac21d7fb7c6f7d76870df1a8810f3ee6b",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.apple.iWork.Keynote": {
+      "dir": "com.apple.iWork.Keynote",
+      "files": {
+        "app.json": "7054349150539ee8224d2627f7c409ff05d53f22afd748de145f9588b7196fab",
+        "docs.js": "7b9bac30424bfdc96483cd74c8f0b1d5e54da01748a0c47d950252c474faf73c",
+        "raise.js": "67fa6ac262a5ef5af1ea854b3236cb547e00200d09c4fe8d987e76ae69e2fdee"
+      },
+      "version": 1
+    },
+    "app:com.apple.iWork.Numbers": {
+      "dir": "com.apple.iWork.Numbers",
+      "files": {
+        "app.json": "79fde605c3f229d532567df390e453bbdb9c4137c3271656f99cb08a04e57405",
+        "docs.js": "4df091ae9ed2c651d9281d10d58f263d5b3d35080bbab9872a2ad4d523147d3c",
+        "raise.js": "67fa6ac262a5ef5af1ea854b3236cb547e00200d09c4fe8d987e76ae69e2fdee"
+      },
+      "version": 1
+    },
+    "app:com.apple.iWork.Pages": {
+      "dir": "com.apple.iWork.Pages",
+      "files": {
+        "app.json": "bd55b49f21854bca732ecc891d51199e494d40e0caff422fac09886193b0aaa7",
+        "docs.js": "840fc44b5240392db75540ef93b742434f6e713ef8594246786985a713625c2c",
+        "raise.js": "67fa6ac262a5ef5af1ea854b3236cb547e00200d09c4fe8d987e76ae69e2fdee"
+      },
+      "version": 1
+    },
+    "app:com.apple.journal": {
+      "dir": "com.apple.journal",
+      "files": {
+        "app.json": "f2f7517b7f39f1e6d9a025726d3802d4f498d65788bab12c4237cede4e306ca3"
+      },
+      "version": 1
+    },
+    "app:com.apple.logic10": {
+      "dir": "com.apple.logic10",
+      "files": {
+        "app.json": "109f7c0fe1e68f99542ca3396c895fc1f4be8b2f6ea73765f34716eff72d0355"
+      },
+      "version": 1
+    },
+    "app:com.apple.mail": {
+      "dir": "com.apple.mail",
+      "files": {
+        "app.json": "f28c186b6cd492f2e1e772a0b0a60a46203a64393c58b22be2f5d57fd075ac6a",
+        "check.applescript": "1e716b7fbda819924b9d354cda04d98f0b7e0c0831132beee97495d735e95701",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017",
+        "open.applescript": "c8958b84f560adcacc3c7cedc9b36aeac9c6f67f5e162e2ee6870fcf57fe1cf9",
+        "recent.js": "6da0b8c0ab76611e55d6e0b2037d76f35358e1a35f6d11cd9bf3d8fe1485db5d",
+        "unread.js": "9e53b99fdf72de6b88d0477a66ae44cadb641515290c419503ea4996b8e597c0"
+      },
+      "version": 1
+    },
+    "app:com.apple.podcasts": {
+      "dir": "com.apple.podcasts",
+      "files": {
+        "app.json": "102dab1e68509cf4dae48fdfd5a69caa3a5d8ab871f43b947d817245b4f135cb",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.apple.reminders": {
+      "dir": "com.apple.reminders",
+      "files": {
+        "add.applescript": "67b0f3bba95eccdf7bc934a46998c8189ddd65c7db203d2e99a2771543f66332",
+        "app.json": "2410420bec806613d0e82798aeb287892b173ac8a3145eae571dd41c75c745f8",
+        "due.js": "d9c7cce05ea3424d265c4dbd74f4daf25bf2c4e55042919d4c4508c707a02f8e",
+        "next.js": "dd17f53cfd42671a2f403f0b3baaf11e28574433d414bb55abd3a5123e0bf454",
+        "show.applescript": "12ba67350583c22b8539ff4dfc0911bc0017495f4eea8a3397633db66e9cc579"
+      },
+      "version": 1
+    },
+    "app:com.apple.shortcuts": {
+      "dir": "com.apple.shortcuts",
+      "files": {
+        "app.json": "c5437cd1bf3fed1ccaede8914f4809abf62eaafe53aeb3a0f5f71a4d5153b139",
+        "list.js": "4d84c1328928f3ae4b4244e96d5f5da2fab6c5c67f11db82bdf40542a7fefbc9",
+        "run.sh": "b8c06df2c52c91d0859982caaa0aade10ebd05a04a4088300d4f6c55aa28d8c8"
+      },
+      "version": 1
+    },
+    "app:com.apple.stocks": {
+      "dir": "com.apple.stocks",
+      "files": {
+        "app.json": "b2766182f87f3db3b7a7bb781a0df52ea4d36fb47e929b3cec8609ea5fffbd43"
+      },
+      "version": 1
+    },
+    "app:com.apple.systempreferences": {
+      "dir": "com.apple.systempreferences",
+      "files": {
+        "app.json": "e45fd224d37179f207abe3a42e1b5921193f19410d96c74f3d3f3d03f3618f28",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017",
+        "panes.sh": "cb82d0389519eee056e0a58d39b984ebcb2ef370e4fcb250e33e4631a95bd91b"
+      },
+      "version": 1
+    },
+    "app:com.bloombuilt.dayone-mac": {
+      "dir": "com.bloombuilt.dayone-mac",
+      "files": {
+        "app.json": "3b9e9c9bbfed3253397a7cb079dbb167da76e9ea60fe7168eb6d52c94029487f"
+      },
+      "version": 1
+    },
+    "app:com.bohemiancoding.sketch3": {
+      "dir": "com.bohemiancoding.sketch3",
+      "files": {
+        "app.json": "f31b5591227180b848832aec30cae86cdcd40b0cf3b17f5657a88c04ebc31f7a"
+      },
+      "version": 1
+    },
+    "app:com.brave.Browser": {
+      "dir": "com.brave.Browser",
+      "files": {
+        "app.json": "509a1324edc6d351c0e201054ec1920f82feb165d08cb783743670be52d1faf3",
+        "go.js": "1b20da2f7613843665d3c6efe7001edb117bc1c91360effbf9f8b8c083714ed0",
+        "switch.js": "9f88cbae6e5ee8f756f444e14201f652270d42267262e4f5188bc165f11ccd2d",
+        "tabs.js": "c497c88524be248b96c125e868f4ed74261f4756cd5df0bb855424d0a6e19a91"
+      },
+      "version": 1
+    },
+    "app:com.colliderli.iina": {
+      "dir": "com.colliderli.iina",
+      "files": {
+        "app.json": "325bbdcec6b2e30257026a9cc85870efdac2990c52bec26654b4d7728eb4d7b1"
+      },
+      "version": 1
+    },
+    "app:com.culturedcode.ThingsMac": {
+      "dir": "com.culturedcode.ThingsMac",
+      "files": {
+        "app.json": "5cb490f9f2eb84c7bc8e20ac79979e6d7a1c44011323bfd5aa4de04342bb2575",
+        "today.js": "7919d657fca3e1ad76747cedcde487b480b920ed1bbeacf6041566ac58836e82"
+      },
+      "version": 1
+    },
+    "app:com.docker.docker": {
+      "dir": "com.docker.docker",
+      "files": {
+        "app.json": "c0d2cda8c9131880a620b57b4d5d927b6cea3c2bbde52aadb61f3bf7a47380a1",
+        "containers.js": "113985084b2c05a80ac8f7df4ea6bc6d0b4ec3787236952b330a927a52ae3d72"
+      },
+      "version": 1
+    },
+    "app:com.electron.ollama": {
+      "dir": "com.electron.ollama",
+      "files": {
+        "app.json": "7d2347f3fadd1f6b61ad50cb6d02098c81c6d9f768ffad6aca2392d153cdc163",
+        "models.js": "d57a4341c9133d51147799bad3328334d98b20cd83c178a16f2279bc384f8ea3"
+      },
+      "version": 1
+    },
+    "app:com.epicgames.EpicGamesLauncher": {
+      "dir": "com.epicgames.EpicGamesLauncher",
+      "files": {
+        "app.json": "d2e26c98134dc97e3bc49079f3d9dd6c5e1dc40c15e9f682022a62da385e7f04"
+      },
+      "version": 1
+    },
+    "app:com.evernote.Evernote": {
+      "dir": "com.evernote.Evernote",
+      "files": {
+        "app.json": "e957ce7a4aae396b4de695953054704196deaadf390cec09d44956b765cc8040"
+      },
+      "version": 1
+    },
+    "app:com.figma.Desktop": {
+      "dir": "com.figma.Desktop",
+      "files": {
+        "app.json": "d822e320f3684ea895a2f0d1e82fd6dfbdca4610d2ac03f1f610aef0b7d06632"
+      },
+      "version": 1
+    },
+    "app:com.flexibits.fantastical2.mac": {
+      "dir": "com.flexibits.fantastical2.mac",
+      "files": {
+        "app.json": "27cbb70dc59c59b40683ab8ba7d97c439573d9bd829eafd5e91001ddfc1a4d8d"
+      },
+      "version": 1
+    },
+    "app:com.getdropbox.dropbox": {
+      "dir": "com.getdropbox.dropbox",
+      "files": {
+        "app.json": "22803fb7e50a4fe18c1e69f9a92b7442433d23328af627ea0ab52796447dc265",
+        "folder.sh": "d8fd2a27ddd60d40cb15356fb331fd0a23aa67235772512f7f3f6667fbab82e7"
+      },
+      "version": 1
+    },
+    "app:com.github.GitHubClient": {
+      "dir": "com.github.GitHubClient",
+      "files": {
+        "app.json": "7a1410c0dbd2b65b2b549df9306a32f1c39b8920548568bfeee7a894d6fbfe0f"
+      },
+      "version": 1
+    },
+    "app:com.google.Chrome": {
+      "dir": "com.google.Chrome",
+      "files": {
+        "app.json": "7784c2004e56e1cd69a0bd26949c1dac9183cfffd5d28f3a0e59fe01d58489a6",
+        "go.js": "10c4f0d22e3953f57f25b76da211140fb002470054bfb79f72fa71ec8ff9388c",
+        "switch.js": "dc3baaf804eabae32a10869b61e6d6f59a62e34456983b4dd25498cedf62ac39",
+        "tabs.js": "6f1df0d85b8381987a4b624b7edf6391769f8a800fe0d6e451f03e24391cd175"
+      },
+      "version": 1
+    },
+    "app:com.google.Chrome.canary": {
+      "dir": "com.google.Chrome.canary",
+      "files": {
+        "app.json": "53bfc1399be7994dd1a72390b7753bac481ce8c55a773697ee3fadc6191d3e44",
+        "go.js": "a526b8c369ef50a570a76ced50a06440661e2721fac4b4a8877b306ff7acc0b1",
+        "switch.js": "85bb3662d3eabdf8f88d89611790d97816100c5b34f2e0579c4c52e5fc26d9d5",
+        "tabs.js": "84ea4120735eba5a4a84310e57be813104684dfc9995325d3c18e070097c344b"
+      },
+      "version": 1
+    },
+    "app:com.google.android.studio": {
+      "dir": "com.google.android.studio",
+      "files": {
+        "app.json": "26280cc89bace89f7a4a3a6020c9a7838d5c07abd5f32f7fa25a5b3f08df6d3c",
+        "open.js": "4a30aa304c2b0d7edcfab085c5f66d5ca45844e0f0ae4513c718d8cbb07aa436",
+        "open.sh": "b65c6d600630b52b73a8746b0eee6abfd62037d3e4f1e3a4ccf4dc59770fafb4",
+        "recent.js": "f0c6713105009ca4e065b437aa1b29e782cabbcb26d07416d0ff09fce07ec8ae"
+      },
+      "version": 1
+    },
+    "app:com.googlecode.iterm2": {
+      "dir": "com.googlecode.iterm2",
+      "files": {
+        "app.json": "7c0d93bc0e5bdac69b3d8ac40930c6e26cd66f81623f5cd33eb9b0fd1d335a10",
+        "new_tab.js": "d92a1f415ee0c831a15e599e0153cb1e820a9a8a14e55d7588869e8a4b8ea817",
+        "new_window.js": "f602f7044e218f40494ec321a8ab8fd68b1f7a99db5c5e9df705556079d34923",
+        "run.js": "00c01a4880c240a2d625dc462dc83e2b514eec42e3c5ae183d286b0f17973c5f",
+        "select.js": "fbb533d9a297cfd3e518f91fcb1516d49381e485cb01f67198ac89e2cde48b2c",
+        "tabs.js": "c3b4403f5a000b56c7b472075d3b211f555c22784e782da33e886b879c47231e"
+      },
+      "version": 1
+    },
+    "app:com.hnc.Discord": {
+      "dir": "com.hnc.Discord",
+      "files": {
+        "app.json": "1a4708ca95ed62aa82d1d5328e697fdc66edeab8fa4af16a7a0b2bbe18ca4ab4",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.if.Amphetamine": {
+      "dir": "com.if.Amphetamine",
+      "files": {
+        "app.json": "dbd71ef5d6299095ce0e3e75a6438c1f4f4f20eccbca9dbed9e0a8f85ea867f7",
+        "end.js": "744c824b4c696ccb7c16cbf83d13407ff98c807a633691197de72a306d43a599",
+        "start.applescript": "7d0c602a991e6ed229ba6bc84ce1559a4654eea68cf69c1852a6033bf9e4af50",
+        "state.js": "806b683960425940b830dba920d422c2ef36e6a8352cf146664ad4642d7febd7"
+      },
+      "version": 1
+    },
+    "app:com.jetbrains.CLion": {
+      "dir": "com.jetbrains.CLion",
+      "files": {
+        "app.json": "4bda8928defefb3a34c335b0e116bd3731b87929f4f4c29a4edaa717d73cc973",
+        "open.js": "6fe2419c2002a2f565cf1c5eacb79f0f1d0150c8583321500274ebf5ee821966",
+        "open.sh": "a8e6a95a308923723bda0a9da07da101ae4cc06053dcad39952a9fa4f8add1c1",
+        "recent.js": "ffb9acdd73d39c74c1d84bfa18ef6fcb51954541409ecdc230adedec4549daa7"
+      },
+      "version": 1
+    },
+    "app:com.jetbrains.PhpStorm": {
+      "dir": "com.jetbrains.PhpStorm",
+      "files": {
+        "app.json": "818615fb1430fca92391c1ea9a9e6df13d8df8387295450aa97c673dc8479946",
+        "open.js": "cbf77932ce8eb9e7b89862238555a54fd5e404d93beaef21201171eb9e490283",
+        "open.sh": "21541edbe9fb76cf405ab195b0d454334fc2dd33a8902e07b4b157da626b1de2",
+        "recent.js": "e01a09ee5a9ecbc96432f80a0d89d71bd30ff3ea5ce320d0076a03b6fd2c11b2"
+      },
+      "version": 1
+    },
+    "app:com.jetbrains.WebStorm": {
+      "dir": "com.jetbrains.WebStorm",
+      "files": {
+        "app.json": "b4268bebdf2d378e316c5a9dd8126bc8cb9a01b017215fd6665e382318a51374",
+        "open.js": "92d203d047b78be34553b359fd7fd8262360bd18507bb81fe8526268d0f7626b",
+        "open.sh": "1626964dbd1b1ed02a977d86c004a20280031bea711bc3afc233d420171a547d",
+        "recent.js": "7a696faa65c248443ec8b4d8734d721fa96829c52614e9cd08de8280a1c5ee06"
+      },
+      "version": 1
+    },
+    "app:com.jetbrains.datagrip": {
+      "dir": "com.jetbrains.datagrip",
+      "files": {
+        "app.json": "cc135fad62699d8c4ae03627547252056c4ee8bbade117d66b3760747dd2c12e",
+        "open.js": "509aae4f7cba026499914e29e4e55a1f08d02dd5bd13d42672d1375c623aa461",
+        "open.sh": "1189f20d7cd00825a0c9281fe5e5c4269d9627ce3c03f16fefb04cc820ff2e31",
+        "recent.js": "022491cc5ebdeb6679845565db7335976366656dc82d5a3cffd6bbe7c660ca40"
+      },
+      "version": 1
+    },
+    "app:com.jetbrains.goland": {
+      "dir": "com.jetbrains.goland",
+      "files": {
+        "app.json": "5d65c0f5211a7897f712d60bfce46929e70c31a723acd6b909fa51b3658bc4d7",
+        "open.js": "e7a9a1106f779d30c3c8d78fe0a9a784bd5f0eaa4e4b8dd3e2b734dd45b2ac22",
+        "open.sh": "a30acb342d4a1beeedf8403c73b2ce897f83271083d6d52c0e782863307fc1c3",
+        "recent.js": "927fe19c43f4fc264246cb1092d85fce728781f79fc6e86f51a6a6103399aac0"
+      },
+      "version": 1
+    },
+    "app:com.jetbrains.intellij": {
+      "dir": "com.jetbrains.intellij",
+      "files": {
+        "app.json": "6b04bcdb18e9b9148293f2a30f8e62971a1125a5f32875e4ef4f8e98c2233265",
+        "open.js": "a20a4453fa983d0374b515466b9d8eb0929ae6857cb9ecd1e6d19e548b37d167",
+        "open.sh": "e65f11bcf7b5f3819ccd4da6d0bd03952f083f4208d1a22f3c7346442a1f7dd6",
+        "recent.js": "b5be41324fabddbaeb623907afdf456aa58352141047c210ba59524aa64ef69a"
+      },
+      "version": 1
+    },
+    "app:com.jetbrains.intellij.ce": {
+      "dir": "com.jetbrains.intellij.ce",
+      "files": {
+        "app.json": "18f35957fd189937fce2ececc6b86efdefd4cd4a70beaf15385c4a17c18966af",
+        "open.js": "f69f7dc78be16885e8c85d8e1a76b21a60d09987f5fa59e863905c748d38b589",
+        "open.sh": "c0627a69f8fcd503f420c43b0e32ef593eb6ec326c4d91f1df364ac55a8b3898",
+        "recent.js": "ba0e5d273384e84118f6588252ed017ce42b6e85ad847a573d07d90a4970a9ee"
+      },
+      "version": 1
+    },
+    "app:com.jetbrains.pycharm": {
+      "dir": "com.jetbrains.pycharm",
+      "files": {
+        "app.json": "75e51956f5716106a08e308ec63d2aaec44876c4f2e9795c875f6bcba860c912",
+        "open.js": "77238334e809f9967b7ae3af364e9e9461c1dcac904c278dfa902d84ad148138",
+        "open.sh": "ad700fc604301e26a98f548716bc0b6aee04f28585e40387920b1dadff675b3a",
+        "recent.js": "dc1e277b632c0f8ff43dde7191137a74fc757b6221f699125c80f812ff4fea58"
+      },
+      "version": 1
+    },
+    "app:com.jetbrains.pycharm.ce": {
+      "dir": "com.jetbrains.pycharm.ce",
+      "files": {
+        "app.json": "da51d80a3481860b4525c57b5121da7863de06fe7e27a6feaa29be5bb89d66f2",
+        "open.js": "ad94b205f0ae25d08beb936c5d599d032edb4db2d0117714dbc81d1158372023",
+        "open.sh": "65a81bec978f188b108fb400896fe63d719ccaf360cad728876e775a124862d8",
+        "recent.js": "d6569291c59a2d590470c07e77c6764a16bb58f43233785643bcd1c6a0b1b7fa"
+      },
+      "version": 1
+    },
+    "app:com.jetbrains.rider": {
+      "dir": "com.jetbrains.rider",
+      "files": {
+        "app.json": "6020d6dda231093fd49378bafc32f2d8332e27c1f1b70ff8bbe419cc69cf45da",
+        "open.js": "f847ecca29d1322cac2bccaff4779566a386b6bfb1c8424dbd982b131719476c",
+        "open.sh": "194040d9d596d0c2fb6b7cfd546fdb52c37af703abee42399b910d5cf4171d4b",
+        "recent.js": "8b244be60cc382202e249969e23b53ab49dcd36e8c1b24985540f1b985b22b3b"
+      },
+      "version": 1
+    },
+    "app:com.jetbrains.rubymine": {
+      "dir": "com.jetbrains.rubymine",
+      "files": {
+        "app.json": "e7ff71e41a04b7c28ca6f67be15cb7c5f5847544f534bd55a61ad47f796b0a08",
+        "open.js": "2f3b28654fc83ce7dbbc67edda45ab1aebed60a01094fa64cdbdb742d896f171",
+        "open.sh": "3d2803c0308149f94f4d42828e0aa6d0bbbb838b1d090489129deb3883f8063b",
+        "recent.js": "cdda084748822ee9c26fd50071eb88dec7758477ab2e03e567cf5aeda0a347ea"
+      },
+      "version": 1
+    },
+    "app:com.jetbrains.rustrover": {
+      "dir": "com.jetbrains.rustrover",
+      "files": {
+        "app.json": "2ca9a739ca8b9d7c2afcf81e347573cffc4a1b2d6dc0e0c05739671f4e12e10c",
+        "open.js": "fb5d0ad173dbb50c7c8a65273553a1f23e3a1ff50b111501e2d94b05147af94f",
+        "open.sh": "a4ed84e3a22dea2f190d92673740752fdd39b2a09b872117c227ad2ca10349fe",
+        "recent.js": "d5b2a2467df4f9a6458a85e5c9a09c5f52897799b033807e73789c41d1a26c20"
+      },
+      "version": 1
+    },
+    "app:com.kapeli.dashdoc": {
+      "dir": "com.kapeli.dashdoc",
+      "files": {
+        "app.json": "cfd50b8c56304f2953a36f0373290c94514e2d273665ce7fbd449a84ec4cc4ee"
+      },
+      "version": 1
+    },
+    "app:com.knollsoft.Rectangle": {
+      "dir": "com.knollsoft.Rectangle",
+      "files": {
+        "app.json": "cb6a36d74f28b4843f174b671721eb28d3c76f74af9be64028b37d28f55d2b07",
+        "more.js": "afdfc0084d42dc459bdbf4987aaac9a760a4e4a94defa02da308b6f6aa082dda"
+      },
+      "version": 1
+    },
+    "app:com.linear": {
+      "dir": "com.linear",
+      "files": {
+        "app.json": "b396dbe51ce816a8d769ab4146d5f0aeaf98d7f4583a8431d7a241fb6559a6dd"
+      },
+      "version": 1
+    },
+    "app:com.loom.desktop": {
+      "dir": "com.loom.desktop",
+      "files": {
+        "app.json": "6198ab4c8e7732e584fef029af5d219a2fe8ee399d3f70dbde40c3ac7f1ab12d"
+      },
+      "version": 1
+    },
+    "app:com.lukilabs.lukiapp": {
+      "dir": "com.lukilabs.lukiapp",
+      "files": {
+        "app.json": "63865341c69699b4f13337acb85efe0cded6393da0c3af3bec023033ec1005ba"
+      },
+      "version": 1
+    },
+    "app:com.mattermost.desktop": {
+      "dir": "com.mattermost.desktop",
+      "files": {
+        "app.json": "fe61ff0932a5dbf071dceee3c2c2b01a66caecba299c4650d611ef16ca00bc94",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.microsoft.Excel": {
+      "dir": "com.microsoft.Excel",
+      "files": {
+        "app.json": "07a4122c28076ee8d58db5ef433e7e4621cc1818a1311394bb907a561682b6b9",
+        "new.js": "576cadac5bd2437c5328b1fd8a509b580eec5bb036afe8f9fae86fc1509e18e1"
+      },
+      "version": 1
+    },
+    "app:com.microsoft.OneDrive": {
+      "dir": "com.microsoft.OneDrive",
+      "files": {
+        "app.json": "de87f69f9f4131affcc9c25ec0c5186c642e1396627efa4f7bf213af59033f10",
+        "folder.sh": "5286a228637b5d9531f81c2dc24879fdadc709104e895bc499f22050ec4e4406"
+      },
+      "version": 1
+    },
+    "app:com.microsoft.Outlook": {
+      "dir": "com.microsoft.Outlook",
+      "files": {
+        "app.json": "f97568b3cd0151a756534e0bdd66e27617c9602bf39499f7d64b472406c9a2f9",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.microsoft.Powerpoint": {
+      "dir": "com.microsoft.Powerpoint",
+      "files": {
+        "app.json": "5e7ee31f2a63dd6b5c35d113dd506b22186197a5316b9f153950ae93d392c52c",
+        "new.js": "78b10337642078ac89dcb6ff3080fc51f8c093517ee28e754892d4f427556e31"
+      },
+      "version": 1
+    },
+    "app:com.microsoft.VSCode": {
+      "dir": "com.microsoft.VSCode",
+      "files": {
+        "app.json": "21f41989b5648c4a32327c2d2796c565c2886a23a663efeaabbb3e4481d3cb19",
+        "open.js": "a2d71fed1e3192baafc75eeee93495285d7eb10a17fbb681a79dcb6c50fa1d27",
+        "open.sh": "76c1c734552b22405f3f9e548c55c8fa1458bc954790724e29c31db88b899518",
+        "recent.js": "f6595f8fb3cf5fba32db09b27d0f2f1eed1198aa453c4293136147bc5f89a9ce"
+      },
+      "version": 1
+    },
+    "app:com.microsoft.Word": {
+      "dir": "com.microsoft.Word",
+      "files": {
+        "app.json": "9527ed454c59f780ba7c85e6ae01b3e40df9f23bfafd64a91b85838585301c6d",
+        "new.js": "d5a52fe9f51970fe97f5596ea044a7d40ab85ca0585aed3562cfa473efbe5165"
+      },
+      "version": 1
+    },
+    "app:com.microsoft.edgemac": {
+      "dir": "com.microsoft.edgemac",
+      "files": {
+        "app.json": "020fdba86ee59d1f082a4c32a8de08ce3932a92d30787f693fed20c7c7953708",
+        "go.js": "b117ee99a91eced8f1824eaaaecc8d1862ceb982765cd1a658ac8e4417fff2f0",
+        "switch.js": "f7b13ad7a0bd64a5aa9776ef9d38ed66624cb7f7eca4b6f164331c5c1a6bd3a1",
+        "tabs.js": "419fe7f128cfe938482a1b9a7c0bafd874777b5869328dc959aa3528d00d20f8"
+      },
+      "version": 1
+    },
+    "app:com.microsoft.onenote.mac": {
+      "dir": "com.microsoft.onenote.mac",
+      "files": {
+        "app.json": "55219a931ae2c6a1c1edfc714d53aad6d8bb8fe3bb19f3e82ba2acff01af461f"
+      },
+      "version": 1
+    },
+    "app:com.microsoft.teams": {
+      "dir": "com.microsoft.teams",
+      "files": {
+        "app.json": "d571685900e2ac0180b0e29998923d049d95ae209977451c4001fd8f5c711e9b",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.microsoft.teams2": {
+      "dir": "com.microsoft.teams2",
+      "files": {
+        "app.json": "4cfa909892f31cb3c7cfc70441b3f1f91580403118ec9fb8a49782a63a61effd",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.mimestream.Mimestream": {
+      "dir": "com.mimestream.Mimestream",
+      "files": {
+        "app.json": "ef3c242bc1d21a6044b212625a2d2a3a34930c7fb81e06af4108657d610ea56d",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.mitchellh.ghostty": {
+      "dir": "com.mitchellh.ghostty",
+      "files": {
+        "app.json": "c87fa22b499b9707b2295360662d7dd991ba695eb0a5034fbe4fa3b7353f6a42"
+      },
+      "version": 1
+    },
+    "app:com.omnigroup.OmniFocus4": {
+      "dir": "com.omnigroup.OmniFocus4",
+      "files": {
+        "add.js": "5736bc8fa1918429f161c5560be459a652c8b9b680d285e54bed8a8bcaeb0cbd",
+        "app.json": "978ad3953d2b8ae41fc3462d8a88183d1aaffe141916fcff6ae66068523a8456",
+        "inbox.js": "97dec86bcfcb010cf161c4ef58d140b70901b322e745f9271b405ea78278b59c"
+      },
+      "version": 1
+    },
+    "app:com.operasoftware.Opera": {
+      "dir": "com.operasoftware.Opera",
+      "files": {
+        "app.json": "664b9c80a26e69af0b974f22906047f51155fea2159beb18db8d217ec581dafc",
+        "go.js": "b43778d947161c0d04823163b3198c283cfd49e77ba0109ec9a37e816f553397",
+        "switch.js": "a162bc2698a5c456a85d2600c91b5a99f68629c64744269d080795ea3a757b7a",
+        "tabs.js": "be3587d05d87a13bafabe3a3b241c2f824ce513170f98df0f1ca20ceec93bca5"
+      },
+      "version": 1
+    },
+    "app:com.panic.Nova": {
+      "dir": "com.panic.Nova",
+      "files": {
+        "app.json": "7fc8a6abb415871510ba49f6fd241d5da005a16e3fdd656933302f60a8d0e047"
+      },
+      "version": 1
+    },
+    "app:com.parallels.desktop.console": {
+      "dir": "com.parallels.desktop.console",
+      "files": {
+        "app.json": "43a48fc894c2bd29eb202202923042b6a343a3f3dcc7918dd07385ed178fad7f",
+        "start.sh": "156a5b503038b8c33c6513f698f8c83629c0bcb141c368fecb663cedc6cd87d6",
+        "vms.js": "b8f7457eac41f6f3e5418a13ab4ff617eed2ff6e91fd7f862907df80903ca065"
+      },
+      "version": 1
+    },
+    "app:com.pixelmatorteam.pixelmator.x": {
+      "dir": "com.pixelmatorteam.pixelmator.x",
+      "files": {
+        "app.json": "552875eead99cc5c1b384771748f150329edc77cba6f434c9a79d1da4f338048"
+      },
+      "version": 1
+    },
+    "app:com.readdle.SparkMac": {
+      "dir": "com.readdle.SparkMac",
+      "files": {
+        "app.json": "38414eea1b09a89735569202a552c2af158f3d34aea2298eb49be143bdcc4bf9",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.runningwithcrayons.Alfred": {
+      "dir": "com.runningwithcrayons.Alfred",
+      "files": {
+        "app.json": "a590e37d736d6979276a19de191b1d1dd662bb7a19f1c209ef7e9a0a63085af1",
+        "search.js": "c9044af4f81314cfb8ed7e3067c01d3b305429b8d806d6b8b1be068633993550"
+      },
+      "version": 1
+    },
+    "app:com.seriflabs.affinitydesigner2": {
+      "dir": "com.seriflabs.affinitydesigner2",
+      "files": {
+        "app.json": "0daee31ce5da35b833418dd01b241111a3bc54b3e8ea85e96e276b4eb93b8830"
+      },
+      "version": 1
+    },
+    "app:com.seriflabs.affinityphoto2": {
+      "dir": "com.seriflabs.affinityphoto2",
+      "files": {
+        "app.json": "8ed21b9fb4ee3926b65bbdb1ce4d31dab42f303ae0dab9e7a10ca5218dc47218"
+      },
+      "version": 1
+    },
+    "app:com.seriflabs.affinitypublisher2": {
+      "dir": "com.seriflabs.affinitypublisher2",
+      "files": {
+        "app.json": "22fc41bbf6022e26f1627e9c8cde7f5350a2d77f591ac0cbe43413bff2c2cde3"
+      },
+      "version": 1
+    },
+    "app:com.skype.skype": {
+      "dir": "com.skype.skype",
+      "files": {
+        "app.json": "01a71d214d9a154544ac6566df4f4717c844477b2cbb3438ec7831d9110e83a6"
+      },
+      "version": 1
+    },
+    "app:com.spotify.client": {
+      "dir": "com.spotify.client",
+      "files": {
+        "app.json": "182dcafb064f3861170aa97d51dfc5175c5fe45c2416dbba32ef50830f5b92bb",
+        "control.js": "533b3d9ced4565f9f3a2f688ff90785c37d9882fc0bcd2549cd5b245059fd434",
+        "now.js": "d11840404d5d0b99e842e34ed5e3590b3c77b314cf5847b07cfcb36435235e60"
+      },
+      "version": 1
+    },
+    "app:com.stairways.keyboardmaestro.editor": {
+      "dir": "com.stairways.keyboardmaestro.editor",
+      "files": {
+        "app.json": "a02d43f212b9da7b2a2899b265f358e35caa59d9f1dc904025372af855522660",
+        "run-macro.js": "530ca9167e337a0fb0b29c206817ab0e13a216f7a0a277a032f521c071f58916"
+      },
+      "version": 1
+    },
+    "app:com.sublimetext.4": {
+      "dir": "com.sublimetext.4",
+      "files": {
+        "app.json": "3a7667f4583323bf8926da5ecca0ee4570ec26e169e97868d96f91edac9852ac"
+      },
+      "version": 1
+    },
+    "app:com.tencent.xinWeChat": {
+      "dir": "com.tencent.xinWeChat",
+      "files": {
+        "app.json": "9b39d98190371cbb16610fb08dca37208b51d6c375b24ac60bd1c649782815e8",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.tinyspeck.slackmacgap": {
+      "dir": "com.tinyspeck.slackmacgap",
+      "files": {
+        "app.json": "931f9556b580094522155d46c8e3802de934e897f3adcfb0893493907e96a3b9",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.todesktop.230313mzl4w4u92": {
+      "dir": "com.todesktop.230313mzl4w4u92",
+      "files": {
+        "app.json": "f812d797474da07c06761b170992b8aa172395e02faa1369c824a6fe526eeb3c",
+        "open.js": "fe55bba84122f82c1428105984f95490e0502d94966a98a0f3c42e4ee73aa069",
+        "open.sh": "4922648ba5aca13e333ea3afca1fe3ce108fd1ca3e2c37351b1fe6d937299500",
+        "recent.js": "2d6a1e463289df91098c9e712dbf64eea89d08b30b616b9eb379c1b99463b4e3"
+      },
+      "version": 1
+    },
+    "app:com.todoist.mac.Todoist": {
+      "dir": "com.todoist.mac.Todoist",
+      "files": {
+        "app.json": "65b226ffce838929a606258ce608019377b125142849494edcf45069b16a0f0a"
+      },
+      "version": 1
+    },
+    "app:com.ulyssesapp.mac": {
+      "dir": "com.ulyssesapp.mac",
+      "files": {
+        "app.json": "8945e25450c2457947ab059e25e27650eddcf61635ae67a58f69d130ff595c9a"
+      },
+      "version": 1
+    },
+    "app:com.utmapp.UTM": {
+      "dir": "com.utmapp.UTM",
+      "files": {
+        "app.json": "28ff38e86c136406ec990f289ad3f91da7e59268f3fb5eaef0febd224a8af52e",
+        "vms.js": "cbf484bf3e9fd25da499e255905b50bb9a6c1aebc7415af2240fa688409dfdff"
+      },
+      "version": 1
+    },
+    "app:com.valvesoftware.steam": {
+      "dir": "com.valvesoftware.steam",
+      "files": {
+        "app.json": "b741663cdd9e74b2f8a7f63aa7d7b87ec163ffda504cb2f7f109e61bcdae97b0"
+      },
+      "version": 1
+    },
+    "app:com.viber.osx": {
+      "dir": "com.viber.osx",
+      "files": {
+        "app.json": "b10d745e2c6d0074078957858aba2fb5f2e98862a280dcac308f25ef4e688ae9",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:com.vivaldi.Vivaldi": {
+      "dir": "com.vivaldi.Vivaldi",
+      "files": {
+        "app.json": "c12e9836386f5cc2a5be04af6a89cb7ffdf8f03becce82fc10b937ceecf67374",
+        "go.js": "22b7257ab831aa2dcba0a546ea253baa7493b59ee3766767f47091d1dfd07afc",
+        "switch.js": "6905b5f0867ec89e83e81ddfd4bd757f9879e750d08c223196066e778017730d",
+        "tabs.js": "46cf335f164ce10a37a0719cc3750a1b8c75fd85e3c9ace3f6a1b4217cf4cff3"
+      },
+      "version": 1
+    },
+    "app:company.thebrowser.Browser": {
+      "dir": "company.thebrowser.Browser",
+      "files": {
+        "app.json": "08fa33695228494a01c8f7ea21ee15892756b253580ea999a2db443f3c64f83b",
+        "go.js": "cb16e75b52ae851130735e23a8eb0b3adc6b3e5ac4d693a4d793e56b4c4efb67",
+        "switch.js": "3fd07eb0abc1443fc04b768f971b0233760db14e8a9f9e1c197afca711c1e6a4",
+        "tabs.js": "e3923237a66ef5e91bc5f091bd9b4ff5871549bcb749d9071047794cb689c00b"
+      },
+      "version": 1
+    },
+    "app:dev.kdrag0n.MacVirt": {
+      "dir": "dev.kdrag0n.MacVirt",
+      "files": {
+        "app.json": "e8cc50bbc29f3f41efe8dece56be2808374d4a4dcc16e9fb0dc1dc27d1203c12",
+        "containers.js": "7a8f0e162730dc31f3462f40cb477b0b2050f96288ad3f82300e2f85cf06b771"
+      },
+      "version": 1
+    },
+    "app:dev.warp.Warp-Stable": {
+      "dir": "dev.warp.Warp-Stable",
+      "files": {
+        "app.json": "7fb3b3da5d9bba1c34c2cd225dcab527113827e0cb6d7aeec1c44d10b9eff2a3"
+      },
+      "version": 1
+    },
+    "app:dev.zed.Zed": {
+      "dir": "dev.zed.Zed",
+      "files": {
+        "app.json": "cb3ff11c6d33e3d558d1c8ac3a02bf1dbf1a95e1ae4fba0f2ef4175f698754a6"
+      },
+      "version": 1
+    },
+    "app:im.riot.app": {
+      "dir": "im.riot.app",
+      "files": {
+        "app.json": "0468d01f3ac3d9bffece3deaa46a06ad5e3b30ca604981074f8314ce234377f5",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:it.bloop.airmail2": {
+      "dir": "it.bloop.airmail2",
+      "files": {
+        "app.json": "0dd428bd2b1cc83d3db434c31a0610282febca5ca3aff5776c080442aa90b9f0",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:jp.naver.line.mac": {
+      "dir": "jp.naver.line.mac",
+      "files": {
+        "app.json": "0770f0eede7d6c9d89309bc87fb0e1eaaea886fbca015d8a905e4800485f1674",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:md.obsidian": {
+      "dir": "md.obsidian",
+      "files": {
+        "app.json": "aeb954bc784d8a9e5298c00a4e90b0efe9f1e124f3fc424052cc870f3b022c97",
+        "note.js": "569d2686fe309756cb16e2daa0277b6210efbb3cd010c3b5ac1957f6ed9d9bdb",
+        "recent.js": "9567dc4311cbc08134a79b08182d387e2fd63e18746a1ad15b102f9b86690560"
+      },
+      "version": 1
+    },
+    "app:net.ankiweb.dtop": {
+      "dir": "net.ankiweb.dtop",
+      "files": {
+        "app.json": "ed48a66f03213134b1a2b948d2254057f1868f9a85f3e8f3c290ad20b432d161"
+      },
+      "version": 1
+    },
+    "app:net.kovidgoyal.kitty": {
+      "dir": "net.kovidgoyal.kitty",
+      "files": {
+        "app.json": "612a60ee43b09b80a5aba48b926ab5fcad869d4a2ff58b833d8b947b4ae6c557"
+      },
+      "version": 1
+    },
+    "app:net.shinyfrog.bear": {
+      "dir": "net.shinyfrog.bear",
+      "files": {
+        "app.json": "4e0afdbb822f75573ff72066b9830ec162257dd99f5318e0ce4b608760e559b4",
+        "note.js": "c733f93c35a91430b7c0d8bcc3e008c5f877340d9c1fefa78618ed06a1b0b08c",
+        "recent.sh": "3a9622f735a78d76bcdc7d3580782d632d0e1abddb16e71c65f9bae5643eaa9a"
+      },
+      "version": 1
+    },
+    "app:net.whatsapp.WhatsApp": {
+      "dir": "net.whatsapp.WhatsApp",
+      "files": {
+        "app.json": "6c0434f8aec1733730c384d146b811fb012c6120d40fc3b2b32c9aa407db4f32"
+      },
+      "version": 1
+    },
+    "app:notion.id": {
+      "dir": "notion.id",
+      "files": {
+        "app.json": "5d7fd96a0c368b190c69e9d269e3b26239044eaf69f9ebb9a160f5f05b83f811"
+      },
+      "version": 1
+    },
+    "app:org.alacritty": {
+      "dir": "org.alacritty",
+      "files": {
+        "app.json": "78c59d370f5e1f7190fba91b8f725d6de70b6d12e64910d7064c10102bb51bdb"
+      },
+      "version": 1
+    },
+    "app:org.audacityteam.audacity": {
+      "dir": "org.audacityteam.audacity",
+      "files": {
+        "app.json": "69987d6d613413b7cd7f1aa90222b318ae71fa38df80119763c342dbd8afd306"
+      },
+      "version": 1
+    },
+    "app:org.chromium.Chromium": {
+      "dir": "org.chromium.Chromium",
+      "files": {
+        "app.json": "72ed461a72c789d9fae15cc0654fb2a47dc3f14ad88e9b0d986815945f6d3b57",
+        "go.js": "09c174d7537673a37923e1a4163980feae6dbd5ac71b91375733468fcc5cea48",
+        "switch.js": "4057cfbaccf1f6bc712811832394f5908ba45040261ad4446bd2268be72f7488",
+        "tabs.js": "b845da3764c3b9bd143579b0cd46d1cdc8659d13bc2f2a4ba59431da647dca41"
+      },
+      "version": 1
+    },
+    "app:org.gimp.gimp-2.10": {
+      "dir": "org.gimp.gimp-2.10",
+      "files": {
+        "app.json": "ce1cb5501990a5f2a4890dad746897fa7b6d6aff46d985e38cd88b8a4eddf699"
+      },
+      "version": 1
+    },
+    "app:org.inkscape.Inkscape": {
+      "dir": "org.inkscape.Inkscape",
+      "files": {
+        "app.json": "391336de6528244ee75203077c7f14df62f0415342d36faaac8f4a19586312f6"
+      },
+      "version": 1
+    },
+    "app:org.krita": {
+      "dir": "org.krita",
+      "files": {
+        "app.json": "d8443e0f86a5162b015d6bded51a98cf7c41350aae47391ad71cbeda9d22e3d4"
+      },
+      "version": 1
+    },
+    "app:org.mozilla.firefox": {
+      "dir": "org.mozilla.firefox",
+      "files": {
+        "app.json": "d3f1f8c2a551205deaa2ef15ebd1936a6def73572f548a607169dde13f34db58",
+        "go.js": "710602f1872738c7be7e78c57bfab9b631a13561022112de47b51d3fe05495cd"
+      },
+      "version": 1
+    },
+    "app:org.mozilla.firefoxdeveloperedition": {
+      "dir": "org.mozilla.firefoxdeveloperedition",
+      "files": {
+        "app.json": "4d33772119701cbf597255d9e9a16c34a5a6d13cd0ceb11fa479fed187efef86",
+        "go.js": "139f7a24437adfdaa04c473bdb2a1f8d71c0f4759823a0daad259ef0fda64a2c"
+      },
+      "version": 1
+    },
+    "app:org.mozilla.thunderbird": {
+      "dir": "org.mozilla.thunderbird",
+      "files": {
+        "app.json": "b959542ebb0a16bd3cc5836443d9d0f5d1ca7c4ecbc4fab061f6e05bc0934cd5",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:org.telegram.desktop": {
+      "dir": "org.telegram.desktop",
+      "files": {
+        "app.json": "9d8174e9174ecf13cb94d605d883654ec1542ce7b947f6984436853e4eba53c4"
+      },
+      "version": 1
+    },
+    "app:org.videolan.vlc": {
+      "dir": "org.videolan.vlc",
+      "files": {
+        "app.json": "658c132149160c485d6f010d4d2e507cd6ae12e790cec5e0313881b7ad4cd168",
+        "control.js": "61415c37beae95e96e8d8be650a2b066b29647ee93659dac2d907028325bac85",
+        "now.js": "0fc73d1f7710683c72a1bffd00b64d233e14ff1095de973ccba317988a7f85ce"
+      },
+      "version": 1
+    },
+    "app:org.whispersystems.signal-desktop": {
+      "dir": "org.whispersystems.signal-desktop",
+      "files": {
+        "app.json": "fe41a5d0898a59d3d99e2c684f8a139262d09806f4d6d7aa9bb6b947c954d393",
+        "kbd.js": "d47f33cd06ec4fc35741e1a260d211006730f1fcd8218a4ed69ba874ed7ac017"
+      },
+      "version": 1
+    },
+    "app:org.zulip.zulip-electron": {
+      "dir": "org.zulip.zulip-electron",
+      "files": {
+        "app.json": "e21e113272205319a648f9583ba418ead7dd480c3629e14bc2ebc396842fc1a9"
+      },
+      "version": 1
+    },
+    "app:pl.maketheweb.cleanshotx": {
+      "dir": "pl.maketheweb.cleanshotx",
+      "files": {
+        "app.json": "323fca7669039cef5d20f0838b687d1d1cb64cf1d292f26e869688597d5bc1e3",
+        "more.js": "736dc6849fd6c23f9b73789efea7294b9726b0268b829cd1cb15af453d3fb66e"
+      },
+      "version": 1
+    },
+    "app:pro.writer.mac": {
+      "dir": "pro.writer.mac",
+      "files": {
+        "app.json": "f1efda3bebe3f440c6c9aaf795bac459492fbd2a7edc8eb63497d18a6c723105"
+      },
+      "version": 1
+    },
+    "app:ru.keepcoder.Telegram": {
+      "dir": "ru.keepcoder.Telegram",
+      "files": {
+        "app.json": "76b81166556fddbe36d438efe72c2f5d78c2f07cd56d54249f95c7abd8c7df75"
+      },
+      "version": 1
+    },
+    "app:us.zoom.xos": {
+      "dir": "us.zoom.xos",
+      "files": {
+        "app.json": "d673f0e91552d761ce5977db7e4497ed9cfa1d6b60280765dc0265974bfa4c50"
+      },
+      "version": 1
+    },
+    "web:airbnb": {
+      "dir": "web-airbnb",
+      "files": {
+        "app.json": "9333084141913462f7df174a62d310acc105da76e4aadf871caaef38cd2a3b76"
+      },
+      "version": 1
+    },
+    "web:aliexpress": {
+      "dir": "web-aliexpress",
+      "files": {
+        "app.json": "a9a9580c1fd2f06fd02499cf4262247f422eb243a02a657f8aa5001291ef011f"
+      },
+      "version": 1
+    },
+    "web:alltrails": {
+      "dir": "web-alltrails",
+      "files": {
+        "app.json": "4deff991c2d40029193efea0a43a61f9570e0e761f70562b1f443f7bdbe36f2d"
+      },
+      "version": 1
+    },
+    "web:amazon": {
+      "dir": "web-amazon",
+      "files": {
+        "app.json": "3bf8d27e7ec2c672e0a21e20d088d98e30b7500dd3d37f7534323690947c01df"
+      },
+      "version": 1
+    },
+    "web:ars-technica": {
+      "dir": "web-ars-technica",
+      "files": {
+        "app.json": "22611d85a4c12abeff62851b36ab99ba1f2583040810dbeb2cfda7833b3b9d61"
+      },
+      "version": 1
+    },
+    "web:arxiv": {
+      "dir": "web-arxiv",
+      "files": {
+        "app.json": "75de8399ff3730b333f1603754ac54ca5bdeadcfe133ef81b08bae2b6b1283d8"
+      },
+      "version": 1
+    },
+    "web:asana": {
+      "dir": "web-asana",
+      "files": {
+        "app.json": "3c5a82b1426bd93cab286f94c4fac8020181fa9d22a112d945d4828ce5295e06"
+      },
+      "version": 1
+    },
+    "web:audible": {
+      "dir": "web-audible",
+      "files": {
+        "app.json": "2a0ec04be39edf1bbb4c2864038d5846f655dd288d2ca45bf0413d6ee3747aa5"
+      },
+      "version": 1
+    },
+    "web:b-h-photo": {
+      "dir": "web-b-h-photo",
+      "files": {
+        "app.json": "dcbe59c08cee4b4955adaff7cc9d4047b0e371fbd69679b9dad5e298d6dfe428"
+      },
+      "version": 1
+    },
+    "web:bandcamp": {
+      "dir": "web-bandcamp",
+      "files": {
+        "app.json": "3e4f51982e3d38c306d25f8decad9614dce339433af5b587e985447345dbd260"
+      },
+      "version": 1
+    },
+    "web:bbc-news": {
+      "dir": "web-bbc-news",
+      "files": {
+        "app.json": "8ae8902243c384990f0b3aa671f4b82523c0432471d93abd535ba3421f58fdd4"
+      },
+      "version": 1
+    },
+    "web:beeper": {
+      "dir": "web-beeper",
+      "files": {
+        "app.json": "71765bb24fef2b03af609d6af84ba5719e8535bd4f7361bda23bce9f1aae8317"
+      },
+      "version": 1
+    },
+    "web:behance": {
+      "dir": "web-behance",
+      "files": {
+        "app.json": "279213e7ba9b8f558f32ecb328be77c84f3f9c3ef4f932cc0400180476d356b7"
+      },
+      "version": 1
+    },
+    "web:best-buy": {
+      "dir": "web-best-buy",
+      "files": {
+        "app.json": "cdfb496ec7e5bb40cc1eb874146159efb05123b496519140885693463179c2a7"
+      },
+      "version": 1
+    },
+    "web:bloomberg": {
+      "dir": "web-bloomberg",
+      "files": {
+        "app.json": "3cc26eb223c08266006536d93e56b91bcd018ee795b5caf9c97226dc8f6aa324"
+      },
+      "version": 1
+    },
+    "web:bluesky": {
+      "dir": "web-bluesky",
+      "files": {
+        "app.json": "9a88a1a33c1d954f1176decb3cecbb5d6132843e8fb93f4993fd04627bb3b5cf"
+      },
+      "version": 1
+    },
+    "web:booking-com": {
+      "dir": "web-booking-com",
+      "files": {
+        "app.json": "92dea890a33856f442797344912f325bdff289b4cade69fe10d9e29228906ef2"
+      },
+      "version": 1
+    },
+    "web:bumble": {
+      "dir": "web-bumble",
+      "files": {
+        "app.json": "08f211942a5f4d9036a06666275b8c286f17f243a189b4c5f1f67716f2cf0181"
+      },
+      "version": 1
+    },
+    "web:calendly": {
+      "dir": "web-calendly",
+      "files": {
+        "app.json": "6c2eff67839a3b2d108b3d9fd336563fdd8948e9dc3a1d881a549054ca5cd6e0"
+      },
+      "version": 1
+    },
+    "web:canva": {
+      "dir": "web-canva",
+      "files": {
+        "app.json": "192ef5b4d05b3bed1e3160037b72518d3b0005eb43276b65e6f934cb4d0dea6f"
+      },
+      "version": 1
+    },
+    "web:chess-com": {
+      "dir": "web-chess-com",
+      "files": {
+        "app.json": "2c6aeb98d9891f7edfbcaec5b895737c160905cdf442e2a1c76a7f5d08adeaaf"
+      },
+      "version": 1
+    },
+    "web:clockify": {
+      "dir": "web-clockify",
+      "files": {
+        "app.json": "0b34a6925f138b2e7dafcf07d5a2f37980be3fc9719d86578916b24bbadf8a7b"
+      },
+      "version": 1
+    },
+    "web:cnn": {
+      "dir": "web-cnn",
+      "files": {
+        "app.json": "2d0792658d6042126e02a773eacc819160c2df2e589af71a77a3a1e8583f85e4"
+      },
+      "version": 1
+    },
+    "web:codepen": {
+      "dir": "web-codepen",
+      "files": {
+        "app.json": "29dac8b0dfabab3c3f19c76ac8466d71032a0c95ff592d98119bd2a85ce99c71"
+      },
+      "version": 1
+    },
+    "web:coinbase": {
+      "dir": "web-coinbase",
+      "files": {
+        "app.json": "43531d7a08c159de0641ac73b52ac03cee276c31aae7f9a246e769912fbcf302"
+      },
+      "version": 1
+    },
+    "web:coolors": {
+      "dir": "web-coolors",
+      "files": {
+        "app.json": "22bba0fa558885656320ed66c75e60700962b3a47c51a98981be9c3488806689"
+      },
+      "version": 1
+    },
+    "web:costco": {
+      "dir": "web-costco",
+      "files": {
+        "app.json": "9f0c786a74c6738d9e6130361037e43db9fa2118302b11e6b8c15a87ca40aca3"
+      },
+      "version": 1
+    },
+    "web:crunchyroll": {
+      "dir": "web-crunchyroll",
+      "files": {
+        "app.json": "07ecc4dec01a15f63c972edd3aff4bd09e3ac0f3ca6db4186083799c1d7e43ba"
+      },
+      "version": 1
+    },
+    "web:deepl": {
+      "dir": "web-deepl",
+      "files": {
+        "app.json": "0712f4fc239570dd5f9e8195d5ad54c56bdd2849a25dc9dea43c876c3f333b1c"
+      },
+      "version": 1
+    },
+    "web:deepseek": {
+      "dir": "web-deepseek",
+      "files": {
+        "app.json": "9110d5d623443728e8d923735d9b4ed8f4ba93347e4463f7f35b2551634cd003",
+        "copy-open.sh": "14ef60338bc6c2150ef398c32c22f281fcdde4c6a085e07cf55d8204a0f38a1a"
+      },
+      "version": 1
+    },
+    "web:deezer": {
+      "dir": "web-deezer",
+      "files": {
+        "app.json": "ea93a6557af07bf224b37f3cba2009472b56dde7699bb4ce379350b4a89c4abe"
+      },
+      "version": 1
+    },
+    "web:depop": {
+      "dir": "web-depop",
+      "files": {
+        "app.json": "c9073a9d0666c6ca0e503fbaafcf99315ca25228b0d1bc91300be0d38af51f20"
+      },
+      "version": 1
+    },
+    "web:dictionary-com": {
+      "dir": "web-dictionary-com",
+      "files": {
+        "app.json": "8992c325a205e106bcdfe0cbf396ee3adcb10acdca233afd67f3cd64cb59fcf1"
+      },
+      "version": 1
+    },
+    "web:disneyplus": {
+      "dir": "web-disneyplus",
+      "files": {
+        "app.json": "e138cf19ece592fca71d73b1b1659d0bf1c116f125ca4040c0d204da65bac556"
+      },
+      "version": 1
+    },
+    "web:doordash": {
+      "dir": "web-doordash",
+      "files": {
+        "app.json": "30819db1bb728cf36a77817c68272dceb91573a9a9a80591f2e823e082e1f36b"
+      },
+      "version": 1
+    },
+    "web:dribbble": {
+      "dir": "web-dribbble",
+      "files": {
+        "app.json": "a0434f5eba10781c46dce764fcb65f1790fb5a6232adbf3bb82da9c7f51768d9"
+      },
+      "version": 1
+    },
+    "web:duolingo": {
+      "dir": "web-duolingo",
+      "files": {
+        "app.json": "e507b5d0b5932b820e4436f838c822753b7d79805d2f164ae6ab2f93c34a3837"
+      },
+      "version": 1
+    },
+    "web:ebay": {
+      "dir": "web-ebay",
+      "files": {
+        "app.json": "d3fadd06caf1122037389adef9322d53c71f8e6ab07fe27847d200a7855d01f5"
+      },
+      "version": 1
+    },
+    "web:etsy": {
+      "dir": "web-etsy",
+      "files": {
+        "app.json": "70c05d4eb20d1ba1cd77e31311ac0247025b8eb71cbc7a8618211e45feceae49"
+      },
+      "version": 1
+    },
+    "web:eventbrite": {
+      "dir": "web-eventbrite",
+      "files": {
+        "app.json": "ebbd930b57a2774fe48c187872f9f9f4d1718806493fcff424f4cd3a9c165867"
+      },
+      "version": 1
+    },
+    "web:facebook": {
+      "dir": "web-facebook",
+      "files": {
+        "app.json": "f2967fcac12d0c89aaabfc86a54eb9b23c243d411b9bdde08765a82207f8f32b"
+      },
+      "version": 1
+    },
+    "web:facebook-marketplace": {
+      "dir": "web-facebook-marketplace",
+      "files": {
+        "app.json": "712ff4ff967b6ee2d8f7b60bfc012abdc05bdc10790e433d0f5f1e4188afc2f2"
+      },
+      "version": 1
+    },
+    "web:fastmail": {
+      "dir": "web-fastmail",
+      "files": {
+        "app.json": "d1d5af36d3761a39d903aae087513ec93f6ef72b7ef939428c6dba02d5def70a"
+      },
+      "version": 1
+    },
+    "web:fidelity": {
+      "dir": "web-fidelity",
+      "files": {
+        "app.json": "38c83f7bffadb761103a7a8fabb25515eb7a84491b9895bc00fe609b30910c5e"
+      },
+      "version": 1
+    },
+    "web:flickr": {
+      "dir": "web-flickr",
+      "files": {
+        "app.json": "a58a95d74571be758a1e0ce7d996ecf167c02bc22f02e4ce2483c5918e443720"
+      },
+      "version": 1
+    },
+    "web:flightaware": {
+      "dir": "web-flightaware",
+      "files": {
+        "app.json": "ce12bf2d98f0dcdb748596402060171edc40288dfdc9747cc031cd9ad24bd451"
+      },
+      "version": 1
+    },
+    "web:flightradar24": {
+      "dir": "web-flightradar24",
+      "files": {
+        "app.json": "223f4a40dc3b64d69fd941303467cd061684667439cd35ae6121e11aaaf97dce"
+      },
+      "version": 1
+    },
+    "web:garmin-connect": {
+      "dir": "web-garmin-connect",
+      "files": {
+        "app.json": "fba351b1bb1ef54fe1d7f321d63855d070e6b321e843e1b5c3c27f545c0992f8"
+      },
+      "version": 1
+    },
+    "web:gemini": {
+      "dir": "web-gemini",
+      "files": {
+        "app.json": "c5d0269be00268f2858d52d84bf5d41bf04639e9b3b9ca3d6f184f64ee757ad3",
+        "copy-open.sh": "14ef60338bc6c2150ef398c32c22f281fcdde4c6a085e07cf55d8204a0f38a1a"
+      },
+      "version": 1
+    },
+    "web:genius": {
+      "dir": "web-genius",
+      "files": {
+        "app.json": "b9f3b1a25e0909969853ccb805a15fd364ac84c9c4ea1f82a258b70ed39e9f42"
+      },
+      "version": 1
+    },
+    "web:github": {
+      "dir": "web-github",
+      "files": {
+        "app.json": "9ea429e1efa9deb8d1eae63fbfa057b022187c538bb32f91705c2fae5f0bdcc4"
+      },
+      "version": 1
+    },
+    "web:gitlab": {
+      "dir": "web-gitlab",
+      "files": {
+        "app.json": "5da61706612abd48faead942cb5ca79c04c985a30860494f57374f0b8e73e24e"
+      },
+      "version": 1
+    },
+    "web:gmail": {
+      "dir": "web-gmail",
+      "files": {
+        "app.json": "f39bbc7bd4ee83eb4fa17187a241bfbdffd8534115f8db11b6ab3c598a9e722c"
+      },
+      "version": 1
+    },
+    "web:gog-galaxy": {
+      "dir": "web-gog-galaxy",
+      "files": {
+        "app.json": "a7d2ac45ddbc70777827b7f09a75f38b2910e7f3ab7875d08f823dda99b8d778"
+      },
+      "version": 1
+    },
+    "web:goodreads": {
+      "dir": "web-goodreads",
+      "files": {
+        "app.json": "e9450c19cc7583e929afacf90402731a870397375ff60a03acca704425abb1d9"
+      },
+      "version": 1
+    },
+    "web:goodrx": {
+      "dir": "web-goodrx",
+      "files": {
+        "app.json": "6ca8e2d15a6c37ff61c7e0066c75b561ae67af4c71a37d4e599edc497ac5107f"
+      },
+      "version": 1
+    },
+    "web:google": {
+      "dir": "web-google",
+      "files": {
+        "app.json": "889be1eb687138a75ae304e975def22f3cbf715aaa31391e09cfe02c46200093"
+      },
+      "version": 1
+    },
+    "web:google-calendar": {
+      "dir": "web-google-calendar",
+      "files": {
+        "app.json": "09f22e6c0e4a464dd4073b9febb1470b1fe14f9f66ae9575a4ec6d0281e36325"
+      },
+      "version": 1
+    },
+    "web:google-chat": {
+      "dir": "web-google-chat",
+      "files": {
+        "app.json": "8b57cb7d072624f5459c192a9832fc29b2a6666bf3e7bb64ee5201713715cff1"
+      },
+      "version": 1
+    },
+    "web:google-classroom": {
+      "dir": "web-google-classroom",
+      "files": {
+        "app.json": "2fb6b3b571e26d9706470662871e55d63dc767531103c66da26744f9f2eaddc7"
+      },
+      "version": 1
+    },
+    "web:google-docs": {
+      "dir": "web-google-docs",
+      "files": {
+        "app.json": "7faee051a510159629441e2bd8beb6e0d4d1aa02ff822b90911e1c919aaef0dd"
+      },
+      "version": 1
+    },
+    "web:google-drive": {
+      "dir": "web-google-drive",
+      "files": {
+        "app.json": "ce8577f0e2008201453229c71e2e02dd24674bdc472dbeb25db463352c354f2f"
+      },
+      "version": 1
+    },
+    "web:google-drive-desktop": {
+      "dir": "web-google-drive-desktop",
+      "files": {
+        "app.json": "bf417a9ef4e1e6736c21a6e06c04e3c6daa67fc736c67457b0d15e49b34f0de1"
+      },
+      "version": 1
+    },
+    "web:google-maps": {
+      "dir": "web-google-maps",
+      "files": {
+        "app.json": "a204dad7d9779817487570c29ee79198677b5c09acea1bf53213ae65110c3f2f"
+      },
+      "version": 1
+    },
+    "web:google-meet": {
+      "dir": "web-google-meet",
+      "files": {
+        "app.json": "05bfa89245f3591d66396ad3ba9b35e1536e821c25590bd07d391446dd491a46"
+      },
+      "version": 1
+    },
+    "web:google-news": {
+      "dir": "web-google-news",
+      "files": {
+        "app.json": "97adcade0fa55e381356dc482bf69addb6a6348175cb10ff0480e31477026da7"
+      },
+      "version": 1
+    },
+    "web:google-sheets": {
+      "dir": "web-google-sheets",
+      "files": {
+        "app.json": "332d1233743a2ad8fc1c28037cbe7bc5f3960848d9b3b821b2aad139e0da6245"
+      },
+      "version": 1
+    },
+    "web:google-shopping": {
+      "dir": "web-google-shopping",
+      "files": {
+        "app.json": "0bf09b987d224f881584d3e708c297bd7f36771373edb64f9f3bea9c7099ece1"
+      },
+      "version": 1
+    },
+    "web:google-slides": {
+      "dir": "web-google-slides",
+      "files": {
+        "app.json": "cf916465b639c779190adff949a77d60fe52d85ca5f43add021ed93952076060"
+      },
+      "version": 1
+    },
+    "web:google-voice": {
+      "dir": "web-google-voice",
+      "files": {
+        "app.json": "dd2ecd6145d10ca551a0ce0b4ce592c35e1729ba2611f68f060f165591e90a71"
+      },
+      "version": 1
+    },
+    "web:grok": {
+      "dir": "web-grok",
+      "files": {
+        "app.json": "6d70e056528bbcc05b5552e1acc6aabfcc6f54f11604a8072d76eef43735a01c"
+      },
+      "version": 1
+    },
+    "web:hacker-news": {
+      "dir": "web-hacker-news",
+      "files": {
+        "app.json": "9aafb5221896bda38f94713931510c64635d0b7e6686283ae4377d8571ecdb66",
+        "top.js": "10903e28611987f7081707f97ec545d11b75e08e6da0dc9aa2e2141133ab05ec"
+      },
+      "version": 1
+    },
+    "web:have-i-been-pwned": {
+      "dir": "web-have-i-been-pwned",
+      "files": {
+        "app.json": "9d33314d1c151219cdc7beb1cbd03904a6819f139a058e676c593088770df258"
+      },
+      "version": 1
+    },
+    "web:hey": {
+      "dir": "web-hey",
+      "files": {
+        "app.json": "943f151e811bacfc9fd46dbad2911f127c2c1db992d05290aebcf7ecb5555e7a"
+      },
+      "version": 1
+    },
+    "web:hinge": {
+      "dir": "web-hinge",
+      "files": {
+        "app.json": "f29056103ac70baec026d3cd550f122b789edbfd90dd4d4e9c09383502fd3895"
+      },
+      "version": 1
+    },
+    "web:home-depot": {
+      "dir": "web-home-depot",
+      "files": {
+        "app.json": "898299656d6e9b9b97c51a722e9cb88ace8269f1befdc69af48052426f2a18a4"
+      },
+      "version": 1
+    },
+    "web:hugging-face": {
+      "dir": "web-hugging-face",
+      "files": {
+        "app.json": "904dbcd2c71250acb34ba9643349e6f404c72e20321fafdeef2b7759f0956b50"
+      },
+      "version": 1
+    },
+    "web:hulu": {
+      "dir": "web-hulu",
+      "files": {
+        "app.json": "dd425e694a5c35aacfe580064b82909b4ea711adfa3ec42f8a786df8b57d230a"
+      },
+      "version": 1
+    },
+    "web:icloud-mail": {
+      "dir": "web-icloud-mail",
+      "files": {
+        "app.json": "77d644ba0056fadb3e6df2e0c41d59401cdf3f4b474a5df93c3319fe54ec7882"
+      },
+      "version": 1
+    },
+    "web:ign": {
+      "dir": "web-ign",
+      "files": {
+        "app.json": "1ab8bd3b4396df6a68bdb2c58d466e1d1d538106355d71acd24b3904348ab640"
+      },
+      "version": 1
+    },
+    "web:ikea": {
+      "dir": "web-ikea",
+      "files": {
+        "app.json": "de05c95a5a42713d3536cb0488ae55c184572ae90a64528f636304698d60105c"
+      },
+      "version": 1
+    },
+    "web:imdb": {
+      "dir": "web-imdb",
+      "files": {
+        "app.json": "b02088e204e7a54d11e56dc98ceb3a2f2b9e77919b8aee2fbb9e4504fc66e5b5"
+      },
+      "version": 1
+    },
+    "web:instacart": {
+      "dir": "web-instacart",
+      "files": {
+        "app.json": "37f73526b55dceb6f4abbda51e970ee823df2f52b51b9a1147e69011805730a3"
+      },
+      "version": 1
+    },
+    "web:instagram": {
+      "dir": "web-instagram",
+      "files": {
+        "app.json": "ec6b57fe943a7b56c510233ad0d71e3252ead80e7e96d1b363b64be094290c6c"
+      },
+      "version": 1
+    },
+    "web:itch-io": {
+      "dir": "web-itch-io",
+      "files": {
+        "app.json": "0846db0d59366696eea786a448c279a9c1c9c4183f3ba6cd803f227514a78066"
+      },
+      "version": 1
+    },
+    "web:kagi": {
+      "dir": "web-kagi",
+      "files": {
+        "app.json": "015363765014929c65285926ea7dbb9127c78ce0b13d98c04889d60ae8b35499"
+      },
+      "version": 1
+    },
+    "web:khan-academy": {
+      "dir": "web-khan-academy",
+      "files": {
+        "app.json": "7d02a294e2f34d471fd09c81ccefef9a122300fe0392533d16aaedd842c1e21c"
+      },
+      "version": 1
+    },
+    "web:kindle": {
+      "dir": "web-kindle",
+      "files": {
+        "app.json": "c6a1c257a84f1524c72f03dee85270f0fc197e2adaaeeb15a4693bc21f81d239"
+      },
+      "version": 1
+    },
+    "web:last-fm": {
+      "dir": "web-last-fm",
+      "files": {
+        "app.json": "b27b5bc70657a1236a11b37de9ccddeed265b3b766ae0a5858b725ac80deb743"
+      },
+      "version": 1
+    },
+    "web:le-chat": {
+      "dir": "web-le-chat",
+      "files": {
+        "app.json": "a474153ee443d31bece760c4fa8ef0a66be6852aa825cbca42161e9de2b500ad"
+      },
+      "version": 1
+    },
+    "web:leetcode": {
+      "dir": "web-leetcode",
+      "files": {
+        "app.json": "20ed4a34b188b6c5c609acdaf2374e31321c949f3d13439065acaf159cbdd132"
+      },
+      "version": 1
+    },
+    "web:lemmy": {
+      "dir": "web-lemmy",
+      "files": {
+        "app.json": "374017d093afb0c8167017fd4b4bad04b16c32fded754bb7a77d1f3c5cd2d402"
+      },
+      "version": 1
+    },
+    "web:letterboxd": {
+      "dir": "web-letterboxd",
+      "files": {
+        "app.json": "e9ad7e55c8e96a4e5693abd04111ff7d6cf4fe16f57ae8d6dbb1cf433a3da288"
+      },
+      "version": 1
+    },
+    "web:lichess": {
+      "dir": "web-lichess",
+      "files": {
+        "app.json": "5a086bc02ce6f257aed13b95e1dbe34b8ce71acc0511f7fa202918bdcb458e7a"
+      },
+      "version": 1
+    },
+    "web:linkedin": {
+      "dir": "web-linkedin",
+      "files": {
+        "app.json": "c3e0a4150172099a20eddbab683e97a8251f96607b80e6c457c71da1fa6fccd7"
+      },
+      "version": 1
+    },
+    "web:mastodon": {
+      "dir": "web-mastodon",
+      "files": {
+        "app.json": "d2372b71f1361b62cccce0dda3a4e8c0ec9ad0bab2ca32b1459d8e23ec5e558b"
+      },
+      "version": 1
+    },
+    "web:mayo-clinic": {
+      "dir": "web-mayo-clinic",
+      "files": {
+        "app.json": "c8d7bbfc3f338e71698310d0b7d2eab1272cfa2db99cf54f21a14d86a633b38c"
+      },
+      "version": 1
+    },
+    "web:medium": {
+      "dir": "web-medium",
+      "files": {
+        "app.json": "ea58d7b59b6d0a99d143eb1e9ecf21a6e4a6c3839311df5a28162728527aab83"
+      },
+      "version": 1
+    },
+    "web:meetup": {
+      "dir": "web-meetup",
+      "files": {
+        "app.json": "1739362e90809f18b2788d4b16e2d5cdabce8e509eb425a73e9fa10dd3c9cfb2"
+      },
+      "version": 1
+    },
+    "web:merriam-webster": {
+      "dir": "web-merriam-webster",
+      "files": {
+        "app.json": "5e6a3a52b10e8642160b1cef67e5fbf119a3d95467dc5db2aeb34bae87eff679"
+      },
+      "version": 1
+    },
+    "web:messenger": {
+      "dir": "web-messenger",
+      "files": {
+        "app.json": "a9e162fafd715ec0c487b0b2e5ea7b87762111fd18291283b6e05c474c4cc249"
+      },
+      "version": 1
+    },
+    "web:microsoft-copilot": {
+      "dir": "web-microsoft-copilot",
+      "files": {
+        "app.json": "a9a332c1fbaa29c85e8cc400caa0dea607a23b8c2ec73128406cb6206c0a9978"
+      },
+      "version": 1
+    },
+    "web:myfitnesspal": {
+      "dir": "web-myfitnesspal",
+      "files": {
+        "app.json": "765c2ed3a4a50630e7114208acf8c934c91183cedb6a78a6cb90a514e6fa3243"
+      },
+      "version": 1
+    },
+    "web:netflix": {
+      "dir": "web-netflix",
+      "files": {
+        "app.json": "b7e6aa61439f1346f9c80ebe9e5c8371b806eb23ec7617c72aae3d2a2efb37e3"
+      },
+      "version": 1
+    },
+    "web:newegg": {
+      "dir": "web-newegg",
+      "files": {
+        "app.json": "4c7ad7e83634e2498ac3262653e505ea088b13631835dddebebbd52244c4ade1"
+      },
+      "version": 1
+    },
+    "web:nextdoor": {
+      "dir": "web-nextdoor",
+      "files": {
+        "app.json": "750353213c4825c4da687ecc1252b0392a14dd7989bf693560e66ec9a695a868"
+      },
+      "version": 1
+    },
+    "web:nhs": {
+      "dir": "web-nhs",
+      "files": {
+        "app.json": "300ea5ab3dc461cc08e654c059ff061b82cfcb034da3524efea1424ea1bab91a"
+      },
+      "version": 1
+    },
+    "web:nike": {
+      "dir": "web-nike",
+      "files": {
+        "app.json": "2dd5cf0c7ad4649ac2d45d414d4222b506cca47632477e1b2c9e8296b77d4230"
+      },
+      "version": 1
+    },
+    "web:nyt-games": {
+      "dir": "web-nyt-games",
+      "files": {
+        "app.json": "ae6f5f3d421b44dda0d76799e6dfdca650239e13d7a24b19039aa325c62bbd8f"
+      },
+      "version": 1
+    },
+    "web:opentable": {
+      "dir": "web-opentable",
+      "files": {
+        "app.json": "158e285226d9523b586266b965339074c0be73c68886e9572b89269639250b69"
+      },
+      "version": 1
+    },
+    "web:outlook-calendar": {
+      "dir": "web-outlook-calendar",
+      "files": {
+        "app.json": "3b9e49605240a0306d742536582bc5c95f60ff2f1e8b3a1d8d1f6c3aa3e2875e"
+      },
+      "version": 1
+    },
+    "web:outlook-web": {
+      "dir": "web-outlook-web",
+      "files": {
+        "app.json": "8fa074a14bc26fca0b64eedf9c72188aae05fe6ba6fc5b18031c93f4074def20"
+      },
+      "version": 1
+    },
+    "web:overcast": {
+      "dir": "web-overcast",
+      "files": {
+        "app.json": "8109a3603ad56a3b6c2564f28efec3b8a5e23083f77e15b521c8d064a60f1b6a"
+      },
+      "version": 1
+    },
+    "web:pandora": {
+      "dir": "web-pandora",
+      "files": {
+        "app.json": "7ac8550a158ac25675e345aaeaefaf7f8ec3b4f9de06693a9c141eb27a1a100c"
+      },
+      "version": 1
+    },
+    "web:paypal": {
+      "dir": "web-paypal",
+      "files": {
+        "app.json": "b9c69247d1ddf7b7626a33d32d0468cd0beb34fd02f78832157bb1d43d96f062"
+      },
+      "version": 1
+    },
+    "web:phind": {
+      "dir": "web-phind",
+      "files": {
+        "app.json": "7cbeed839abedc58611d0d8e60dba34f29fb20fda4d3e313a5b7144270d8fe4e"
+      },
+      "version": 1
+    },
+    "web:pinterest": {
+      "dir": "web-pinterest",
+      "files": {
+        "app.json": "6fbee213843cd4f1687fdba39d03a1932eb503823ac1a7730e5152f331c52c25"
+      },
+      "version": 1
+    },
+    "web:pocket-casts": {
+      "dir": "web-pocket-casts",
+      "files": {
+        "app.json": "a039965fa02e550e6b38c39e1fa7008825e95de5768fddaac18d15c418be6372"
+      },
+      "version": 1
+    },
+    "web:poe": {
+      "dir": "web-poe",
+      "files": {
+        "app.json": "4f9d71a52e6813c55aa94f30e98e7dcf72cedf1f2e9e18ec64e5194d92838adb",
+        "copy-open.sh": "14ef60338bc6c2150ef398c32c22f281fcdde4c6a085e07cf55d8204a0f38a1a"
+      },
+      "version": 1
+    },
+    "web:prime-video": {
+      "dir": "web-prime-video",
+      "files": {
+        "app.json": "44e762f48c5f60041f0c5e867bf6149868bb93b58185fe64141b8a77d129ad8c"
+      },
+      "version": 1
+    },
+    "web:product-hunt": {
+      "dir": "web-product-hunt",
+      "files": {
+        "app.json": "8a592f9b4348d09e219608bd15e753ce0107c753b5a0654eff0884b26ff90ec4"
+      },
+      "version": 1
+    },
+    "web:project-gutenberg": {
+      "dir": "web-project-gutenberg",
+      "files": {
+        "app.json": "8757821f358655d72efe7f6274dde9611ab2a3128f12afe0808fac4bceea79bf"
+      },
+      "version": 1
+    },
+    "web:quora": {
+      "dir": "web-quora",
+      "files": {
+        "app.json": "66821845f3f332cb52c1801e10af0f625f95581c4ac46a3cc9abec98f761f026"
+      },
+      "version": 1
+    },
+    "web:readwise": {
+      "dir": "web-readwise",
+      "files": {
+        "app.json": "32e2c12d374a94de1999b6440e1afc6f6f2e0ecb9ff1ac899f644f2f558c4872"
+      },
+      "version": 1
+    },
+    "web:reddit": {
+      "dir": "web-reddit",
+      "files": {
+        "app.json": "3cdf5c637bad91ce57d62d8d3d227db8bb442e191279855703c73a7defebce55",
+        "hot.js": "74c86bad195882e2148f9c0bf92971357e872380239a855204839353aca62ce7"
+      },
+      "version": 1
+    },
+    "web:reuters": {
+      "dir": "web-reuters",
+      "files": {
+        "app.json": "7ec399742e78e0f367cbed49b1e3ae92c8bdbc00d7ae5ac1d30790853be068d8"
+      },
+      "version": 1
+    },
+    "web:robinhood": {
+      "dir": "web-robinhood",
+      "files": {
+        "app.json": "fbe7a6b3c2e598200402b92ccaffe0e9b96188ffc08e2dc9c9b0c949098993eb"
+      },
+      "version": 1
+    },
+    "web:rotten-tomatoes": {
+      "dir": "web-rotten-tomatoes",
+      "files": {
+        "app.json": "8ee7efb1fcfc5ba17399cc6e22826a07da93e8c8aed4c897f7ff49fab87ae315"
+      },
+      "version": 1
+    },
+    "web:rumble": {
+      "dir": "web-rumble",
+      "files": {
+        "app.json": "0169b72c2f9ec5fa18f4057a1bbdfe45382322ef2f6cb79311759f9df2a261d0"
+      },
+      "version": 1
+    },
+    "web:snapchat": {
+      "dir": "web-snapchat",
+      "files": {
+        "app.json": "da7ece42836aec7b68c140b3227a2cb8f8f9de859135618d3aeb80682cd85638"
+      },
+      "version": 1
+    },
+    "web:soundcloud": {
+      "dir": "web-soundcloud",
+      "files": {
+        "app.json": "96a76761efdaffd58c222b16bc55302cfdff41dceb7f554caf40318fb0977769"
+      },
+      "version": 1
+    },
+    "web:stockx": {
+      "dir": "web-stockx",
+      "files": {
+        "app.json": "73bf651530ac35174ffd64bd13af867878ffe1470b7c737a3cce12f9e9ada406"
+      },
+      "version": 1
+    },
+    "web:strava": {
+      "dir": "web-strava",
+      "files": {
+        "app.json": "c361c30c4b1b8042633afe06a222b1f0affa979926c4f56d570ade45d2a1ba78"
+      },
+      "version": 1
+    },
+    "web:stripe-dashboard": {
+      "dir": "web-stripe-dashboard",
+      "files": {
+        "app.json": "dd7da3e9cdd1d2dd1fb2e8e7964bcae0a4f0f09a8296702d2b9a6b8c8ede8280"
+      },
+      "version": 1
+    },
+    "web:substack": {
+      "dir": "web-substack",
+      "files": {
+        "app.json": "a18e6079dfdec03c9d3e89cfa6e6bfd9a9d1723aa9991234dc30f5fd1068c39f"
+      },
+      "version": 1
+    },
+    "web:superhuman": {
+      "dir": "web-superhuman",
+      "files": {
+        "app.json": "3429a8021703cff6af048137daa0edf2c4b3b393d57606c90a382123d0c85a76"
+      },
+      "version": 1
+    },
+    "web:target": {
+      "dir": "web-target",
+      "files": {
+        "app.json": "e6f08839f167607b945adf72603a2e6bbdfa0cf1cf549a55e6afc0661b89ab3e"
+      },
+      "version": 1
+    },
+    "web:techcrunch": {
+      "dir": "web-techcrunch",
+      "files": {
+        "app.json": "c88361ea49e9fadc5ca50117f02daac608df438c5f246f42cfa8213846f4d6dd"
+      },
+      "version": 1
+    },
+    "web:tesco": {
+      "dir": "web-tesco",
+      "files": {
+        "app.json": "0cb146c77c1280a1d329cea02d5a7e56cb8986ef835f5f1f70567bcb22df331c"
+      },
+      "version": 1
+    },
+    "web:texts": {
+      "dir": "web-texts",
+      "files": {
+        "app.json": "4298950ff753146919a259db95c99faeb8e2e17946801f873c8ded6b0899f7d1"
+      },
+      "version": 1
+    },
+    "web:the-guardian": {
+      "dir": "web-the-guardian",
+      "files": {
+        "app.json": "d44262b08db1e6a43a951d12eae280420b2b8e54abb7151f0a3a752b5e51752b"
+      },
+      "version": 1
+    },
+    "web:the-new-york-times": {
+      "dir": "web-the-new-york-times",
+      "files": {
+        "app.json": "7a7111739841d0263a95b82e9797cccc71108ad056eb3202aa507e17ad6ef6ea"
+      },
+      "version": 1
+    },
+    "web:the-verge": {
+      "dir": "web-the-verge",
+      "files": {
+        "app.json": "e32b599fbf4ec506b97f5d2908531d696c2047c104a073ec99e5574f4bcffa99"
+      },
+      "version": 1
+    },
+    "web:thesaurus": {
+      "dir": "web-thesaurus",
+      "files": {
+        "app.json": "e3bd2d43eb0ff826221b9f009b0d6671c2171f86b6cd757efa6a4f23218d0423"
+      },
+      "version": 1
+    },
+    "web:threads": {
+      "dir": "web-threads",
+      "files": {
+        "app.json": "3599c2bc8c5648ad7351cbb52e3dd29d7053f31d46694b3c1e4691760b718594"
+      },
+      "version": 1
+    },
+    "web:tiktok": {
+      "dir": "web-tiktok",
+      "files": {
+        "app.json": "84df6f27cb288432b7bf91acda0075c7ba9e4a252e8b8597e33df5d9d48889db"
+      },
+      "version": 1
+    },
+    "web:tinder": {
+      "dir": "web-tinder",
+      "files": {
+        "app.json": "86dfc8067998b61e5086543f84faacfc18122a9343c29c3bc496f9a534df7b68"
+      },
+      "version": 1
+    },
+    "web:toggl-track": {
+      "dir": "web-toggl-track",
+      "files": {
+        "app.json": "c370ae038bcd879215ed2c4de23b038669d0ab14f92bf95ed26a434fdfae8e26"
+      },
+      "version": 1
+    },
+    "web:tradingview": {
+      "dir": "web-tradingview",
+      "files": {
+        "app.json": "6141131f4a46e12a953a3b98102ffa91f342a80686f86b2486d8a0fa400151ab"
+      },
+      "version": 1
+    },
+    "web:tripadvisor": {
+      "dir": "web-tripadvisor",
+      "files": {
+        "app.json": "1a1989f0d5d50ea41191fbba0f66afa1196dea534e1767c4432bf5dca96a758e"
+      },
+      "version": 1
+    },
+    "web:tubi": {
+      "dir": "web-tubi",
+      "files": {
+        "app.json": "e3f30bcab44e424da91199851e1d7c9e82d69218803e720c74f64fff622f18de"
+      },
+      "version": 1
+    },
+    "web:tumblr": {
+      "dir": "web-tumblr",
+      "files": {
+        "app.json": "878e48f8378ce6f4844f6116f355b06c269cd652264fdac2eaaf863de50003aa"
+      },
+      "version": 1
+    },
+    "web:tuta": {
+      "dir": "web-tuta",
+      "files": {
+        "app.json": "c3408a5cd92fe1cd7ed02d1d28a92bd5eebf14d79d5cfc6cd2b73a78252a643c"
+      },
+      "version": 1
+    },
+    "web:twilio": {
+      "dir": "web-twilio",
+      "files": {
+        "app.json": "622b407cbc7f45f3da2c9fb8dfe418ab9e9afdd2851dc2fd27d48146f65380d9"
+      },
+      "version": 1
+    },
+    "web:twitch": {
+      "dir": "web-twitch",
+      "files": {
+        "app.json": "9c7af7c55d7db490a0065bc392661fe713f2b1426e4c06803168342136b9fa99"
+      },
+      "version": 1
+    },
+    "web:uber": {
+      "dir": "web-uber",
+      "files": {
+        "app.json": "0b71b55cc4e784ca0237237e5b5bcaf8b726e68fe3cfe8d5bf4588f161a6126f"
+      },
+      "version": 1
+    },
+    "web:vimeo": {
+      "dir": "web-vimeo",
+      "files": {
+        "app.json": "e0a6ac379506ce20f3538eb1b4b01173fd0d6aafb5e0f8e62c49926261356a53"
+      },
+      "version": 1
+    },
+    "web:vinted": {
+      "dir": "web-vinted",
+      "files": {
+        "app.json": "340b21499dc4f9ab3d56d5d285601505d6b56611604223262ed6e54953c811ee"
+      },
+      "version": 1
+    },
+    "web:wall-street-journal": {
+      "dir": "web-wall-street-journal",
+      "files": {
+        "app.json": "d2879b2914e27958a81b05ccf2cb73c48f576ee791ce7dfb66e9339fedd6a042"
+      },
+      "version": 1
+    },
+    "web:walmart": {
+      "dir": "web-walmart",
+      "files": {
+        "app.json": "310ea7c5e0c1e896aa924f5d6f02bb795f920ada90bd6224ee0ba082ae9358f5"
+      },
+      "version": 1
+    },
+    "web:washington-post": {
+      "dir": "web-washington-post",
+      "files": {
+        "app.json": "161cb6e72b3e6fe7dfb80490bd9f3f850d34bb63ae77ec243833a75b934930ec"
+      },
+      "version": 1
+    },
+    "web:wayfair": {
+      "dir": "web-wayfair",
+      "files": {
+        "app.json": "d5f3b3aba5bf36defb57a9b00d0f34359b2fb4580bd5b25f73df9c64c49c2052"
+      },
+      "version": 1
+    },
+    "web:webmd": {
+      "dir": "web-webmd",
+      "files": {
+        "app.json": "da5c5f5530bdb18eca077cf26429bb54d4ba1d48a4a6fa1027cb3d6020af4005"
+      },
+      "version": 1
+    },
+    "web:whereby": {
+      "dir": "web-whereby",
+      "files": {
+        "app.json": "d7f1be0e07ad685a0f6fdf7f205bd8154f5a5df8588ed34f26399c8086233b76"
+      },
+      "version": 1
+    },
+    "web:wired": {
+      "dir": "web-wired",
+      "files": {
+        "app.json": "06664af6e187f6052b4c4117031d35a7c095cb702b1ede44e291424bfdb9ec6b"
+      },
+      "version": 1
+    },
+    "web:wordle": {
+      "dir": "web-wordle",
+      "files": {
+        "app.json": "56de660a1b58fe60d02a4558ca14fc3f38620db10cf36a8e42e3983f79bbf9c6"
+      },
+      "version": 1
+    },
+    "web:wordpress": {
+      "dir": "web-wordpress",
+      "files": {
+        "app.json": "dfa8f078a7faf3f974dc4dfbc2f77c0a2373382691c52a43a5d11d1e524ea6fc"
+      },
+      "version": 1
+    },
+    "web:x": {
+      "dir": "web-x",
+      "files": {
+        "app.json": "506b23be4b39e5c8e432569fdf8b6cd519599394b830b37055a8d5b3a04a595c"
+      },
+      "version": 1
+    },
+    "web:yahoo-finance": {
+      "dir": "web-yahoo-finance",
+      "files": {
+        "app.json": "4d6afc8053da6ba5eb261772d34d1e24bc0a85255cf6e9167fa3847f584623b3"
+      },
+      "version": 1
+    },
+    "web:yahoo-mail": {
+      "dir": "web-yahoo-mail",
+      "files": {
+        "app.json": "bd125f9b53f1b15ff2b9df5c73b8eda5e59be3d6c36960876ef727bcc9c14430"
+      },
+      "version": 1
+    },
+    "web:yelp": {
+      "dir": "web-yelp",
+      "files": {
+        "app.json": "8e3a063210268bb1a7242fa9253f4688b8130cb5bbe2cbbe5fe97f0940a798ae"
+      },
+      "version": 1
+    },
+    "web:you-com": {
+      "dir": "web-you-com",
+      "files": {
+        "app.json": "a3e8ce0a2992063fa83b894e177ed3c151bbc4712cf0967c649ba6d7a3551709"
+      },
+      "version": 1
+    },
+    "web:youtube": {
+      "dir": "web-youtube",
+      "files": {
+        "app.json": "c0c28251ac4c1233a9c0ab16c4d681536acc4757ccf026db3d1d65cf6d26997e"
+      },
+      "version": 1
+    },
+    "web:youtube-music": {
+      "dir": "web-youtube-music",
+      "files": {
+        "app.json": "d3a851d2f9088e2c4391ff70c9cdf85f32d2199acc81a81fd5332b87863aa8e4"
+      },
+      "version": 1
+    },
+    "web:zapier": {
+      "dir": "web-zapier",
+      "files": {
+        "app.json": "f91d324ddf0e56bef7c60dbd28886e52534e15b53e29a42253805434bbcee4a7"
+      },
+      "version": 1
+    }
+  },
+  "schema": 1
+}

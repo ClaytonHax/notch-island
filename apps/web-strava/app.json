@@ -1,0 +1,29 @@
+{
+  "key": "web:strava",
+  "title": "Strava",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Dashboard",
+      "icon": "house",
+      "action": "b0"
+    },
+    {
+      "label": "Training",
+      "icon": "figure.run",
+      "action": "b1"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://www.strava.com/dashboard"
+    },
+    "b1": {
+      "url": "https://www.strava.com/athlete/training"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

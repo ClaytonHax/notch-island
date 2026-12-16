@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "app:com.1password.1password",
+  "version": 1,
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search 1Password…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Quick Access",
+      "icon": "bolt.fill",
+      "action": "quick"
+    },
+    {
+      "label": "New item",
+      "icon": "plus",
+      "action": "new"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "onepassword://search/{q}"
+    },
+    "quick": {
+      "keys": "cmd+shift+space"
+    },
+    "new": {
+      "keys": "cmd+n"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:google-drive",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Drive…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Recent",
+      "icon": "clock",
+      "action": "recent"
+    },
+    {
+      "label": "Shared",
+      "icon": "person.2",
+      "action": "shared"
+    },
+    {
+      "label": "Starred",
+      "icon": "star",
+      "action": "starred"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://drive.google.com/drive/search?q={q}"
+    },
+    "recent": {
+      "url": "https://drive.google.com/drive/recent"
+    },
+    "shared": {
+      "url": "https://drive.google.com/drive/shared-with-me"
+    },
+    "starred": {
+      "url": "https://drive.google.com/drive/starred"
+    }
+  },
+  "version": 1
+}

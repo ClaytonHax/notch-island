@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:depop",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Depop…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.depop.com/search/?q={q}"
+    }
+  }
+}

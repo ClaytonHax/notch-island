@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:github",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search GitHub…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Notifications",
+      "icon": "bell",
+      "action": "notifications"
+    },
+    {
+      "label": "Pull requests",
+      "icon": "arrow.triangle.pull",
+      "action": "pull-requests"
+    },
+    {
+      "label": "Issues",
+      "icon": "exclamationmark.circle",
+      "action": "issues"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://github.com/search?q={q}"
+    },
+    "notifications": {
+      "url": "https://github.com/notifications"
+    },
+    "pull-requests": {
+      "url": "https://github.com/pulls"
+    },
+    "issues": {
+      "url": "https://github.com/issues"
+    }
+  },
+  "version": 1
+}

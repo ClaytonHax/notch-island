@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:webmd",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search WebMD…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.webmd.com/search/search_results/default.aspx?query={q}"
+    }
+  }
+}

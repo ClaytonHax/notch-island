@@ -1,0 +1,50 @@
+{
+  "key": "app:com.apple.systempreferences",
+  "title": "System Settings",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search settings…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "panes",
+    "title": "{name}",
+    "icon": "{icon}",
+    "on_click": "pane",
+    "empty": "No panes"
+  },
+  "sources": {
+    "panes": {
+      "shell": "panes.sh",
+      "ttl": 3600
+    }
+  },
+  "actions": {
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.apple.systempreferences",
+        "cmd",
+        "f",
+        "{q}"
+      ]
+    },
+    "open": {
+      "open": true
+    },
+    "pane": {
+      "url": "x-apple.systempreferences:{id}"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

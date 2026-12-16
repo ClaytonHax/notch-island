@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "web:overcast",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Podcasts",
+      "icon": "mic",
+      "action": "b1"
+    },
+    {
+      "label": "Account",
+      "icon": "person",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "b1": {
+      "url": "https://overcast.fm/podcasts"
+    },
+    "b2": {
+      "url": "https://overcast.fm/account"
+    }
+  }
+}

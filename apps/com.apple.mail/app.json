@@ -1,0 +1,80 @@
+{
+  "key": "app:com.apple.mail",
+  "title": "Mail",
+  "permissions": [
+    "automation",
+    "accessibility"
+  ],
+  "status": {
+    "source": "unread",
+    "text": "{count} unread"
+  },
+  "field": {
+    "placeholder": "Search mail…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "square.and.pencil",
+      "action": "compose"
+    },
+    {
+      "label": "Check",
+      "icon": "arrow.clockwise",
+      "action": "check"
+    },
+    {
+      "label": "Inbox",
+      "icon": "tray",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "recent",
+    "title": "{subject}",
+    "subtitle": "{from}",
+    "detail": "{when}",
+    "icon": "envelope.badge",
+    "on_click": "open_message",
+    "empty": "No unread mail"
+  },
+  "sources": {
+    "unread": {
+      "jxa": "unread.js",
+      "ttl": 20
+    },
+    "recent": {
+      "jxa": "recent.js",
+      "ttl": 20
+    }
+  },
+  "actions": {
+    "compose": {
+      "url": "mailto:"
+    },
+    "check": {
+      "applescript": "check.applescript"
+    },
+    "open_message": {
+      "applescript": "open.applescript",
+      "args": [
+        "{id}"
+      ]
+    },
+    "search": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.apple.mail",
+        "cmd+opt",
+        "f",
+        "{q}"
+      ]
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

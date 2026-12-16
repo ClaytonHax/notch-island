@@ -1,0 +1,62 @@
+{
+  "key": "web:reddit",
+  "title": "Reddit",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Reddit…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Popular",
+      "icon": "flame",
+      "action": "b0"
+    },
+    {
+      "label": "Inbox",
+      "icon": "envelope",
+      "action": "b1"
+    },
+    {
+      "label": "Submit",
+      "icon": "square.and.pencil",
+      "action": "b2"
+    }
+  ],
+  "list": {
+    "source": "hot",
+    "title": "{title}",
+    "subtitle": "r/{sub}",
+    "detail": "{score}",
+    "icon": "flame",
+    "on_click": "post",
+    "empty": "Reddit is not responding"
+  },
+  "sources": {
+    "hot": {
+      "jxa": "hot.js",
+      "ttl": 300
+    }
+  },
+  "actions": {
+    "go": {
+      "url": "https://www.reddit.com/search/?q={q}"
+    },
+    "b0": {
+      "url": "https://www.reddit.com/r/popular/"
+    },
+    "b1": {
+      "url": "https://www.reddit.com/message/inbox/"
+    },
+    "b2": {
+      "url": "https://www.reddit.com/submit"
+    },
+    "post": {
+      "url": "{link}"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

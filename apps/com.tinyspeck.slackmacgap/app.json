@@ -1,0 +1,53 @@
+{
+  "key": "app:com.tinyspeck.slackmacgap",
+  "title": "Slack",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Jump to channel or DM…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "Threads",
+      "icon": "text.bubble",
+      "action": "b0"
+    },
+    {
+      "label": "DMs",
+      "icon": "person.2",
+      "action": "b1"
+    },
+    {
+      "label": "Activity",
+      "icon": "bell",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "open": {
+      "open": true
+    },
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.tinyspeck.slackmacgap",
+        "cmd",
+        "k",
+        "{q}"
+      ]
+    },
+    "b0": {
+      "keys": "cmd+shift+t"
+    },
+    "b1": {
+      "keys": "cmd+shift+k"
+    },
+    "b2": {
+      "keys": "cmd+shift+a"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

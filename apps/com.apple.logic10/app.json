@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "app:com.apple.logic10",
+  "version": 1,
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "Play",
+      "icon": "playpause.fill",
+      "action": "play"
+    },
+    {
+      "label": "Record",
+      "icon": "record.circle",
+      "action": "rec"
+    },
+    {
+      "label": "Start",
+      "icon": "backward.end.fill",
+      "action": "start"
+    }
+  ],
+  "actions": {
+    "play": {
+      "keys": "space"
+    },
+    "rec": {
+      "keys": "r"
+    },
+    "start": {
+      "keys": "return"
+    }
+  }
+}

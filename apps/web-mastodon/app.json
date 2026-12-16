@@ -1,0 +1,36 @@
+{
+  "key": "web:mastodon",
+  "title": "Mastodon",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Your instance, e.g. mastodon.social…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Servers",
+      "icon": "server.rack",
+      "action": "b0"
+    },
+    {
+      "label": "Apps",
+      "icon": "square.grid.2x2",
+      "action": "b1"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://{q}/home"
+    },
+    "b0": {
+      "url": "https://joinmastodon.org/servers"
+    },
+    "b1": {
+      "url": "https://joinmastodon.org/apps"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

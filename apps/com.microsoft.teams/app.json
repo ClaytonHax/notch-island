@@ -1,0 +1,53 @@
+{
+  "key": "app:com.microsoft.teams",
+  "title": "Microsoft Teams (classic)",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search Teams…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "Activity",
+      "icon": "bell",
+      "action": "b0"
+    },
+    {
+      "label": "Chat",
+      "icon": "bubble.left",
+      "action": "b1"
+    },
+    {
+      "label": "Calendar",
+      "icon": "calendar",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "open": {
+      "open": true
+    },
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.microsoft.teams",
+        "cmd",
+        "e",
+        "{q}"
+      ]
+    },
+    "b0": {
+      "keys": "cmd+1"
+    },
+    "b1": {
+      "keys": "cmd+2"
+    },
+    "b2": {
+      "keys": "cmd+4"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

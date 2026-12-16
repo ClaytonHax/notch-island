@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "key": "app:com.microsoft.Powerpoint",
+  "permissions": [
+    "automation",
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "plus",
+      "action": "new"
+    },
+    {
+      "label": "Open…",
+      "icon": "folder",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "new": {
+      "jxa": "new.js"
+    },
+    "open": {
+      "keys": "cmd+o"
+    }
+  },
+  "version": 1
+}

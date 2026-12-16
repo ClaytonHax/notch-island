@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "key": "app:org.videolan.vlc",
+  "version": 1,
+  "permissions": [
+    "automation"
+  ],
+  "status": {
+    "source": "now",
+    "text": "{text}"
+  },
+  "buttons": [
+    {
+      "label": "Prev",
+      "icon": "backward.fill",
+      "action": "prev"
+    },
+    {
+      "label": "Play",
+      "icon": "playpause.fill",
+      "action": "play"
+    },
+    {
+      "label": "Next",
+      "icon": "forward.fill",
+      "action": "next"
+    }
+  ],
+  "list": {
+    "source": "now",
+    "title": "{name}",
+    "subtitle": "{time}",
+    "detail": "{state}",
+    "icon": "play.rectangle",
+    "on_click": "fullscreen",
+    "empty": "Nothing open"
+  },
+  "sources": {
+    "now": {
+      "jxa": "now.js",
+      "ttl": 3
+    }
+  },
+  "actions": {
+    "prev": {
+      "jxa": "control.js",
+      "args": [
+        "previous"
+      ]
+    },
+    "play": {
+      "jxa": "control.js",
+      "args": [
+        "play"
+      ]
+    },
+    "next": {
+      "jxa": "control.js",
+      "args": [
+        "next"
+      ]
+    },
+    "fullscreen": {
+      "jxa": "control.js",
+      "args": [
+        "fullscreen"
+      ]
+    }
+  }
+}

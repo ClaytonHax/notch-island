@@ -1,0 +1,262 @@
+# Audit B: Productivity, Notes, Developer, Design, Browsers, Finance, Education
+
+One line per catalog app in this batch: name, key, what the pack does (or why none).
+
+- Visual Studio Code | `app:com.microsoft.VSCode` | recent folders/workspaces from storage.json, click opens via open -b; field opens a path or the first recent matching your words; Palette / Quick open / New window
+- Cursor | `app:com.todesktop.230313mzl4w4u92` | same as VS Code (reads Cursor's storage.json); also listed in the AI batch's Cursor entry, same content
+- IntelliJ IDEA | `app:com.jetbrains.intellij` | recent projects from options/recentProjects.xml (newest config folder), click opens; field opens a path or first matching recent; Find action / Go to file / Recent files
+- IntelliJ IDEA CE | `app:com.jetbrains.intellij.ce` | recent projects from options/recentProjects.xml (newest config folder), click opens; field opens a path or first matching recent; Find action / Go to file / Recent files
+- PyCharm | `app:com.jetbrains.pycharm` | recent projects from options/recentProjects.xml (newest config folder), click opens; field opens a path or first matching recent; Find action / Go to file / Recent files
+- PyCharm CE | `app:com.jetbrains.pycharm.ce` | recent projects from options/recentProjects.xml (newest config folder), click opens; field opens a path or first matching recent; Find action / Go to file / Recent files
+- WebStorm | `app:com.jetbrains.WebStorm` | recent projects from options/recentProjects.xml (newest config folder), click opens; field opens a path or first matching recent; Find action / Go to file / Recent files
+- GoLand | `app:com.jetbrains.goland` | recent projects from options/recentProjects.xml (newest config folder), click opens; field opens a path or first matching recent; Find action / Go to file / Recent files
+- CLion | `app:com.jetbrains.CLion` | recent projects from options/recentProjects.xml (newest config folder), click opens; field opens a path or first matching recent; Find action / Go to file / Recent files
+- RubyMine | `app:com.jetbrains.rubymine` | recent projects from options/recentProjects.xml (newest config folder), click opens; field opens a path or first matching recent; Find action / Go to file / Recent files
+- PhpStorm | `app:com.jetbrains.PhpStorm` | recent projects from options/recentProjects.xml (newest config folder), click opens; field opens a path or first matching recent; Find action / Go to file / Recent files
+- DataGrip | `app:com.jetbrains.datagrip` | recent projects from options/recentProjects.xml (newest config folder), click opens; field opens a path or first matching recent; Find action / Go to file / Recent files
+- Rider | `app:com.jetbrains.rider` | recent projects from options/recentProjects.xml (newest config folder), click opens; field opens a path or first matching recent; Find action / Go to file / Recent files
+- RustRover | `app:com.jetbrains.rustrover` | recent projects from options/recentProjects.xml (newest config folder), click opens; field opens a path or first matching recent; Find action / Go to file / Recent files
+- Android Studio | `app:com.google.android.studio` | recent projects from options/recentProjects.xml (newest config folder), click opens; field opens a path or first matching recent; Find action / Go to file / Recent files
+- Xcode | `app:com.apple.dt.Xcode` | recent projects (from DerivedData info.plist), click/field opens; Build / Run / Stop via Product menu
+- Sublime Text | `app:com.sublimetext.4` | Command palette / Goto Anything / New file buttons (key presses only; no scripting dictionary used)
+- Zed | `app:dev.zed.Zed` | Command palette / file finder / new window buttons (key presses only)
+- Nova | `app:com.panic.Nova` | Command palette / open quickly / new window buttons (key presses only)
+- Ghostty | `app:com.mitchellh.ghostty` | New window / tab / split buttons (key presses)
+- kitty | `app:net.kovidgoyal.kitty` | New window / tab buttons (key presses)
+- Alacritty | `app:org.alacritty` | New window button only (Alacritty has no tabs or scripting)
+- Hyper | `app:co.zeit.hyper` | New window / tab buttons (key presses)
+- GitHub Desktop | `app:com.github.GitHubClient` | Fetch / Pull / Push buttons via GitHub Desktop's documented shortcuts (no scripting)
+- Warp | `app:dev.warp.Warp-Stable` | New tab / New window via Warp's documented warp://action URIs
+- Dash | `app:com.kapeli.dashdoc` | field searches docsets via dash:// URL scheme
+- iTerm2 | `app:com.googlecode.iterm2` | lists tabs of all windows via its AppleScript dictionary (click selects); field runs a command in the current session; New window / New tab
+- Docker Desktop | `app:com.docker.docker` | lists running containers (docker ps, read-only); click opens the app; Open button
+- OrbStack | `app:dev.kdrag0n.MacVirt` | lists running containers (docker ps, read-only); click opens the app; Open button
+- GitHub | `web:github` | field searches GitHub; buttons Notifications / Pull requests / Issues
+- GitLab | `web:gitlab` | field searches GitLab; buttons Merge requests / Issues / To-Do
+- Stripe Dashboard | `web:stripe-dashboard` | field searches Stripe; buttons Payments / Customers
+- CodePen | `web:codepen` | field searches pens (existing); New pen button
+- Bitbucket | `web:bitbucket` | no pack, no stable account-independent URLs
+- Tower | `app` | no pack, no scripting dictionary or recents file I can rely on
+- Fork | `app` | no pack, same
+- Sourcetree | `app` | no pack, same
+- GitKraken | `app` | no pack, same
+- Postman | `app` | no pack, no stable scripting; menus left to the generic engine
+- Insomnia | `app` | no pack, same
+- TablePlus | `app` | no pack, connections live in an encrypted store
+- Sequel Ace | `app` | no pack, same
+- Proxyman | `app` | no pack, same
+- Charles | `app` | no pack, same
+- Transmit | `app` | no pack, favorites in a private store
+- Cyberduck | `app` | no pack, same
+- BBEdit | `app` | no pack, left to generic engine
+- Simulator | `app` | no pack, Apple batch
+- Instruments | `app` | no pack, Apple batch
+- Terminal | `app` | no pack, Apple batch
+- Stack Overflow | `web:stack-overflow` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- MDN Web Docs | `web:mdn-web-docs` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- npm | `web:npm` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- crates.io | `web:crates-io` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- PyPI | `web:pypi` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- Docker Hub | `web:docker-hub` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- Vercel | `web:vercel` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- Netlify | `web:netlify` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- Cloudflare | `web:cloudflare` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- AWS Console | `web:aws-console` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- Google Cloud Console | `web:google-cloud-console` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- Azure Portal | `web:azure-portal` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- Supabase | `web:supabase` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- Firebase | `web:firebase` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- Sentry | `web:sentry` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- Datadog | `web:datadog` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- regex101 | `web:regex101` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- Hugging Face Spaces | `web:hugging-face-spaces` | no pack, catalog already supplies the search field where one exists; team/account-specific URLs left out
+- Obsidian | `app:md.obsidian` | field creates a note (obsidian://new) or searches with a ? prefix; lists recently edited notes in your latest vault (obsidian.json + find), click opens; Daily note / Search / Vaults
+- Bear | `app:net.shinyfrog.bear` | field creates a note or searches with a ? prefix; lists recently edited notes from Bear's SQLite DB (read-only), click opens; Today / To-do / Untagged
+- Drafts | `app:com.agiletortoise.Drafts-OSX` | field creates a draft or searches with a ? prefix (documented drafts:// x-callback URLs); New draft button
+- Day One | `app:com.bloombuilt.dayone-mac` | field adds a journal entry via dayone://post; New entry button
+- Ulysses | `app:com.ulyssesapp.mac` | field creates a sheet (x-callback new-sheet); Recent / All buttons
+- Notion | `app:notion.id` | Search / New page / New window buttons via Notion's standard shortcuts (Notion has no scripting or reliable URL scheme for search)
+- Craft | `app:com.lukilabs.lukiapp` | New document button only (Craft's URL scheme needs a space id)
+- Evernote | `app:com.evernote.Evernote` | New note button only
+- iA Writer | `app:pro.writer.mac` | New document button only
+- OneNote | `app:com.microsoft.onenote.mac` | New page button only
+- Joplin | `app:net.cozic.joplin-desktop` | no pack, no URL scheme for creating notes, no scripting
+- Logseq | `app:com.electron.logseq` | no pack, URL scheme needs a graph name
+- Scrivener | `app:com.literatureandlatte.scrivener3` | no pack, project-based, no recents file
+- Typora | `app:abnerworks.Typora` | no pack, file-based, generic engine covers recents
+- Simplenote | `app:com.automattic.SimplenoteMac` | no pack, no URL scheme
+- Standard Notes | `app:com.standardnotes.standardnotes` | no pack, encrypted, no scheme
+- TextEdit | `app:com.apple.TextEdit` | no pack, Apple batch
+- Journal | `app:com.apple.journal` | no pack, Apple batch
+- Notes | `app:com.apple.Notes` | no pack, Apple batch
+- Roam Research | `web:roam-research` | no pack, graph-specific URLs
+- Reflect | `web:reflect` | no pack, account-specific URLs
+- Mem | `web:mem` | no pack, no stable search URL
+- Tana | `web:tana` | no pack, workspace-specific
+- Capacities | `web:capacities` | no pack, space-specific
+- Heptabase | `web:heptabase` | no pack, no public URLs
+- Ghost | `web:ghost` | no pack, site-specific admin URL
+- Grammarly | `web:grammarly` | no pack, no stable deep links
+- Google Translate | `web:google-translate` | no pack, catalog field already covers it
+- Medium | `web:medium` | field searches Medium; New story / Your stories buttons
+- Substack | `web:substack` | Home / Inbox buttons
+- WordPress | `web:wordpress` | Posts / New post / Reader buttons
+- DeepL | `web:deepl` | field translates (existing); DeepL Write button
+- Things | `app:com.culturedcode.ThingsMac` | field adds a to-do (things:///add); lists Today via Things' AppleScript dictionary (open items), click shows it; Today / Inbox / Quick entry
+- Todoist | `app:com.todoist.mac.Todoist` | field adds a task (todoist://addtask); Today / Inbox / Upcoming buttons (no scripting, so no list)
+- OmniFocus | `app:com.omnigroup.OmniFocus4` | field adds an inbox task via AppleScript; lists inbox tasks, click opens (omnifocus:///task/<id>); Inbox / Forecast buttons
+- Fantastical | `app:com.flexibits.fantastical2.mac` | field adds an event from natural language (x-fantastical3://parse); Mini window button
+- Alfred | `app:com.runningwithcrayons.Alfred` | field opens Alfred's window with your text (documented AppleScript `search`)
+- Linear | `app:com.linear` | New issue / Command menu buttons via Linear's shortcuts (URL scheme needs a workspace slug)
+- OneDrive | `app:com.microsoft.OneDrive` | Open folder (~/Library/CloudStorage/OneDrive*) and OneDrive on the web
+- Dropbox | `app:com.getdropbox.dropbox` | Open ~/Dropbox, Dropbox web, Recents
+- Microsoft Word | `app:com.microsoft.Word` | New document (AppleScript make new) and Open… (Cmd+O) buttons; recents come from the engine
+- Microsoft Excel | `app:com.microsoft.Excel` | New workbook (AppleScript make new) and Open… (Cmd+O) buttons; recents come from the engine
+- Microsoft PowerPoint | `app:com.microsoft.Powerpoint` | New presentation (AppleScript make new) and Open… (Cmd+O) buttons; recents come from the engine
+- Google Docs | `web:google-docs` | New doc (docs.new), Docs home; field searches Drive for documents
+- Google Sheets | `web:google-sheets` | New sheet (sheets.new), Sheets home; field searches Drive for spreadsheets
+- Google Slides | `web:google-slides` | New deck (slides.new), Slides home; field searches Drive for presentations
+- Google Drive | `web:google-drive` | field searches Drive (existing); Recent / Shared / Starred buttons
+- Google Calendar | `web:google-calendar` | field searches events; Day / Week / New event buttons
+- Outlook Calendar | `web:outlook-calendar` | Week / Day / New event buttons
+- Calendly | `web:calendly` | Scheduled events / Event types buttons
+- Asana | `web:asana` | field searches Asana; My tasks / Inbox buttons
+- Toggl Track | `web:toggl-track` | Timer / Reports buttons
+- Clockify | `web:clockify` | Tracker / Reports buttons
+- Zapier | `web:zapier` | Zaps / Run history buttons
+- TickTick | `web:ticktick` | no pack, no bundle id in the catalog and I am not certain of its web deep links
+- Notion Calendar | `web:notion-calendar` | no pack, no stable URLs
+- Trello | `web:trello` | no pack, board-specific URLs only
+- ClickUp | `web:clickup` | no pack, workspace-specific
+- monday.com | `web:monday-com` | no pack, account-specific
+- Jira | `web:jira` | no pack, needs the user's site URL
+- Confluence | `web:confluence` | no pack, needs the user's site URL
+- Basecamp | `web:basecamp` | no pack, account-specific
+- Airtable | `web:airtable` | no pack, base-specific
+- Coda | `web:coda` | no pack, doc-specific
+- Box | `web:box` | no pack, no stable search URL
+- Miro | `web:miro` | no pack, board-specific
+- Whimsical | `web:whimsical` | no pack, no deep links
+- Excalidraw | `web:excalidraw` | no pack, single-page canvas
+- Lucidchart | `web:lucidchart` | no pack, account-specific
+- draw.io | `app:com.jgraph.drawio.desktop` | no pack, Electron app without scripting
+- Harvest | `web:harvest` | no pack, account-specific subdomains
+- IFTTT | `web:ifttt` | no pack, no stable URLs
+- Raycast | `app:com.raycast.macos` | no pack, no documented URL scheme to drive from here
+- Hazel | `app:com.noodlesoft.Hazel` | no pack, rules live in prefs
+- Anytype | `app:io.anytype.desktop` | no pack, no scripting
+- Slite | `web:slite` | no pack, workspace-specific
+- Height | `web:height` | no pack, workspace-specific
+- Pages | `app:com.apple.iWork.Pages` | no pack, Apple batch
+- Numbers | `app:com.apple.iWork.Numbers` | no pack, Apple batch
+- Keynote | `app:com.apple.iWork.Keynote` | no pack, Apple batch
+- Reminders | `app:com.apple.reminders` | no pack, Apple batch
+- Shortcuts | `app:com.apple.shortcuts` | no pack, Apple batch
+- Freeform | `app:com.apple.freeform` | no pack, Apple batch
+- Stickies | `app:com.apple.Stickies` | no pack, Apple batch
+- Contacts | `app:com.apple.AddressBook` | no pack, Apple batch
+- Google Chrome | `app:com.google.Chrome` | lists tabs of the front window via the Chromium AppleScript dictionary (click switches); field opens a URL or searches in a new tab; New tab / New window / Incognito
+- Brave | `app:com.brave.Browser` | lists tabs of the front window via the Chromium AppleScript dictionary (click switches); field opens a URL or searches in a new tab; New tab / New window / Private
+- Microsoft Edge | `app:com.microsoft.edgemac` | lists tabs of the front window via the Chromium AppleScript dictionary (click switches); field opens a URL or searches in a new tab; New tab / New window / InPrivate
+- Vivaldi | `app:com.vivaldi.Vivaldi` | lists tabs of the front window via the Chromium AppleScript dictionary (click switches); field opens a URL or searches in a new tab; New tab / New window / Private
+- Opera | `app:com.operasoftware.Opera` | lists tabs of the front window via the Chromium AppleScript dictionary (click switches); field opens a URL or searches in a new tab; New tab / New window / Private
+- Arc | `app:company.thebrowser.Browser` | lists tabs of the front window via the Chromium AppleScript dictionary (click switches); field opens a URL or searches in a new tab; New tab / New window / Incognito
+- Chromium | `app:org.chromium.Chromium` | lists tabs of the front window via the Chromium AppleScript dictionary (click switches); field opens a URL or searches in a new tab; New tab / New window / Incognito
+- Chrome Canary | `app:com.google.Chrome.canary` | lists tabs of the front window via the Chromium AppleScript dictionary (click switches); field opens a URL or searches in a new tab; New tab / New window / Incognito
+- Firefox | `app:org.mozilla.firefox` | no tab scripting in Firefox: field opens a URL or Google search in a new tab; New tab / New window / Private window keystrokes
+- Firefox Developer Edition | `app:org.mozilla.firefoxdeveloperedition` | no tab scripting in Firefox: field opens a URL or Google search in a new tab; New tab / New window / Private window keystrokes
+- Tor Browser | `app:org.torproject.torbrowser` | no pack, deliberately left alone: no scripting, no history features
+- Orion | `app:com.kagi.kagimacOS` | no pack, WebKit scripting dictionary not verified
+- DuckDuckGo Browser | `app:com.duckduckgo.macos.browser` | no pack, catalog search field already covers it
+- Safari | `app:com.apple.Safari` | no pack, Apple batch
+- Safari Technology Preview | `app:com.apple.SafariTechnologyPreview` | no pack, Apple batch
+- Google | `web:google` | Images / Maps / Translate buttons (field exists in catalog)
+- Bing | `web:bing` | no pack, catalog already supplies the search field; nothing else worth adding
+- DuckDuckGo | `web:duckduckgo` | no pack, catalog already supplies the search field; nothing else worth adding
+- Brave Search | `web:brave-search` | no pack, catalog already supplies the search field; nothing else worth adding
+- Ecosia | `web:ecosia` | no pack, catalog already supplies the search field; nothing else worth adding
+- Google Images | `web:google-images` | no pack, catalog already supplies the search field; nothing else worth adding
+- Google Scholar | `web:google-scholar` | no pack, catalog already supplies the search field; nothing else worth adding
+- Wikipedia | `web:wikipedia` | no pack, catalog already supplies the search field; nothing else worth adding
+- Wolfram Alpha | `web:wolfram-alpha` | no pack, catalog already supplies the search field; nothing else worth adding
+- Internet Archive | `web:internet-archive` | no pack, catalog already supplies the search field; nothing else worth adding
+- Adobe Photoshop | `app:com.adobe.Photoshop` | New / Open… buttons (Cmd+N / Cmd+O); recents come from the engine
+- Adobe Illustrator | `app:com.adobe.illustrator` | New / Open… buttons (Cmd+N / Cmd+O); recents come from the engine
+- Adobe InDesign | `app:com.adobe.InDesign` | New / Open… buttons (Cmd+N / Cmd+O); recents come from the engine
+- Affinity Photo | `app:com.seriflabs.affinityphoto2` | New / Open… buttons (Cmd+N / Cmd+O); recents come from the engine
+- Affinity Designer | `app:com.seriflabs.affinitydesigner2` | New / Open… buttons (Cmd+N / Cmd+O); recents come from the engine
+- Affinity Publisher | `app:com.seriflabs.affinitypublisher2` | New / Open… buttons (Cmd+N / Cmd+O); recents come from the engine
+- Pixelmator Pro | `app:com.pixelmatorteam.pixelmator.x` | New / Open… buttons (Cmd+N / Cmd+O); recents come from the engine
+- Sketch | `app:com.bohemiancoding.sketch3` | New / Open… buttons (Cmd+N / Cmd+O); recents come from the engine
+- Krita | `app:org.krita` | New / Open… buttons (Cmd+N / Cmd+O); recents come from the engine
+- GIMP | `app:org.gimp.gimp-2.10` | New / Open… buttons (Cmd+N / Cmd+O); recents come from the engine
+- Inkscape | `app:org.inkscape.Inkscape` | New / Open… buttons (Cmd+N / Cmd+O); recents come from the engine
+- Figma | `app:com.figma.Desktop` | Quick actions button only (Figma has no scripting or recent-files file)
+- Blender | `app:org.blenderfoundation.blender` | no pack, own UI, no menu or scripting hooks worth using
+- Adobe Acrobat Reader | `app:com.adobe.Reader` | no pack, generic engine covers recents
+- Adobe Creative Cloud | `app:com.adobe.acc.AdobeCreativeCloud` | no pack, launcher only
+- Adobe Premiere Pro | `web:adobe-premiere-pro` | no pack, no web app
+- Adobe After Effects | `web:adobe-after-effects` | no pack, no web app
+- Adobe Lightroom | `web:adobe-lightroom` | no pack, account-specific
+- Adobe Express | `web:adobe-express` | no pack, no stable deep links
+- Penpot | `web:penpot` | no pack, team-specific
+- Framer | `web:framer` | no pack, project-specific
+- Spline | `web:spline` | no pack, no deep links
+- Rive | `web:rive` | no pack, no deep links
+- Unsplash | `web:unsplash` | no pack, catalog field already covers it
+- Pexels | `web:pexels` | no pack, catalog field already covers it
+- Font Book | `app:com.apple.FontBook` | no pack, Apple batch
+- Preview | `app:com.apple.Preview` | no pack, Apple batch
+- Digital Color Meter | `app:com.apple.DigitalColorMeter` | no pack, Apple batch
+- ColorSync Utility | `app:com.apple.ColorSyncUtility` | no pack, Apple batch
+- Canva | `web:canva` | field searches templates; Create / Templates buttons
+- Coolors | `web:coolors` | Generate palette button
+- TradingView | `web:tradingview` | field opens a ticker (existing); Chart / Screener buttons
+- Yahoo Finance | `web:yahoo-finance` | field opens a quote (existing); Markets / Watchlists buttons
+- Fidelity | `web:fidelity` | field opens a stock quote
+- Robinhood | `web:robinhood` | field opens a stock page
+- Coinbase | `web:coinbase` | field opens a coin price page (use the coin's name, e.g. bitcoin)
+- PayPal | `web:paypal` | Activity / Summary buttons
+- Venmo | `web:venmo` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Cash App | `web:cash-app` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Wise | `web:wise` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Revolut | `web:revolut` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Monzo | `web:monzo` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Binance | `web:binance` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Charles Schwab | `web:charles-schwab` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Vanguard | `web:vanguard` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Chase | `web:chase` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Bank of America | `web:bank-of-america` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Wells Fargo | `web:wells-fargo` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- American Express | `web:american-express` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- YNAB | `web:ynab` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Monarch Money | `web:monarch-money` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- QuickBooks | `web:quickbooks` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Xero | `web:xero` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- FreshBooks | `web:freshbooks` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Google Finance | `web:google-finance` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Splitwise | `web:splitwise` | no pack, login-gated account pages with no stable deep links; deliberately not guessing banking URLs
+- Stocks | `app:com.apple.stocks` | no pack, Apple batch
+- Duolingo | `web:duolingo` | Learn / Leaderboards / Practice buttons
+- Khan Academy | `web:khan-academy` | field searches (existing); My courses button
+- LeetCode | `web:leetcode` | field searches problems (existing); Problems / Random buttons
+- Google Classroom | `web:google-classroom` | To-do button
+- Anki | `app:net.ankiweb.dtop` | Add / Browse / Sync buttons using Anki's single-key shortcuts (A, B, Y); no scripting API without add-ons
+- Coursera | `web:coursera` | no pack, catalog already supplies the search field
+- edX | `web:edx` | no pack, catalog already supplies the search field
+- Udemy | `web:udemy` | no pack, catalog already supplies the search field
+- Quizlet | `web:quizlet` | no pack, catalog already supplies the search field
+- Codecademy | `web:codecademy` | no pack, catalog already supplies the search field
+- MIT OpenCourseWare | `web:mit-opencourseware` | no pack, catalog already supplies the search field
+- Wikipedia (Simple) | `web:wikipedia-simple` | no pack, catalog already supplies the search field
+- Brilliant | `web:brilliant` | no pack, account/school-specific or no stable deep links
+- freeCodeCamp | `web:freecodecamp` | no pack, account/school-specific or no stable deep links
+- Canvas | `web:canvas` | no pack, account/school-specific or no stable deep links
+- Moodle | `web:moodle` | no pack, account/school-specific or no stable deep links
+- Wolfram Cloud | `web:wolfram-cloud` | no pack, account/school-specific or no stable deep links
+- Desmos | `web:desmos` | no pack, account/school-specific or no stable deep links
+- GeoGebra | `web:geogebra` | no pack, account/school-specific or no stable deep links
+- Skillshare | `web:skillshare` | no pack, account/school-specific or no stable deep links
+- MasterClass | `web:masterclass` | no pack, account/school-specific or no stable deep links
+- Babbel | `web:babbel` | no pack, account/school-specific or no stable deep links
+- Memrise | `web:memrise` | no pack, account/school-specific or no stable deep links

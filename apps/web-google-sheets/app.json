@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:google-sheets",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search spreadsheets…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "New sheet",
+      "icon": "plus",
+      "action": "new-sheet"
+    },
+    {
+      "label": "All sheets",
+      "icon": "tablecells",
+      "action": "all-sheets"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://drive.google.com/drive/search?q={q}%20type%3Aspreadsheet"
+    },
+    "new-sheet": {
+      "url": "https://sheets.new"
+    },
+    "all-sheets": {
+      "url": "https://docs.google.com/spreadsheets/u/0/"
+    }
+  },
+  "version": 1
+}

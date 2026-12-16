@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "key": "web:khan-academy",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Khan Academy…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "My courses",
+      "icon": "books.vertical",
+      "action": "my-courses"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.khanacademy.org/search?page_search_query={q}"
+    },
+    "my-courses": {
+      "url": "https://www.khanacademy.org/profile/me/courses"
+    }
+  },
+  "version": 1
+}

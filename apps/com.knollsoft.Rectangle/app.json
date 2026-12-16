@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "key": "app:com.knollsoft.Rectangle",
+  "version": 1,
+  "buttons": [
+    {
+      "label": "Left",
+      "icon": "rectangle.lefthalf.filled",
+      "action": "left"
+    },
+    {
+      "label": "Right",
+      "icon": "rectangle.righthalf.filled",
+      "action": "right"
+    },
+    {
+      "label": "Max",
+      "icon": "rectangle.fill",
+      "action": "max"
+    }
+  ],
+  "list": {
+    "source": "more",
+    "title": "{title}",
+    "icon": "{icon}",
+    "on_click": "do",
+    "empty": ""
+  },
+  "sources": {
+    "more": {
+      "jxa": "more.js",
+      "ttl": 3600
+    }
+  },
+  "actions": {
+    "left": {
+      "url": "rectangle://execute-action?name=left-half"
+    },
+    "right": {
+      "url": "rectangle://execute-action?name=right-half"
+    },
+    "max": {
+      "url": "rectangle://execute-action?name=maximize"
+    },
+    "do": {
+      "url": "rectangle://execute-action?name={name}"
+    }
+  },
+  "permissions": [
+    "none"
+  ]
+}

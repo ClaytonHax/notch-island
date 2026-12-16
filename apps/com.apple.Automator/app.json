@@ -1,0 +1,57 @@
+{
+  "key": "app:com.apple.Automator",
+  "title": "Automator",
+  "permissions": [
+    "automation"
+  ],
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "plus",
+      "action": "new"
+    },
+    {
+      "label": "Open File",
+      "icon": "folder",
+      "action": "openf"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "docs",
+    "title": "{name}",
+    "icon": "gearshape.2",
+    "on_click": "raise",
+    "empty": "Nothing open"
+  },
+  "sources": {
+    "docs": {
+      "jxa": "docs.js",
+      "ttl": 10
+    }
+  },
+  "actions": {
+    "new": {
+      "keys": "cmd+n"
+    },
+    "openf": {
+      "keys": "cmd+o"
+    },
+    "raise": {
+      "jxa": "raise.js",
+      "args": [
+        "com.apple.Automator",
+        "{name}"
+      ]
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

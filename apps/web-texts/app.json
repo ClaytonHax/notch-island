@@ -1,0 +1,21 @@
+{
+  "key": "web:texts",
+  "title": "Texts",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://texts.com"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

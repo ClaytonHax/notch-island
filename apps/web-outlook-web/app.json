@@ -1,0 +1,37 @@
+{
+  "key": "web:outlook-web",
+  "title": "Outlook (web)",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Inbox",
+      "icon": "tray",
+      "action": "b0"
+    },
+    {
+      "label": "Compose",
+      "icon": "square.and.pencil",
+      "action": "b1"
+    },
+    {
+      "label": "Calendar",
+      "icon": "calendar",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://outlook.live.com/mail/0/"
+    },
+    "b1": {
+      "url": "https://outlook.live.com/mail/0/deeplink/compose"
+    },
+    "b2": {
+      "url": "https://outlook.live.com/calendar/"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

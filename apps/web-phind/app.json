@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:phind",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Ask Phind…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.phind.com/search?q={q}"
+    }
+  }
+}

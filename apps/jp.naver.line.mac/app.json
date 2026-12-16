@@ -1,0 +1,34 @@
+{
+  "key": "app:jp.naver.line.mac",
+  "title": "LINE",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search LINE…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "open": {
+      "open": true
+    },
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "jp.naver.line.mac",
+        "cmd",
+        "f",
+        "{q}"
+      ]
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

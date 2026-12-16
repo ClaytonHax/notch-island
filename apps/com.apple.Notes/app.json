@@ -1,0 +1,67 @@
+{
+  "key": "app:com.apple.Notes",
+  "title": "Notes",
+  "permissions": [
+    "automation"
+  ],
+  "field": {
+    "placeholder": "New note…",
+    "action": "create"
+  },
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "square.and.pencil",
+      "action": "new"
+    },
+    {
+      "label": "Search",
+      "icon": "magnifyingglass",
+      "action": "search"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "recent",
+    "title": "{name}",
+    "subtitle": "{when}",
+    "icon": "note.text",
+    "on_click": "show",
+    "empty": "No notes yet"
+  },
+  "sources": {
+    "recent": {
+      "jxa": "recent.js",
+      "ttl": 30
+    }
+  },
+  "actions": {
+    "create": {
+      "applescript": "create.applescript",
+      "args": [
+        "{q}"
+      ]
+    },
+    "show": {
+      "applescript": "show.applescript",
+      "args": [
+        "{id}"
+      ]
+    },
+    "new": {
+      "keys": "cmd+n"
+    },
+    "search": {
+      "keys": "cmd+opt+f"
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

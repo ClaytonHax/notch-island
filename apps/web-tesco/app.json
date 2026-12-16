@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:tesco",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Tesco…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.tesco.com/groceries/en-GB/search?query={q}"
+    }
+  }
+}

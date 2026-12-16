@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "app:com.apple.Chess",
+  "version": 1,
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "New game",
+      "icon": "plus",
+      "action": "new"
+    },
+    {
+      "label": "Undo",
+      "icon": "arrow.uturn.backward",
+      "action": "undo"
+    }
+  ],
+  "actions": {
+    "new": {
+      "keys": "cmd+n"
+    },
+    "undo": {
+      "keys": "cmd+z"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "key": "app:com.flexibits.fantastical2.mac",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Lunch with Sam tomorrow at noon…",
+    "action": "add"
+  },
+  "buttons": [
+    {
+      "label": "Mini window",
+      "icon": "calendar",
+      "action": "mini"
+    }
+  ],
+  "actions": {
+    "add": {
+      "url": "x-fantastical3://parse?s={q}&add=1"
+    },
+    "mini": {
+      "url": "x-fantastical3://show/mini"
+    }
+  },
+  "version": 1
+}

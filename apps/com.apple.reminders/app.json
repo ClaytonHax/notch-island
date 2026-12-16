@@ -1,0 +1,76 @@
+{
+  "key": "app:com.apple.reminders",
+  "title": "Reminders",
+  "permissions": [
+    "automation"
+  ],
+  "status": {
+    "source": "due",
+    "text": "{count} due today"
+  },
+  "field": {
+    "placeholder": "Remind me to…",
+    "action": "add"
+  },
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "plus",
+      "action": "new"
+    },
+    {
+      "label": "Search",
+      "icon": "magnifyingglass",
+      "action": "search"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "next",
+    "title": "{name}",
+    "subtitle": "{list}",
+    "detail": "{when}",
+    "icon": "circle",
+    "on_click": "show",
+    "empty": "Nothing pending"
+  },
+  "sources": {
+    "next": {
+      "jxa": "next.js",
+      "ttl": 30
+    },
+    "due": {
+      "jxa": "due.js",
+      "ttl": 30
+    }
+  },
+  "actions": {
+    "add": {
+      "applescript": "add.applescript",
+      "args": [
+        "{q}"
+      ]
+    },
+    "show": {
+      "applescript": "show.applescript",
+      "args": [
+        "{id}"
+      ]
+    },
+    "new": {
+      "keys": "cmd+n"
+    },
+    "search": {
+      "keys": "cmd+opt+f"
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

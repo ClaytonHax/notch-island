@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "key": "app:com.figma.Desktop",
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "Quick actions",
+      "icon": "command",
+      "action": "k0"
+    }
+  ],
+  "actions": {
+    "k0": {
+      "keys": "cmd+/"
+    }
+  },
+  "version": 1
+}

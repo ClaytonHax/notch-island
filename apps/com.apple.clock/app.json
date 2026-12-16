@@ -1,0 +1,31 @@
+{
+  "key": "app:com.apple.clock",
+  "title": "Clock",
+  "permissions": [
+    "none"
+  ],
+  "status": {
+    "source": "now",
+    "text": "{text}"
+  },
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "sources": {
+    "now": {
+      "jxa": "now.js",
+      "ttl": 30
+    }
+  },
+  "actions": {
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

@@ -1,0 +1,29 @@
+{
+  "key": "app:ch.protonmail.desktop",
+  "title": "Proton Mail",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "square.and.pencil",
+      "action": "b0"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "open": {
+      "open": true
+    },
+    "b0": {
+      "url": "mailto:"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

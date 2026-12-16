@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "app:com.linear",
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "New issue",
+      "icon": "plus.circle",
+      "action": "k0"
+    },
+    {
+      "label": "Command menu",
+      "icon": "command",
+      "action": "k1"
+    }
+  ],
+  "actions": {
+    "k0": {
+      "keys": "c"
+    },
+    "k1": {
+      "keys": "cmd+k"
+    }
+  },
+  "version": 1
+}

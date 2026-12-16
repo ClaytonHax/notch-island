@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "key": "app:company.thebrowser.Browser",
+  "permissions": [
+    "automation",
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search or type a URL",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "New tab",
+      "icon": "plus",
+      "action": "tab"
+    },
+    {
+      "label": "New window",
+      "icon": "macwindow.badge.plus",
+      "action": "win"
+    },
+    {
+      "label": "Incognito",
+      "icon": "eyeglasses",
+      "action": "priv"
+    }
+  ],
+  "list": {
+    "source": "tabs",
+    "title": "{title}",
+    "subtitle": "{host}",
+    "detail": "{current}",
+    "icon": "globe",
+    "on_click": "switch",
+    "empty": "No open tabs"
+  },
+  "sources": {
+    "tabs": {
+      "jxa": "tabs.js",
+      "ttl": 3
+    }
+  },
+  "actions": {
+    "go": {
+      "jxa": "go.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "switch": {
+      "jxa": "switch.js",
+      "args": [
+        "{i}"
+      ]
+    },
+    "tab": {
+      "keys": "cmd+t"
+    },
+    "win": {
+      "keys": "cmd+n"
+    },
+    "priv": {
+      "keys": "cmd+shift+n"
+    }
+  },
+  "version": 1
+}

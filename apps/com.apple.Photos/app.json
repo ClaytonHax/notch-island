@@ -1,0 +1,45 @@
+{
+  "key": "app:com.apple.Photos",
+  "title": "Photos",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search photos…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "Import",
+      "icon": "square.and.arrow.down",
+      "action": "imp"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.apple.Photos",
+        "cmd",
+        "f",
+        "{q}"
+      ]
+    },
+    "open": {
+      "open": true
+    },
+    "imp": {
+      "menu": [
+        "File",
+        "Import…"
+      ]
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

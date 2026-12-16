@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:google-slides",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search presentations…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "New deck",
+      "icon": "plus",
+      "action": "new-deck"
+    },
+    {
+      "label": "All decks",
+      "icon": "rectangle.on.rectangle",
+      "action": "all-decks"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://drive.google.com/drive/search?q={q}%20type%3Apresentation"
+    },
+    "new-deck": {
+      "url": "https://slides.new"
+    },
+    "all-decks": {
+      "url": "https://docs.google.com/presentation/u/0/"
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,28 @@
+{
+  "key": "web:fastmail",
+  "title": "Fastmail",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Fastmail…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Inbox",
+      "icon": "tray",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://app.fastmail.com/mail/search:{q}"
+    },
+    "b0": {
+      "url": "https://app.fastmail.com/mail/"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

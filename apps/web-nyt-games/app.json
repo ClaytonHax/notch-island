@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "web:nyt-games",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Connections",
+      "icon": "square.grid.2x2",
+      "action": "b1"
+    },
+    {
+      "label": "Spelling Bee",
+      "icon": "hexagon",
+      "action": "b2"
+    },
+    {
+      "label": "Mini",
+      "icon": "square.grid.3x3",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "b1": {
+      "url": "https://www.nytimes.com/games/connections"
+    },
+    "b2": {
+      "url": "https://www.nytimes.com/puzzles/spelling-bee"
+    },
+    "b3": {
+      "url": "https://www.nytimes.com/crosswords/game/mini"
+    }
+  }
+}

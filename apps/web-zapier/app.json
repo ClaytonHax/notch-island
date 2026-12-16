@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "web:zapier",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Zaps",
+      "icon": "bolt",
+      "action": "zaps"
+    },
+    {
+      "label": "History",
+      "icon": "clock",
+      "action": "history"
+    }
+  ],
+  "actions": {
+    "zaps": {
+      "url": "https://zapier.com/app/zaps"
+    },
+    "history": {
+      "url": "https://zapier.com/app/history"
+    }
+  },
+  "version": 1
+}

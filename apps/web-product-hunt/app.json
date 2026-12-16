@@ -1,0 +1,36 @@
+{
+  "key": "web:product-hunt",
+  "title": "Product Hunt",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Product Hunt…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Today",
+      "icon": "calendar",
+      "action": "b0"
+    },
+    {
+      "label": "Leaderboard",
+      "icon": "trophy",
+      "action": "b1"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.producthunt.com/search?q={q}"
+    },
+    "b0": {
+      "url": "https://www.producthunt.com/"
+    },
+    "b1": {
+      "url": "https://www.producthunt.com/leaderboard"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

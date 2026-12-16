@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "web:toggl-track",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Timer",
+      "icon": "timer",
+      "action": "timer"
+    },
+    {
+      "label": "Reports",
+      "icon": "chart.bar",
+      "action": "reports"
+    }
+  ],
+  "actions": {
+    "timer": {
+      "url": "https://track.toggl.com/timer"
+    },
+    "reports": {
+      "url": "https://track.toggl.com/reports"
+    }
+  },
+  "version": 1
+}

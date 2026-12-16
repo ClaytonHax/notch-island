@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:techcrunch",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search TechCrunch…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "AI",
+      "icon": "sparkles",
+      "action": "b1"
+    },
+    {
+      "label": "Startups",
+      "icon": "bolt",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://techcrunch.com/search/{q}"
+    },
+    "b1": {
+      "url": "https://techcrunch.com/category/artificial-intelligence/"
+    },
+    "b2": {
+      "url": "https://techcrunch.com/category/startups/"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "key": "app:org.mozilla.firefox",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search Google or type a URL",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "New tab",
+      "icon": "plus",
+      "action": "tab"
+    },
+    {
+      "label": "New window",
+      "icon": "macwindow.badge.plus",
+      "action": "win"
+    },
+    {
+      "label": "Private",
+      "icon": "eyeglasses",
+      "action": "priv"
+    }
+  ],
+  "actions": {
+    "go": {
+      "jxa": "go.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "tab": {
+      "keys": "cmd+t"
+    },
+    "win": {
+      "keys": "cmd+n"
+    },
+    "priv": {
+      "keys": "cmd+shift+p"
+    }
+  },
+  "version": 1
+}

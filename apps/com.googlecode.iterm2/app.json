@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "key": "app:com.googlecode.iterm2",
+  "permissions": [
+    "automation"
+  ],
+  "field": {
+    "placeholder": "Run in iTerm2…",
+    "action": "run"
+  },
+  "buttons": [
+    {
+      "label": "New tab",
+      "icon": "plus",
+      "action": "new_tab"
+    },
+    {
+      "label": "New window",
+      "icon": "macwindow.badge.plus",
+      "action": "new_window"
+    }
+  ],
+  "list": {
+    "source": "tabs",
+    "title": "{name}",
+    "subtitle": "{where}",
+    "icon": "terminal",
+    "on_click": "select",
+    "empty": "No iTerm2 windows"
+  },
+  "sources": {
+    "tabs": {
+      "jxa": "tabs.js",
+      "ttl": 5
+    }
+  },
+  "actions": {
+    "select": {
+      "jxa": "select.js",
+      "args": [
+        "{win}",
+        "{tab}"
+      ]
+    },
+    "run": {
+      "jxa": "run.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "new_window": {
+      "jxa": "new_window.js"
+    },
+    "new_tab": {
+      "jxa": "new_tab.js"
+    }
+  },
+  "version": 1
+}

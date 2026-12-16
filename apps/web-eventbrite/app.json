@@ -1,0 +1,28 @@
+{
+  "key": "web:eventbrite",
+  "title": "Eventbrite",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search events…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Browse",
+      "icon": "safari",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.eventbrite.com/d/online/{q}/"
+    },
+    "b0": {
+      "url": "https://www.eventbrite.com/"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

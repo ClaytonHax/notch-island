@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:airbnb",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Airbnb…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Wishlists",
+      "icon": "heart",
+      "action": "b1"
+    },
+    {
+      "label": "Trips",
+      "icon": "suitcase",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.airbnb.com/s/{q}/homes"
+    },
+    "b1": {
+      "url": "https://www.airbnb.com/wishlists"
+    },
+    "b2": {
+      "url": "https://www.airbnb.com/trips"
+    }
+  }
+}

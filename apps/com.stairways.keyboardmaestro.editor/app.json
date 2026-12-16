@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "key": "app:com.stairways.keyboardmaestro.editor",
+  "version": 1,
+  "permissions": [
+    "automation"
+  ],
+  "field": {
+    "placeholder": "Run a macro by name…",
+    "action": "run"
+  },
+  "actions": {
+    "run": {
+      "jxa": "run-macro.js",
+      "args": [
+        "{q}"
+      ]
+    }
+  }
+}

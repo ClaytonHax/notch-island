@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "app:com.adobe.illustrator",
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "plus",
+      "action": "k0"
+    },
+    {
+      "label": "Open…",
+      "icon": "folder",
+      "action": "k1"
+    }
+  ],
+  "actions": {
+    "k0": {
+      "keys": "cmd+n"
+    },
+    "k1": {
+      "keys": "cmd+o"
+    }
+  },
+  "version": 1
+}

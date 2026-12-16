@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "app:com.getdropbox.dropbox",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Folder",
+      "icon": "folder",
+      "action": "folder"
+    },
+    {
+      "label": "Web",
+      "icon": "globe",
+      "action": "web"
+    },
+    {
+      "label": "Recents",
+      "icon": "clock",
+      "action": "recents"
+    }
+  ],
+  "actions": {
+    "folder": {
+      "shell": "folder.sh"
+    },
+    "web": {
+      "url": "https://www.dropbox.com/home"
+    },
+    "recents": {
+      "url": "https://www.dropbox.com/recents"
+    }
+  },
+  "version": 1
+}

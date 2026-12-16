@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:bloomberg",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Bloomberg…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.bloomberg.com/search?query={q}"
+    }
+  }
+}

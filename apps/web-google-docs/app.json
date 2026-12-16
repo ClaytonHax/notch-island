@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:google-docs",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search documents…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "New doc",
+      "icon": "plus",
+      "action": "new-doc"
+    },
+    {
+      "label": "All docs",
+      "icon": "doc.text",
+      "action": "all-docs"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://drive.google.com/drive/search?q={q}%20type%3Adocument"
+    },
+    "new-doc": {
+      "url": "https://docs.new"
+    },
+    "all-docs": {
+      "url": "https://docs.google.com/document/u/0/"
+    }
+  },
+  "version": 1
+}

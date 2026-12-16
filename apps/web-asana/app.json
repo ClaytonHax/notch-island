@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:asana",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Asana…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "My tasks",
+      "icon": "checklist",
+      "action": "my-tasks"
+    },
+    {
+      "label": "Inbox",
+      "icon": "tray",
+      "action": "inbox"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://app.asana.com/0/search?q={q}"
+    },
+    "my-tasks": {
+      "url": "https://app.asana.com/0/mytasks"
+    },
+    "inbox": {
+      "url": "https://app.asana.com/0/inbox"
+    }
+  },
+  "version": 1
+}

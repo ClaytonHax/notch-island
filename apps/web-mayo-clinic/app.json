@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:mayo-clinic",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Mayo Clinic…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.mayoclinic.org/search/search-results?q={q}"
+    }
+  }
+}

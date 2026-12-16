@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:ars-technica",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Ars Technica…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://arstechnica.com/search/?q={q}"
+    }
+  }
+}

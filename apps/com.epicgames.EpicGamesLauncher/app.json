@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "app:com.epicgames.EpicGamesLauncher",
+  "version": 1,
+  "field": {
+    "placeholder": "Search Epic Games…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://store.epicgames.com/browse?q={q}"
+    }
+  },
+  "permissions": [
+    "none"
+  ]
+}

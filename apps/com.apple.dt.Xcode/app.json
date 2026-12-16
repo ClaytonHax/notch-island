@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "key": "app:com.apple.dt.Xcode",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Open project…",
+    "action": "open_query"
+  },
+  "buttons": [
+    {
+      "label": "Build",
+      "icon": "hammer",
+      "action": "build"
+    },
+    {
+      "label": "Run",
+      "icon": "play.fill",
+      "action": "run"
+    },
+    {
+      "label": "Stop",
+      "icon": "stop.fill",
+      "action": "stop"
+    }
+  ],
+  "list": {
+    "source": "recent",
+    "title": "{name}",
+    "subtitle": "{dir}",
+    "icon": "{icon}",
+    "on_click": "open_path",
+    "empty": "No built projects yet"
+  },
+  "sources": {
+    "recent": {
+      "jxa": "recent.js",
+      "ttl": 30
+    }
+  },
+  "actions": {
+    "open_path": {
+      "shell": "open.sh",
+      "args": [
+        "{path}"
+      ]
+    },
+    "open_query": {
+      "jxa": "open.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "build": {
+      "menu": [
+        "Product",
+        "Build"
+      ]
+    },
+    "run": {
+      "menu": [
+        "Product",
+        "Run"
+      ]
+    },
+    "stop": {
+      "menu": [
+        "Product",
+        "Stop"
+      ]
+    }
+  },
+  "version": 1
+}

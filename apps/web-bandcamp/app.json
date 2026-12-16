@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:bandcamp",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Bandcamp…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Discover",
+      "icon": "safari",
+      "action": "b1"
+    },
+    {
+      "label": "Feed",
+      "icon": "list.bullet",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://bandcamp.com/search?q={q}"
+    },
+    "b1": {
+      "url": "https://bandcamp.com/discover"
+    },
+    "b2": {
+      "url": "https://bandcamp.com/feed"
+    }
+  }
+}

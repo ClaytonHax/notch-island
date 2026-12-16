@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "web:kindle",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Library",
+      "icon": "books.vertical",
+      "action": "b1"
+    },
+    {
+      "label": "Notebook",
+      "icon": "highlighter",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "b1": {
+      "url": "https://read.amazon.com/kindle-library"
+    },
+    "b2": {
+      "url": "https://read.amazon.com/notebook"
+    }
+  }
+}

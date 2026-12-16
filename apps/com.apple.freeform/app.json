@@ -1,0 +1,37 @@
+{
+  "key": "app:com.apple.freeform",
+  "title": "Freeform",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "plus",
+      "action": "new"
+    },
+    {
+      "label": "Search",
+      "icon": "magnifyingglass",
+      "action": "find"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "new": {
+      "keys": "cmd+n"
+    },
+    "find": {
+      "keys": "cmd+f"
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

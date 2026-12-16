@@ -1,0 +1,46 @@
+{
+  "key": "app:com.apple.Screenshot",
+  "title": "Screenshot",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Region",
+      "icon": "viewfinder",
+      "action": "region"
+    },
+    {
+      "label": "Window",
+      "icon": "macwindow",
+      "action": "window"
+    },
+    {
+      "label": "Screen",
+      "icon": "display",
+      "action": "screen"
+    }
+  ],
+  "actions": {
+    "region": {
+      "shell": "shot.sh",
+      "args": [
+        "region"
+      ]
+    },
+    "window": {
+      "shell": "shot.sh",
+      "args": [
+        "window"
+      ]
+    },
+    "screen": {
+      "shell": "shot.sh",
+      "args": [
+        "screen"
+      ]
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

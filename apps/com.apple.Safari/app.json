@@ -1,0 +1,71 @@
+{
+  "key": "app:com.apple.Safari",
+  "title": "Safari",
+  "permissions": [
+    "automation"
+  ],
+  "status": {
+    "source": "tabs",
+    "text": "{count} tabs"
+  },
+  "field": {
+    "placeholder": "Search or enter address…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "New Tab",
+      "icon": "plus",
+      "action": "newtab"
+    },
+    {
+      "label": "Reopen",
+      "icon": "arrow.uturn.backward",
+      "action": "reopen"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "tabs",
+    "title": "{title}",
+    "subtitle": "{host}",
+    "icon": "safari",
+    "on_click": "switch",
+    "empty": "No open tabs"
+  },
+  "sources": {
+    "tabs": {
+      "jxa": "tabs.js",
+      "ttl": 10
+    }
+  },
+  "actions": {
+    "go": {
+      "jxa": "go.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "switch": {
+      "applescript": "switch.applescript",
+      "args": [
+        "{index}"
+      ]
+    },
+    "newtab": {
+      "keys": "cmd+t"
+    },
+    "reopen": {
+      "keys": "cmd+shift+t"
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

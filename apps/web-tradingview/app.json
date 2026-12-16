@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:tradingview",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Open a ticker on TradingView…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Chart",
+      "icon": "chart.xyaxis.line",
+      "action": "chart"
+    },
+    {
+      "label": "Screener",
+      "icon": "line.3.horizontal.decrease",
+      "action": "screener"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.tradingview.com/symbols/{q}/"
+    },
+    "chart": {
+      "url": "https://www.tradingview.com/chart/"
+    },
+    "screener": {
+      "url": "https://www.tradingview.com/screener/"
+    }
+  },
+  "version": 1
+}

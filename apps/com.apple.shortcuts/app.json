@@ -1,0 +1,62 @@
+{
+  "key": "app:com.apple.shortcuts",
+  "title": "Shortcuts",
+  "permissions": [
+    "none"
+  ],
+  "status": {
+    "source": "list",
+    "text": "{count} shortcuts"
+  },
+  "field": {
+    "placeholder": "Run shortcut by name…",
+    "action": "runq"
+  },
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "plus",
+      "action": "new"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "list",
+    "title": "{name}",
+    "icon": "square.stack.3d.up",
+    "on_click": "run",
+    "empty": "No shortcuts"
+  },
+  "sources": {
+    "list": {
+      "jxa": "list.js",
+      "ttl": 60
+    }
+  },
+  "actions": {
+    "run": {
+      "shell": "run.sh",
+      "args": [
+        "{name}"
+      ]
+    },
+    "runq": {
+      "shell": "run.sh",
+      "args": [
+        "{q}"
+      ]
+    },
+    "new": {
+      "keys": "cmd+n"
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

@@ -1,0 +1,28 @@
+{
+  "key": "app:com.apple.stocks",
+  "title": "Stocks",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Ticker, e.g. AAPL…",
+    "action": "sym"
+  },
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "sym": {
+      "url": "stocks://?symbol={q}"
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

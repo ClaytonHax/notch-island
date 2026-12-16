@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:gitlab",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search GitLab…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Merge requests",
+      "icon": "arrow.triangle.pull",
+      "action": "merge-requests"
+    },
+    {
+      "label": "Issues",
+      "icon": "exclamationmark.circle",
+      "action": "issues"
+    },
+    {
+      "label": "To-Do",
+      "icon": "checklist",
+      "action": "to-do"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://gitlab.com/search?search={q}"
+    },
+    "merge-requests": {
+      "url": "https://gitlab.com/dashboard/merge_requests"
+    },
+    "issues": {
+      "url": "https://gitlab.com/dashboard/issues"
+    },
+    "to-do": {
+      "url": "https://gitlab.com/dashboard/todos"
+    }
+  },
+  "version": 1
+}

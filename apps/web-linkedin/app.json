@@ -1,0 +1,44 @@
+{
+  "key": "web:linkedin",
+  "title": "LinkedIn",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search LinkedIn…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Feed",
+      "icon": "house",
+      "action": "b0"
+    },
+    {
+      "label": "Messages",
+      "icon": "bubble.left",
+      "action": "b1"
+    },
+    {
+      "label": "Alerts",
+      "icon": "bell",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.linkedin.com/search/results/all/?keywords={q}"
+    },
+    "b0": {
+      "url": "https://www.linkedin.com/feed/"
+    },
+    "b1": {
+      "url": "https://www.linkedin.com/messaging/"
+    },
+    "b2": {
+      "url": "https://www.linkedin.com/notifications/"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

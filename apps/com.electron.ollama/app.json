@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "key": "app:com.electron.ollama",
+  "version": 1,
+  "status": {
+    "source": "models",
+    "text": "{count} models installed"
+  },
+  "list": {
+    "source": "models",
+    "title": "{name}",
+    "subtitle": "{size}",
+    "icon": "cpu",
+    "on_click": "open",
+    "empty": "Ollama isn't running"
+  },
+  "sources": {
+    "models": {
+      "jxa": "models.js",
+      "ttl": 30
+    }
+  },
+  "actions": {
+    "open": {
+      "open": true
+    }
+  },
+  "permissions": [
+    "none"
+  ]
+}

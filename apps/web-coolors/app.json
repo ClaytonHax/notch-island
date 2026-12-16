@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "key": "web:coolors",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Generate",
+      "icon": "paintpalette",
+      "action": "generate"
+    }
+  ],
+  "actions": {
+    "generate": {
+      "url": "https://coolors.co/generate"
+    }
+  },
+  "version": 1
+}

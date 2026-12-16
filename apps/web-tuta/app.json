@@ -1,0 +1,21 @@
+{
+  "key": "web:tuta",
+  "title": "Tuta",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Inbox",
+      "icon": "tray",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://app.tuta.com"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

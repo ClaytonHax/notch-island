@@ -1,0 +1,51 @@
+{
+  "key": "app:com.apple.calculator",
+  "title": "Calculator",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Calculate, e.g. 12*(3+4)…",
+    "action": "calc"
+  },
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "hist",
+    "title": "= {result}",
+    "subtitle": "{expr}",
+    "icon": "equal.circle",
+    "on_click": "copy",
+    "empty": "Type an expression and press Return"
+  },
+  "sources": {
+    "hist": {
+      "jxa": "history.js",
+      "ttl": 1
+    }
+  },
+  "actions": {
+    "calc": {
+      "jxa": "calc.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "copy": {
+      "shell": "copy.sh",
+      "args": [
+        "{result}"
+      ]
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

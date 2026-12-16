@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:rumble",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Rumble…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://rumble.com/search/video?q={q}"
+    }
+  }
+}

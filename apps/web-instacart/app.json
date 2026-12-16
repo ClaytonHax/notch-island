@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:instacart",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Instacart…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.instacart.com/store/s?k={q}"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "key": "app:org.whispersystems.signal-desktop",
+  "title": "Signal",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search Signal…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "square.and.pencil",
+      "action": "b0"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "open": {
+      "open": true
+    },
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "org.whispersystems.signal-desktop",
+        "cmd",
+        "f",
+        "{q}"
+      ]
+    },
+    "b0": {
+      "keys": "cmd+n"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

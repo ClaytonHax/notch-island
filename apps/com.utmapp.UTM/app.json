@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "key": "app:com.utmapp.UTM",
+  "version": 1,
+  "permissions": [
+    "automation"
+  ],
+  "list": {
+    "source": "vms",
+    "title": "{name}",
+    "detail": "{status}",
+    "icon": "desktopcomputer",
+    "on_click": "start",
+    "empty": "No virtual machines"
+  },
+  "sources": {
+    "vms": {
+      "jxa": "vms.js",
+      "ttl": 10
+    }
+  },
+  "actions": {
+    "start": {
+      "url": "utm://start?name={name}"
+    }
+  }
+}

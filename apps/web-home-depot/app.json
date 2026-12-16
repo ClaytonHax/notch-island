@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:home-depot",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Home Depot…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.homedepot.com/s/{q}"
+    }
+  }
+}

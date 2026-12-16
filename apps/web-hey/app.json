@@ -1,0 +1,37 @@
+{
+  "key": "web:hey",
+  "title": "HEY",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Imbox",
+      "icon": "tray",
+      "action": "b0"
+    },
+    {
+      "label": "Feed",
+      "icon": "newspaper",
+      "action": "b1"
+    },
+    {
+      "label": "Home",
+      "icon": "house",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://app.hey.com/imbox"
+    },
+    "b1": {
+      "url": "https://app.hey.com/feeds"
+    },
+    "b2": {
+      "url": "https://app.hey.com"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

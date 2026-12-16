@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "key": "app:pl.maketheweb.cleanshotx",
+  "version": 1,
+  "buttons": [
+    {
+      "label": "Area",
+      "icon": "viewfinder",
+      "action": "area"
+    },
+    {
+      "label": "Screen",
+      "icon": "display",
+      "action": "full"
+    },
+    {
+      "label": "Record",
+      "icon": "record.circle",
+      "action": "rec"
+    }
+  ],
+  "list": {
+    "source": "more",
+    "title": "{title}",
+    "icon": "{icon}",
+    "on_click": "do",
+    "empty": ""
+  },
+  "sources": {
+    "more": {
+      "jxa": "more.js",
+      "ttl": 3600
+    }
+  },
+  "actions": {
+    "area": {
+      "url": "cleanshot://capture-area"
+    },
+    "full": {
+      "url": "cleanshot://capture-fullscreen"
+    },
+    "rec": {
+      "url": "cleanshot://record-screen"
+    },
+    "do": {
+      "url": "cleanshot://{cmd}"
+    }
+  },
+  "permissions": [
+    "none"
+  ]
+}

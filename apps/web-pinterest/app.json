@@ -1,0 +1,28 @@
+{
+  "key": "web:pinterest",
+  "title": "Pinterest",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Pinterest…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Home",
+      "icon": "house",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.pinterest.com/search/pins/?q={q}"
+    },
+    "b0": {
+      "url": "https://www.pinterest.com/"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

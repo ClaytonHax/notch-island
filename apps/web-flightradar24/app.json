@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:flightradar24",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Track a flight (e.g. UA123)…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.flightradar24.com/data/flights/{q}"
+    }
+  }
+}

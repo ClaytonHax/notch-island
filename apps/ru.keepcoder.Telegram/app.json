@@ -1,0 +1,36 @@
+{
+  "key": "app:ru.keepcoder.Telegram",
+  "title": "Telegram",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Share a message on Telegram…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Search",
+      "icon": "magnifyingglass",
+      "action": "b0"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "open": {
+      "open": true
+    },
+    "go": {
+      "url": "tg://msg?text={q}"
+    },
+    "b0": {
+      "keys": "cmd+f"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

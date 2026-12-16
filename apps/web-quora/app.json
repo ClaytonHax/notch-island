@@ -1,0 +1,28 @@
+{
+  "key": "web:quora",
+  "title": "Quora",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Quora…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Home",
+      "icon": "house",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.quora.com/search?q={q}"
+    },
+    "b0": {
+      "url": "https://www.quora.com/"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

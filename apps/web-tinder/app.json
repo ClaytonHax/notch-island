@@ -1,0 +1,29 @@
+{
+  "key": "web:tinder",
+  "title": "Tinder",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Messages",
+      "icon": "bubble.left",
+      "action": "b0"
+    },
+    {
+      "label": "Recs",
+      "icon": "heart",
+      "action": "b1"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://tinder.com/app/messages"
+    },
+    "b1": {
+      "url": "https://tinder.com/app/recs"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

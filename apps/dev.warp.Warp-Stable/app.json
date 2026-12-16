@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "app:dev.warp.Warp-Stable",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "New tab",
+      "icon": "plus",
+      "action": "tab"
+    },
+    {
+      "label": "New window",
+      "icon": "macwindow.badge.plus",
+      "action": "win"
+    }
+  ],
+  "actions": {
+    "tab": {
+      "url": "warp://action/new_tab"
+    },
+    "win": {
+      "url": "warp://action/new_window"
+    }
+  },
+  "version": 1
+}

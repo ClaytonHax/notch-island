@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "web:wordpress",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "New post",
+      "icon": "square.and.pencil",
+      "action": "new-post"
+    },
+    {
+      "label": "Posts",
+      "icon": "doc.text",
+      "action": "posts"
+    },
+    {
+      "label": "Reader",
+      "icon": "newspaper",
+      "action": "reader"
+    }
+  ],
+  "actions": {
+    "new-post": {
+      "url": "https://wordpress.com/post"
+    },
+    "posts": {
+      "url": "https://wordpress.com/posts"
+    },
+    "reader": {
+      "url": "https://wordpress.com/read"
+    }
+  },
+  "version": 1
+}

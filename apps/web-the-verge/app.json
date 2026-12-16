@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:the-verge",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search The Verge…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Tech",
+      "icon": "cpu",
+      "action": "b1"
+    },
+    {
+      "label": "Reviews",
+      "icon": "star",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.theverge.com/search?q={q}"
+    },
+    "b1": {
+      "url": "https://www.theverge.com/tech"
+    },
+    "b2": {
+      "url": "https://www.theverge.com/reviews"
+    }
+  }
+}

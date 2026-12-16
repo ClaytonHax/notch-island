@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:cnn",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search CNN…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "World",
+      "icon": "globe",
+      "action": "b1"
+    },
+    {
+      "label": "Politics",
+      "icon": "building.columns",
+      "action": "b2"
+    },
+    {
+      "label": "Business",
+      "icon": "chart.line.uptrend.xyaxis",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.cnn.com/search?q={q}"
+    },
+    "b1": {
+      "url": "https://www.cnn.com/world"
+    },
+    "b2": {
+      "url": "https://www.cnn.com/politics"
+    },
+    "b3": {
+      "url": "https://www.cnn.com/business"
+    }
+  }
+}

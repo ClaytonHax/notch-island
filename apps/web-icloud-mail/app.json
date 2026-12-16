@@ -1,0 +1,21 @@
+{
+  "key": "web:icloud-mail",
+  "title": "iCloud Mail",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Inbox",
+      "icon": "tray",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://www.icloud.com/mail"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

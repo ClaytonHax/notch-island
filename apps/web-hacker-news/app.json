@@ -1,0 +1,62 @@
+{
+  "key": "web:hacker-news",
+  "title": "Hacker News",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Hacker News…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "clock",
+      "action": "b0"
+    },
+    {
+      "label": "Ask",
+      "icon": "questionmark.bubble",
+      "action": "b1"
+    },
+    {
+      "label": "Show",
+      "icon": "eye",
+      "action": "b2"
+    }
+  ],
+  "list": {
+    "source": "top",
+    "title": "{title}",
+    "subtitle": "{points} points",
+    "detail": "{comments} comments",
+    "icon": "flame",
+    "on_click": "item",
+    "empty": "Hacker News is not responding"
+  },
+  "sources": {
+    "top": {
+      "jxa": "top.js",
+      "ttl": 300
+    }
+  },
+  "actions": {
+    "go": {
+      "url": "https://hn.algolia.com/?q={q}"
+    },
+    "b0": {
+      "url": "https://news.ycombinator.com/newest"
+    },
+    "b1": {
+      "url": "https://news.ycombinator.com/ask"
+    },
+    "b2": {
+      "url": "https://news.ycombinator.com/show"
+    },
+    "item": {
+      "url": "https://news.ycombinator.com/item?id={id}"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:twitch",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Twitch…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Following",
+      "icon": "heart",
+      "action": "b1"
+    },
+    {
+      "label": "Browse",
+      "icon": "safari",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.twitch.tv/search?term={q}"
+    },
+    "b1": {
+      "url": "https://www.twitch.tv/directory/following"
+    },
+    "b2": {
+      "url": "https://www.twitch.tv/directory"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "key": "app:com.mattermost.desktop",
+  "title": "Mattermost",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Jump to channel or DM…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "open": {
+      "open": true
+    },
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.mattermost.desktop",
+        "cmd",
+        "k",
+        "{q}"
+      ]
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "key": "app:com.bloombuilt.dayone-mac",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "New journal entry…",
+    "action": "post"
+  },
+  "buttons": [
+    {
+      "label": "New entry",
+      "icon": "square.and.pencil",
+      "action": "blank"
+    }
+  ],
+  "actions": {
+    "post": {
+      "url": "dayone://post?entry={q}"
+    },
+    "blank": {
+      "url": "dayone://post?entry="
+    }
+  },
+  "version": 1
+}

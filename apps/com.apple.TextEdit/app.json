@@ -1,0 +1,67 @@
+{
+  "key": "app:com.apple.TextEdit",
+  "title": "TextEdit",
+  "permissions": [
+    "automation"
+  ],
+  "field": {
+    "placeholder": "New document with text…",
+    "action": "create"
+  },
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "square.and.pencil",
+      "action": "new"
+    },
+    {
+      "label": "Open File",
+      "icon": "folder",
+      "action": "openf"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "docs",
+    "title": "{name}",
+    "icon": "doc.plaintext",
+    "on_click": "raise",
+    "empty": "No documents open"
+  },
+  "sources": {
+    "docs": {
+      "jxa": "docs.js",
+      "ttl": 10
+    }
+  },
+  "actions": {
+    "create": {
+      "jxa": "create.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "new": {
+      "keys": "cmd+n"
+    },
+    "openf": {
+      "keys": "cmd+o"
+    },
+    "raise": {
+      "jxa": "raise.js",
+      "args": [
+        "com.apple.TextEdit",
+        "{name}"
+      ]
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

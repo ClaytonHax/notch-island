@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:etsy",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Etsy…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Favorites",
+      "icon": "heart",
+      "action": "b1"
+    },
+    {
+      "label": "Purchases",
+      "icon": "shippingbox",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.etsy.com/search?q={q}"
+    },
+    "b1": {
+      "url": "https://www.etsy.com/your/favorites"
+    },
+    "b2": {
+      "url": "https://www.etsy.com/your/purchases"
+    }
+  }
+}

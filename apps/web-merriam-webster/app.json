@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:merriam-webster",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Look up a word…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.merriam-webster.com/dictionary/{q}"
+    }
+  }
+}

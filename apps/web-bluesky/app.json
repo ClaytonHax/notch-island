@@ -1,0 +1,44 @@
+{
+  "key": "web:bluesky",
+  "title": "Bluesky",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Bluesky…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Alerts",
+      "icon": "bell",
+      "action": "b0"
+    },
+    {
+      "label": "Chat",
+      "icon": "bubble.left",
+      "action": "b1"
+    },
+    {
+      "label": "Feeds",
+      "icon": "list.bullet",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://bsky.app/search?q={q}"
+    },
+    "b0": {
+      "url": "https://bsky.app/notifications"
+    },
+    "b1": {
+      "url": "https://bsky.app/messages"
+    },
+    "b2": {
+      "url": "https://bsky.app/feeds"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

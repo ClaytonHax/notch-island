@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "key": "app:pro.writer.mac",
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "square.and.pencil",
+      "action": "k0"
+    }
+  ],
+  "actions": {
+    "k0": {
+      "keys": "cmd+n"
+    }
+  },
+  "version": 1
+}

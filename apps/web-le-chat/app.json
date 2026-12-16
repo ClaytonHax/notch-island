@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:le-chat",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Ask Le Chat…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://chat.mistral.ai/chat?q={q}"
+    }
+  }
+}

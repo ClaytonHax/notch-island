@@ -1,0 +1,37 @@
+{
+  "key": "web:google-voice",
+  "title": "Google Voice",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Messages",
+      "icon": "bubble.left",
+      "action": "b0"
+    },
+    {
+      "label": "Calls",
+      "icon": "phone",
+      "action": "b1"
+    },
+    {
+      "label": "Voicemail",
+      "icon": "recordingtape",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://voice.google.com/u/0/messages"
+    },
+    "b1": {
+      "url": "https://voice.google.com/u/0/calls"
+    },
+    "b2": {
+      "url": "https://voice.google.com/u/0/voicemail"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

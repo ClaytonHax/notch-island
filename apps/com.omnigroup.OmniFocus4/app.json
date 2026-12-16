@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "key": "app:com.omnigroup.OmniFocus4",
+  "permissions": [
+    "automation"
+  ],
+  "status": {
+    "source": "inbox",
+    "text": "{count} in inbox"
+  },
+  "field": {
+    "placeholder": "New inbox task…",
+    "action": "add"
+  },
+  "buttons": [
+    {
+      "label": "Inbox",
+      "icon": "tray",
+      "action": "inbox"
+    },
+    {
+      "label": "Forecast",
+      "icon": "calendar",
+      "action": "forecast"
+    }
+  ],
+  "list": {
+    "source": "inbox",
+    "title": "{name}",
+    "icon": "circle",
+    "on_click": "open_task",
+    "empty": "Inbox is empty"
+  },
+  "sources": {
+    "inbox": {
+      "jxa": "inbox.js",
+      "ttl": 15
+    }
+  },
+  "actions": {
+    "add": {
+      "jxa": "add.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "open_task": {
+      "url": "omnifocus:///task/{id}"
+    },
+    "inbox": {
+      "url": "omnifocus:///inbox"
+    },
+    "forecast": {
+      "url": "omnifocus:///forecast"
+    }
+  },
+  "version": 1
+}

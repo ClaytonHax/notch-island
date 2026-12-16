@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "key": "web:google-classroom",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "To-do",
+      "icon": "checklist",
+      "action": "to-do"
+    }
+  ],
+  "actions": {
+    "to-do": {
+      "url": "https://classroom.google.com/u/0/a/not-turned-in/all"
+    }
+  },
+  "version": 1
+}

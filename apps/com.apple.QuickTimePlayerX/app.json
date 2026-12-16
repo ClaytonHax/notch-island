@@ -1,0 +1,66 @@
+{
+  "key": "app:com.apple.QuickTimePlayerX",
+  "title": "QuickTime Player",
+  "permissions": [
+    "automation"
+  ],
+  "buttons": [
+    {
+      "label": "Screen",
+      "icon": "rectangle.dashed.badge.record",
+      "action": "scr"
+    },
+    {
+      "label": "Movie",
+      "icon": "video",
+      "action": "mov"
+    },
+    {
+      "label": "Audio",
+      "icon": "mic",
+      "action": "aud"
+    }
+  ],
+  "list": {
+    "source": "docs",
+    "title": "{name}",
+    "icon": "play.rectangle",
+    "on_click": "raise",
+    "empty": "No recordings or movies open"
+  },
+  "sources": {
+    "docs": {
+      "jxa": "docs.js",
+      "ttl": 10
+    }
+  },
+  "actions": {
+    "scr": {
+      "applescript": "rec.applescript",
+      "args": [
+        "screen"
+      ]
+    },
+    "mov": {
+      "applescript": "rec.applescript",
+      "args": [
+        "movie"
+      ]
+    },
+    "aud": {
+      "applescript": "rec.applescript",
+      "args": [
+        "audio"
+      ]
+    },
+    "raise": {
+      "jxa": "raise.js",
+      "args": [
+        "com.apple.QuickTimePlayerX",
+        "{name}"
+      ]
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

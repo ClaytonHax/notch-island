@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:kagi",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Kagi…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://kagi.com/search?q={q}"
+    }
+  }
+}

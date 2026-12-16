@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:canva",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Canva templates…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Create",
+      "icon": "plus",
+      "action": "create"
+    },
+    {
+      "label": "Templates",
+      "icon": "square.grid.2x2",
+      "action": "templates"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.canva.com/templates/?query={q}"
+    },
+    "create": {
+      "url": "https://www.canva.com/create/"
+    },
+    "templates": {
+      "url": "https://www.canva.com/templates/"
+    }
+  },
+  "version": 1
+}

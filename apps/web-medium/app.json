@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:medium",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Medium…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "New story",
+      "icon": "square.and.pencil",
+      "action": "new-story"
+    },
+    {
+      "label": "Stories",
+      "icon": "doc.text",
+      "action": "stories"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://medium.com/search?q={q}"
+    },
+    "new-story": {
+      "url": "https://medium.com/new-story"
+    },
+    "stories": {
+      "url": "https://medium.com/me/stories/drafts"
+    }
+  },
+  "version": 1
+}

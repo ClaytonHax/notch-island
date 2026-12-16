@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "web:google",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Images",
+      "icon": "photo",
+      "action": "images"
+    },
+    {
+      "label": "Maps",
+      "icon": "map",
+      "action": "maps"
+    },
+    {
+      "label": "Translate",
+      "icon": "character.bubble",
+      "action": "translate"
+    }
+  ],
+  "actions": {
+    "images": {
+      "url": "https://images.google.com"
+    },
+    "maps": {
+      "url": "https://maps.google.com"
+    },
+    "translate": {
+      "url": "https://translate.google.com"
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,29 @@
+{
+  "key": "web:twilio",
+  "title": "Twilio",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Console",
+      "icon": "terminal",
+      "action": "b0"
+    },
+    {
+      "label": "Logs",
+      "icon": "list.bullet",
+      "action": "b1"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://console.twilio.com"
+    },
+    "b1": {
+      "url": "https://console.twilio.com/us1/monitor/logs/sms"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "key": "app:com.jetbrains.goland",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Open folder…",
+    "action": "open_query"
+  },
+  "buttons": [
+    {
+      "label": "Find action",
+      "icon": "command",
+      "action": "k0"
+    },
+    {
+      "label": "Go to file",
+      "icon": "magnifyingglass",
+      "action": "k1"
+    },
+    {
+      "label": "Recent files",
+      "icon": "clock",
+      "action": "k2"
+    }
+  ],
+  "list": {
+    "source": "recent",
+    "title": "{name}",
+    "subtitle": "{dir}",
+    "icon": "{icon}",
+    "on_click": "open_path",
+    "empty": "No recent folders"
+  },
+  "sources": {
+    "recent": {
+      "jxa": "recent.js",
+      "ttl": 30
+    }
+  },
+  "actions": {
+    "open_path": {
+      "shell": "open.sh",
+      "args": [
+        "{path}"
+      ]
+    },
+    "open_query": {
+      "jxa": "open.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "k0": {
+      "keys": "cmd+shift+a"
+    },
+    "k1": {
+      "keys": "cmd+shift+o"
+    },
+    "k2": {
+      "keys": "cmd+e"
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,39 @@
+{
+  "key": "app:com.apple.GenerativePlaygroundApp",
+  "title": "Image Playground",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Describe an image…",
+    "action": "prompt"
+  },
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "sparkles",
+      "action": "new"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "prompt": {
+      "jxa": "prompt.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "new": {
+      "keys": "cmd+n"
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

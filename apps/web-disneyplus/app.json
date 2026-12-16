@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "web:disneyplus",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Watchlist",
+      "icon": "plus",
+      "action": "b1"
+    },
+    {
+      "label": "Search",
+      "icon": "magnifyingglass",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "b1": {
+      "url": "https://www.disneyplus.com/watchlist"
+    },
+    "b2": {
+      "url": "https://www.disneyplus.com/search"
+    }
+  }
+}

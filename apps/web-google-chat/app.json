@@ -1,0 +1,21 @@
+{
+  "key": "web:google-chat",
+  "title": "Google Chat",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Chat",
+      "icon": "bubble.left",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://chat.google.com"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

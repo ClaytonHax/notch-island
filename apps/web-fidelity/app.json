@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "key": "web:fidelity",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Open a ticker at Fidelity…",
+    "action": "search"
+  },
+  "buttons": [],
+  "actions": {
+    "search": {
+      "url": "https://digital.fidelity.com/prgw/digital/research/quote/dashboard/summary?symbol={q}"
+    }
+  },
+  "version": 1
+}

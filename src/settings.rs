@@ -16,7 +16,7 @@ pub const TAG_UNINSTALL: isize = 101;
 const LABEL: &str = "com.clayton.dynamicisland";
 
 fn home() -> PathBuf { PathBuf::from(std::env::var("HOME").unwrap_or_default()) }
-fn support_dir() -> PathBuf { home().join("Library/Application Support/DynamicIsland") }
+pub fn support_dir() -> PathBuf { home().join("Library/Application Support/DynamicIsland") }
 fn agent_path() -> PathBuf { home().join(format!("Library/LaunchAgents/{LABEL}.plist")) }
 fn exe() -> String { std::env::current_exe().map(|p| p.to_string_lossy().to_string()).unwrap_or_default() }
 fn ns(s: &str) -> Retained<NSString> { NSString::from_str(s) }

@@ -186,6 +186,7 @@ fn worker(rx: Receiver<Cmd>, tx: Sender<Msg>, waker: Waker) {
             Cmd::Check { user } => {
                 next = Instant::now() + EVERY;
                 let res = check();
+                if !user { crate::packs::refresh_background(); } // app packs ride along with the periodic check
                 store(|m| { m.insert("last_check".into(), now_unix().into()); });
                 let skipped = match &res {
                     Ok(Some(r)) => {

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:bbc-news",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search BBC…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "World",
+      "icon": "globe",
+      "action": "b1"
+    },
+    {
+      "label": "Business",
+      "icon": "chart.line.uptrend.xyaxis",
+      "action": "b2"
+    },
+    {
+      "label": "Tech",
+      "icon": "cpu",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.bbc.co.uk/search?q={q}"
+    },
+    "b1": {
+      "url": "https://www.bbc.com/news/world"
+    },
+    "b2": {
+      "url": "https://www.bbc.com/news/business"
+    },
+    "b3": {
+      "url": "https://www.bbc.com/news/technology"
+    }
+  }
+}

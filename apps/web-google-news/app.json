@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "key": "web:google-news",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Google News…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Top stories",
+      "icon": "newspaper",
+      "action": "b1"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://news.google.com/search?q={q}"
+    },
+    "b1": {
+      "url": "https://news.google.com/topstories"
+    }
+  }
+}

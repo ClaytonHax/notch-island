@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:arxiv",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search arXiv…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "New in AI",
+      "icon": "sparkles",
+      "action": "b1"
+    },
+    {
+      "label": "New in CS",
+      "icon": "cpu",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://arxiv.org/search/?query={q}"
+    },
+    "b1": {
+      "url": "https://arxiv.org/list/cs.AI/new"
+    },
+    "b2": {
+      "url": "https://arxiv.org/list/cs/new"
+    }
+  }
+}

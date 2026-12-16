@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "key": "web:poe",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Copy & open Poe (paste with ⌘V)…",
+    "action": "ask"
+  },
+  "actions": {
+    "ask": {
+      "shell": "copy-open.sh",
+      "args": [
+        "{q}",
+        "https://poe.com"
+      ]
+    }
+  }
+}

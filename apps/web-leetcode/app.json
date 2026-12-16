@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:leetcode",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search LeetCode…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Problems",
+      "icon": "list.bullet",
+      "action": "problems"
+    },
+    {
+      "label": "Random",
+      "icon": "shuffle",
+      "action": "random"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://leetcode.com/problemset/?search={q}"
+    },
+    "problems": {
+      "url": "https://leetcode.com/problemset/"
+    },
+    "random": {
+      "url": "https://leetcode.com/problems/random-one-question/all"
+    }
+  },
+  "version": 1
+}

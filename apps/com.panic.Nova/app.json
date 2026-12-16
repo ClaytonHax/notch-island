@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "app:com.panic.Nova",
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "Palette",
+      "icon": "command",
+      "action": "k0"
+    },
+    {
+      "label": "Open quickly",
+      "icon": "magnifyingglass",
+      "action": "k1"
+    },
+    {
+      "label": "New window",
+      "icon": "macwindow.badge.plus",
+      "action": "k2"
+    }
+  ],
+  "actions": {
+    "k0": {
+      "keys": "cmd+shift+p"
+    },
+    "k1": {
+      "keys": "cmd+shift+o"
+    },
+    "k2": {
+      "keys": "cmd+shift+n"
+    }
+  },
+  "version": 1
+}

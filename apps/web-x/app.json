@@ -1,0 +1,44 @@
+{
+  "key": "web:x",
+  "title": "X",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search X…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Post",
+      "icon": "square.and.pencil",
+      "action": "b0"
+    },
+    {
+      "label": "Alerts",
+      "icon": "bell",
+      "action": "b1"
+    },
+    {
+      "label": "DMs",
+      "icon": "envelope",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://x.com/search?q={q}"
+    },
+    "b0": {
+      "url": "https://x.com/compose/post"
+    },
+    "b1": {
+      "url": "https://x.com/notifications"
+    },
+    "b2": {
+      "url": "https://x.com/messages"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

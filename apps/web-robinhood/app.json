@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "key": "web:robinhood",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Open a ticker on Robinhood…",
+    "action": "search"
+  },
+  "buttons": [],
+  "actions": {
+    "search": {
+      "url": "https://robinhood.com/stocks/{q}"
+    }
+  },
+  "version": 1
+}

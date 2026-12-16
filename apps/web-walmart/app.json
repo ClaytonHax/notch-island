@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:walmart",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Walmart…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Cart",
+      "icon": "cart",
+      "action": "b1"
+    },
+    {
+      "label": "Orders",
+      "icon": "shippingbox",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.walmart.com/search?q={q}"
+    },
+    "b1": {
+      "url": "https://www.walmart.com/cart"
+    },
+    "b2": {
+      "url": "https://www.walmart.com/orders"
+    }
+  }
+}

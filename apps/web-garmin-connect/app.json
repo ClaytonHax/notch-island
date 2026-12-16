@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "web:garmin-connect",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Dashboard",
+      "icon": "gauge",
+      "action": "b1"
+    },
+    {
+      "label": "Activities",
+      "icon": "figure.run",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "b1": {
+      "url": "https://connect.garmin.com/modern/"
+    },
+    "b2": {
+      "url": "https://connect.garmin.com/modern/activities"
+    }
+  }
+}

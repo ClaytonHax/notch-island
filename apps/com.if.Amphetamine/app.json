@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "key": "app:com.if.Amphetamine",
+  "version": 1,
+  "permissions": [
+    "automation"
+  ],
+  "status": {
+    "source": "state",
+    "text": "{text}"
+  },
+  "buttons": [
+    {
+      "label": "30 min",
+      "icon": "cup.and.saucer.fill",
+      "action": "m30"
+    },
+    {
+      "label": "2 hr",
+      "icon": "cup.and.saucer.fill",
+      "action": "h2"
+    },
+    {
+      "label": "End",
+      "icon": "stop.fill",
+      "action": "end"
+    }
+  ],
+  "sources": {
+    "state": {
+      "jxa": "state.js",
+      "ttl": 5
+    }
+  },
+  "actions": {
+    "m30": {
+      "applescript": "start.applescript",
+      "args": [
+        "30"
+      ]
+    },
+    "h2": {
+      "applescript": "start.applescript",
+      "args": [
+        "120"
+      ]
+    },
+    "end": {
+      "jxa": "end.js"
+    }
+  }
+}

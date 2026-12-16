@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:wired",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Wired…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.wired.com/search/?q={q}"
+    }
+  }
+}

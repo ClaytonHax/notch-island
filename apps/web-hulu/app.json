@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:hulu",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Hulu…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.hulu.com/search?q={q}"
+    }
+  }
+}

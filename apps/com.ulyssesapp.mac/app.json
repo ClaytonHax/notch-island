@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "app:com.ulyssesapp.mac",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "New sheet…",
+    "action": "new"
+  },
+  "buttons": [
+    {
+      "label": "Recent",
+      "icon": "clock",
+      "action": "recent"
+    },
+    {
+      "label": "All",
+      "icon": "tray.full",
+      "action": "all"
+    }
+  ],
+  "actions": {
+    "new": {
+      "url": "ulysses://x-callback-url/new-sheet?text={q}"
+    },
+    "recent": {
+      "url": "ulysses://x-callback-url/open-recent"
+    },
+    "all": {
+      "url": "ulysses://x-callback-url/open-all"
+    }
+  },
+  "version": 1
+}

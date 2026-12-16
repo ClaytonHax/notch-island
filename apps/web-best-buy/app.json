@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "key": "web:best-buy",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Best Buy…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Cart",
+      "icon": "cart",
+      "action": "b1"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.bestbuy.com/site/searchpage.jsp?st={q}"
+    },
+    "b1": {
+      "url": "https://www.bestbuy.com/cart"
+    }
+  }
+}

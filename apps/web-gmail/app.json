@@ -1,0 +1,44 @@
+{
+  "key": "web:gmail",
+  "title": "Gmail",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Gmail…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Compose",
+      "icon": "square.and.pencil",
+      "action": "b0"
+    },
+    {
+      "label": "Inbox",
+      "icon": "tray",
+      "action": "b1"
+    },
+    {
+      "label": "Starred",
+      "icon": "star",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://mail.google.com/mail/u/0/#search/{q}"
+    },
+    "b0": {
+      "url": "https://mail.google.com/mail/u/0/#inbox?compose=new"
+    },
+    "b1": {
+      "url": "https://mail.google.com/mail/u/0/#inbox"
+    },
+    "b2": {
+      "url": "https://mail.google.com/mail/u/0/#starred"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

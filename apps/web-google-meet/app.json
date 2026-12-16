@@ -1,0 +1,28 @@
+{
+  "key": "web:google-meet",
+  "title": "Google Meet",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Meeting code, e.g. abc-defg-hij…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "New Meeting",
+      "icon": "video.badge.plus",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://meet.google.com/{q}"
+    },
+    "b0": {
+      "url": "https://meet.google.com/new"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

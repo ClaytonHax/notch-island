@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:netflix",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Netflix…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "My List",
+      "icon": "plus",
+      "action": "b1"
+    },
+    {
+      "label": "New",
+      "icon": "sparkles",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.netflix.com/search?q={q}"
+    },
+    "b1": {
+      "url": "https://www.netflix.com/browse/my-list"
+    },
+    "b2": {
+      "url": "https://www.netflix.com/latest"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "app:com.mitchellh.ghostty",
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "New window",
+      "icon": "macwindow.badge.plus",
+      "action": "k0"
+    },
+    {
+      "label": "New tab",
+      "icon": "plus",
+      "action": "k1"
+    },
+    {
+      "label": "Split",
+      "icon": "rectangle.split.2x1",
+      "action": "k2"
+    }
+  ],
+  "actions": {
+    "k0": {
+      "keys": "cmd+n"
+    },
+    "k1": {
+      "keys": "cmd+t"
+    },
+    "k2": {
+      "keys": "cmd+d"
+    }
+  },
+  "version": 1
+}

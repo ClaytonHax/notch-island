@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:grok",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Ask Grok…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://grok.com/?q={q}"
+    }
+  }
+}

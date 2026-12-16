@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:google-shopping",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Google Shopping…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.google.com/search?tbm=shop&q={q}"
+    }
+  }
+}

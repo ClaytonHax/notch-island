@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "app:co.zeit.hyper",
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "New window",
+      "icon": "macwindow.badge.plus",
+      "action": "k0"
+    },
+    {
+      "label": "New tab",
+      "icon": "plus",
+      "action": "k1"
+    }
+  ],
+  "actions": {
+    "k0": {
+      "keys": "cmd+n"
+    },
+    "k1": {
+      "keys": "cmd+t"
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,42 @@
+{
+  "key": "app:com.hnc.Discord",
+  "title": "Discord",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Jump to server, channel or DM…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "DMs",
+      "icon": "bubble.left.and.bubble.right",
+      "action": "b0"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "open": {
+      "open": true
+    },
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.hnc.Discord",
+        "cmd",
+        "k",
+        "{q}"
+      ]
+    },
+    "b0": {
+      "url": "discord://-/channels/@me"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

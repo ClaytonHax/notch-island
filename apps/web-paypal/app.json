@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "web:paypal",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Summary",
+      "icon": "house",
+      "action": "summary"
+    },
+    {
+      "label": "Activity",
+      "icon": "list.bullet",
+      "action": "activity"
+    }
+  ],
+  "actions": {
+    "summary": {
+      "url": "https://www.paypal.com/myaccount/summary"
+    },
+    "activity": {
+      "url": "https://www.paypal.com/myaccount/transactions/"
+    }
+  },
+  "version": 1
+}

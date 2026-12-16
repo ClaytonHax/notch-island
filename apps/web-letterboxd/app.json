@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:letterboxd",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Letterboxd…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Films",
+      "icon": "film",
+      "action": "b1"
+    },
+    {
+      "label": "Lists",
+      "icon": "list.bullet",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://letterboxd.com/search/{q}/"
+    },
+    "b1": {
+      "url": "https://letterboxd.com/films/"
+    },
+    "b2": {
+      "url": "https://letterboxd.com/lists/"
+    }
+  }
+}

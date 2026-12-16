@@ -1,0 +1,21 @@
+{
+  "key": "web:lemmy",
+  "title": "Lemmy",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Instances",
+      "icon": "server.rack",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://join-lemmy.org/instances"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

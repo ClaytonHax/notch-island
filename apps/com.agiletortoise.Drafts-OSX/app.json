@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "key": "app:com.agiletortoise.Drafts-OSX",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "New note…  (start with ? to search)",
+    "action": "note"
+  },
+  "buttons": [
+    {
+      "label": "New draft",
+      "icon": "square.and.pencil",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "note": {
+      "jxa": "note.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "b0": {
+      "url": "drafts://x-callback-url/create"
+    }
+  },
+  "version": 1
+}

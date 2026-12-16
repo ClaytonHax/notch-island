@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "key": "app:com.apple.SystemProfiler",
+  "version": 1,
+  "status": {
+    "source": "info",
+    "text": "{text}"
+  },
+  "sources": {
+    "info": {
+      "jxa": "info.js",
+      "ttl": 3600
+    }
+  },
+  "actions": {},
+  "permissions": [
+    "none"
+  ]
+}

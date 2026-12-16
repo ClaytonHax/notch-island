@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "key": "app:dev.kdrag0n.MacVirt",
+  "permissions": [
+    "automation"
+  ],
+  "status": {
+    "source": "containers",
+    "text": "{count} running"
+  },
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "shippingbox",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "containers",
+    "title": "{name}",
+    "subtitle": "{image}",
+    "detail": "{status}",
+    "icon": "shippingbox",
+    "on_click": "open",
+    "empty": "No running containers"
+  },
+  "sources": {
+    "containers": {
+      "jxa": "containers.js",
+      "ttl": 10
+    }
+  },
+  "actions": {
+    "open": {
+      "open": true
+    }
+  },
+  "version": 1
+}

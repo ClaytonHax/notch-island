@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:b-h-photo",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search B&H…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.bhphotovideo.com/c/search?q={q}"
+    }
+  }
+}

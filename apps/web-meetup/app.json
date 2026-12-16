@@ -1,0 +1,21 @@
+{
+  "key": "web:meetup",
+  "title": "Meetup",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Find",
+      "icon": "magnifyingglass",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://www.meetup.com/find/"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

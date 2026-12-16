@@ -1,0 +1,52 @@
+{
+  "key": "app:com.apple.AddressBook",
+  "title": "Contacts",
+  "permissions": [
+    "accessibility"
+  ],
+  "status": {
+    "source": "n",
+    "text": "{count} contacts"
+  },
+  "field": {
+    "placeholder": "Find contact…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "person.badge.plus",
+      "action": "new"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "sources": {
+    "n": {
+      "jxa": "count.js",
+      "ttl": 120
+    }
+  },
+  "actions": {
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.apple.AddressBook",
+        "cmd",
+        "f",
+        "{q}"
+      ]
+    },
+    "open": {
+      "open": true
+    },
+    "new": {
+      "keys": "cmd+n"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

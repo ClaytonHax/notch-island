@@ -1,0 +1,72 @@
+{
+  "key": "app:com.apple.ActivityMonitor",
+  "title": "Activity Monitor",
+  "permissions": [
+    "accessibility"
+  ],
+  "status": {
+    "source": "load",
+    "text": "Load {load}"
+  },
+  "field": {
+    "placeholder": "Find process…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "CPU",
+      "icon": "cpu",
+      "action": "cpu"
+    },
+    {
+      "label": "Memory",
+      "icon": "memorychip",
+      "action": "mem"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "top",
+    "title": "{name}",
+    "subtitle": "{cpu}% CPU · {mem} MB",
+    "icon": "chart.bar",
+    "on_click": "open",
+    "empty": "No data"
+  },
+  "sources": {
+    "top": {
+      "jxa": "top.js",
+      "ttl": 5
+    },
+    "load": {
+      "jxa": "load.js",
+      "ttl": 5
+    }
+  },
+  "actions": {
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.apple.ActivityMonitor",
+        "cmd+opt",
+        "f",
+        "{q}"
+      ]
+    },
+    "open": {
+      "open": true
+    },
+    "cpu": {
+      "keys": "cmd+1"
+    },
+    "mem": {
+      "keys": "cmd+2"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

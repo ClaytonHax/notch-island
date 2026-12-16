@@ -1,0 +1,21 @@
+{
+  "key": "web:hinge",
+  "title": "Hinge",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://hinge.co"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

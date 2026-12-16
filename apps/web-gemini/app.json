@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "key": "web:gemini",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Copy & open Gemini (paste with ⌘V)…",
+    "action": "ask"
+  },
+  "actions": {
+    "ask": {
+      "shell": "copy-open.sh",
+      "args": [
+        "{q}",
+        "https://gemini.google.com/app"
+      ]
+    }
+  }
+}

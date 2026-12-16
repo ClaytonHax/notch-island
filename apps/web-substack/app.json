@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "web:substack",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Home",
+      "icon": "house",
+      "action": "home"
+    },
+    {
+      "label": "Inbox",
+      "icon": "tray",
+      "action": "inbox"
+    }
+  ],
+  "actions": {
+    "home": {
+      "url": "https://substack.com/home"
+    },
+    "inbox": {
+      "url": "https://substack.com/inbox"
+    }
+  },
+  "version": 1
+}

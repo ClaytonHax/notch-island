@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:google-drive-desktop",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Drive…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "My Drive",
+      "icon": "folder",
+      "action": "b1"
+    },
+    {
+      "label": "Shared",
+      "icon": "person.2",
+      "action": "b2"
+    },
+    {
+      "label": "Recent",
+      "icon": "clock",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://drive.google.com/drive/search?q={q}"
+    },
+    "b1": {
+      "url": "https://drive.google.com/drive/my-drive"
+    },
+    "b2": {
+      "url": "https://drive.google.com/drive/shared-with-me"
+    },
+    "b3": {
+      "url": "https://drive.google.com/drive/recent"
+    }
+  }
+}

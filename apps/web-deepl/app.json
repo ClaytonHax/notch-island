@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "key": "web:deepl",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Translate with DeepL…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Write",
+      "icon": "pencil.line",
+      "action": "write"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.deepl.com/translator#auto/en/{q}"
+    },
+    "write": {
+      "url": "https://www.deepl.com/write"
+    }
+  },
+  "version": 1
+}

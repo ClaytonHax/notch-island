@@ -1,0 +1,21 @@
+{
+  "key": "app:com.skype.skype",
+  "title": "Skype",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

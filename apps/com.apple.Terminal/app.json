@@ -1,0 +1,66 @@
+{
+  "key": "app:com.apple.Terminal",
+  "title": "Terminal",
+  "permissions": [
+    "automation"
+  ],
+  "field": {
+    "placeholder": "Run command in new window…",
+    "action": "runcmd"
+  },
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "plus",
+      "action": "new"
+    },
+    {
+      "label": "Tab",
+      "icon": "rectangle.stack.badge.plus",
+      "action": "tab"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "wins",
+    "title": "{name}",
+    "icon": "terminal",
+    "on_click": "raise",
+    "empty": "No Terminal windows"
+  },
+  "sources": {
+    "wins": {
+      "jxa": "wins.js",
+      "ttl": 10
+    }
+  },
+  "actions": {
+    "runcmd": {
+      "applescript": "run.applescript",
+      "args": [
+        "{q}"
+      ]
+    },
+    "raise": {
+      "applescript": "raise.applescript",
+      "args": [
+        "{id}"
+      ]
+    },
+    "new": {
+      "keys": "cmd+n"
+    },
+    "tab": {
+      "keys": "cmd+t"
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:reuters",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Reuters…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "World",
+      "icon": "globe",
+      "action": "b1"
+    },
+    {
+      "label": "Business",
+      "icon": "chart.line.uptrend.xyaxis",
+      "action": "b2"
+    },
+    {
+      "label": "Tech",
+      "icon": "cpu",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.reuters.com/site-search/?query={q}"
+    },
+    "b1": {
+      "url": "https://www.reuters.com/world/"
+    },
+    "b2": {
+      "url": "https://www.reuters.com/business/"
+    },
+    "b3": {
+      "url": "https://www.reuters.com/technology/"
+    }
+  }
+}

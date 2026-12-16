@@ -1,0 +1,28 @@
+{
+  "key": "web:yelp",
+  "title": "Yelp",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Yelp…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Home",
+      "icon": "house",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.yelp.com/search?find_desc={q}"
+    },
+    "b0": {
+      "url": "https://www.yelp.com/"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

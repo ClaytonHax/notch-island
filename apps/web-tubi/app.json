@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:tubi",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Tubi…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://tubitv.com/search/{q}"
+    }
+  }
+}

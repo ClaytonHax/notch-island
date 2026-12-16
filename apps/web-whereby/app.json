@@ -1,0 +1,18 @@
+{
+  "key": "web:whereby",
+  "title": "Whereby",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Room name…",
+    "action": "go"
+  },
+  "actions": {
+    "go": {
+      "url": "https://whereby.com/{q}"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

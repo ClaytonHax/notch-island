@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:microsoft-copilot",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Ask Copilot…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://copilot.microsoft.com/?q={q}"
+    }
+  }
+}

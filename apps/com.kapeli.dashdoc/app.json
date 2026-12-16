@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "app:com.kapeli.dashdoc",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Dash docsets…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "dash://{q}"
+    }
+  },
+  "version": 1
+}

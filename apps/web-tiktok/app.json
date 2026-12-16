@@ -1,0 +1,44 @@
+{
+  "key": "web:tiktok",
+  "title": "TikTok",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search TikTok…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Explore",
+      "icon": "safari",
+      "action": "b0"
+    },
+    {
+      "label": "Following",
+      "icon": "person.2",
+      "action": "b1"
+    },
+    {
+      "label": "DMs",
+      "icon": "paperplane",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.tiktok.com/search?q={q}"
+    },
+    "b0": {
+      "url": "https://www.tiktok.com/explore"
+    },
+    "b1": {
+      "url": "https://www.tiktok.com/following"
+    },
+    "b2": {
+      "url": "https://www.tiktok.com/messages"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

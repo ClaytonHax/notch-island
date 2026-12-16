@@ -1,0 +1,42 @@
+{
+  "key": "app:com.apple.Passwords",
+  "title": "Passwords",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search passwords…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "plus",
+      "action": "new"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.apple.Passwords",
+        "cmd",
+        "f",
+        "{q}"
+      ]
+    },
+    "open": {
+      "open": true
+    },
+    "new": {
+      "keys": "cmd+n"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

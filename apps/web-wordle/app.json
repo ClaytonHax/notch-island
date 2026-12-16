@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "key": "web:wordle",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Play today's",
+      "icon": "square.grid.3x3",
+      "action": "b1"
+    }
+  ],
+  "actions": {
+    "b1": {
+      "url": "https://www.nytimes.com/games/wordle/index.html"
+    }
+  }
+}

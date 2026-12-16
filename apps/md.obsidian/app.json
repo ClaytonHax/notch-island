@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "key": "app:md.obsidian",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "New note…  (start with ? to search)",
+    "action": "note"
+  },
+  "buttons": [
+    {
+      "label": "Daily note",
+      "icon": "calendar",
+      "action": "b0"
+    },
+    {
+      "label": "Search",
+      "icon": "magnifyingglass",
+      "action": "b1"
+    },
+    {
+      "label": "Vaults",
+      "icon": "externaldrive",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "note": {
+      "jxa": "note.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "b0": {
+      "url": "obsidian://daily"
+    },
+    "b1": {
+      "url": "obsidian://search"
+    },
+    "b2": {
+      "url": "obsidian://choose-vault"
+    },
+    "open_note": {
+      "url": "obsidian://open?path={path}"
+    }
+  },
+  "status": {
+    "source": "recent",
+    "text": "Vault: {vault}"
+  },
+  "list": {
+    "source": "recent",
+    "title": "{name}",
+    "subtitle": "{folder}",
+    "icon": "doc.text",
+    "on_click": "open_note",
+    "empty": "No notes edited recently"
+  },
+  "sources": {
+    "recent": {
+      "jxa": "recent.js",
+      "ttl": 30
+    }
+  },
+  "version": 1
+}

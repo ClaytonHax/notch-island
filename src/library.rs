@@ -62,7 +62,7 @@ impl Row {
     }
     fn status(&self) -> String {
         let kind = if self.path.is_some() { "Installed" } else if self.url.is_some() { "Web" } else { "App Store" };
-        format!("{kind} · {}", self.cat.label())
+        format!("{kind} · {} · {}", self.cat.label(), if crate::packs::has_pack(&self.key) { "App pack" } else { "Basic features" })
     }
 }
 

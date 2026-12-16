@@ -1,0 +1,21 @@
+{
+  "key": "web:superhuman",
+  "title": "Superhuman",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Inbox",
+      "icon": "tray",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://mail.superhuman.com"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

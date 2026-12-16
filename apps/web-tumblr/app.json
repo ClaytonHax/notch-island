@@ -1,0 +1,28 @@
+{
+  "key": "web:tumblr",
+  "title": "Tumblr",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Tumblr…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Dashboard",
+      "icon": "house",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.tumblr.com/search/{q}"
+    },
+    "b0": {
+      "url": "https://www.tumblr.com/dashboard"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

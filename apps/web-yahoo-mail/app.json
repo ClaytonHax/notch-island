@@ -1,0 +1,28 @@
+{
+  "key": "web:yahoo-mail",
+  "title": "Yahoo Mail",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Yahoo Mail…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Inbox",
+      "icon": "tray",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://mail.yahoo.com/d/search/keyword={q}"
+    },
+    "b0": {
+      "url": "https://mail.yahoo.com/d/folders/1"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:youtube-music",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search YouTube Music…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Home",
+      "icon": "house",
+      "action": "b1"
+    },
+    {
+      "label": "Explore",
+      "icon": "safari",
+      "action": "b2"
+    },
+    {
+      "label": "Library",
+      "icon": "books.vertical",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://music.youtube.com/search?q={q}"
+    },
+    "b1": {
+      "url": "https://music.youtube.com"
+    },
+    "b2": {
+      "url": "https://music.youtube.com/explore"
+    },
+    "b3": {
+      "url": "https://music.youtube.com/library"
+    }
+  }
+}

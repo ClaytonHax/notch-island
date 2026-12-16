@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "key": "app:com.ableton.live",
+  "version": 1,
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "Play/Stop",
+      "icon": "playpause.fill",
+      "action": "play"
+    }
+  ],
+  "actions": {
+    "play": {
+      "keys": "space"
+    }
+  }
+}

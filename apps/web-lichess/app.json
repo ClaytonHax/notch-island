@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:lichess",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Open a player's profile…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Play",
+      "icon": "crown",
+      "action": "b1"
+    },
+    {
+      "label": "Puzzles",
+      "icon": "puzzlepiece",
+      "action": "b2"
+    },
+    {
+      "label": "Analysis",
+      "icon": "chart.bar",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://lichess.org/@/{q}"
+    },
+    "b1": {
+      "url": "https://lichess.org"
+    },
+    "b2": {
+      "url": "https://lichess.org/training"
+    },
+    "b3": {
+      "url": "https://lichess.org/analysis"
+    }
+  }
+}

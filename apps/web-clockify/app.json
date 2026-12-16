@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "web:clockify",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Tracker",
+      "icon": "timer",
+      "action": "tracker"
+    },
+    {
+      "label": "Reports",
+      "icon": "chart.bar",
+      "action": "reports"
+    }
+  ],
+  "actions": {
+    "tracker": {
+      "url": "https://app.clockify.me/tracker"
+    },
+    "reports": {
+      "url": "https://app.clockify.me/reports/summary"
+    }
+  },
+  "version": 1
+}

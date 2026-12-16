@@ -1,0 +1,28 @@
+{
+  "key": "web:behance",
+  "title": "Behance",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Behance…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Home",
+      "icon": "house",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.behance.net/search/projects?search={q}"
+    },
+    "b0": {
+      "url": "https://www.behance.net/"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

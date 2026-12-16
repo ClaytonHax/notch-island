@@ -1,0 +1,45 @@
+{
+  "key": "app:com.apple.DiskUtility",
+  "title": "Disk Utility",
+  "permissions": [
+    "none"
+  ],
+  "status": {
+    "source": "vols",
+    "text": "{free} free"
+  },
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "vols",
+    "title": "{name}",
+    "subtitle": "{free} free of {size}",
+    "icon": "internaldrive",
+    "on_click": "reveal",
+    "empty": "No volumes"
+  },
+  "sources": {
+    "vols": {
+      "jxa": "vols.js",
+      "ttl": 30
+    }
+  },
+  "actions": {
+    "reveal": {
+      "shell": "reveal.sh",
+      "args": [
+        "{mount}"
+      ]
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

@@ -1,0 +1,48 @@
+{
+  "key": "app:com.apple.Dictionary",
+  "title": "Dictionary",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Define…",
+    "action": "define"
+  },
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "list": {
+    "source": "hist",
+    "title": "{word}",
+    "subtitle": "{def}",
+    "icon": "character.book.closed",
+    "on_click": "openword",
+    "empty": "Type a word and press Return"
+  },
+  "sources": {
+    "hist": {
+      "jxa": "history.js",
+      "ttl": 1
+    }
+  },
+  "actions": {
+    "define": {
+      "jxa": "define.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "openword": {
+      "url": "dict://{word}"
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

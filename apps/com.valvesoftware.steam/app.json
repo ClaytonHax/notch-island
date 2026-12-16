@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "app:com.valvesoftware.steam",
+  "version": 1,
+  "field": {
+    "placeholder": "Search Steam…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Library",
+      "icon": "books.vertical",
+      "action": "library"
+    },
+    {
+      "label": "Store",
+      "icon": "bag",
+      "action": "store"
+    },
+    {
+      "label": "Downloads",
+      "icon": "arrow.down.circle",
+      "action": "downloads"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "steam://openurl/https://store.steampowered.com/search/?term={q}"
+    },
+    "library": {
+      "url": "steam://open/games"
+    },
+    "store": {
+      "url": "steam://store"
+    },
+    "downloads": {
+      "url": "steam://open/downloads"
+    }
+  },
+  "permissions": [
+    "none"
+  ]
+}

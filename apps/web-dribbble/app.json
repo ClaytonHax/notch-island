@@ -1,0 +1,28 @@
+{
+  "key": "web:dribbble",
+  "title": "Dribbble",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Dribbble…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Popular",
+      "icon": "flame",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://dribbble.com/search/{q}"
+    },
+    "b0": {
+      "url": "https://dribbble.com/shots/popular"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

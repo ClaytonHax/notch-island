@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "web:uber",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Ride",
+      "icon": "car",
+      "action": "b1"
+    },
+    {
+      "label": "Trips",
+      "icon": "clock",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "b1": {
+      "url": "https://m.uber.com"
+    },
+    "b2": {
+      "url": "https://riders.uber.com/trips"
+    }
+  }
+}

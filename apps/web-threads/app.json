@@ -1,0 +1,36 @@
+{
+  "key": "web:threads",
+  "title": "Threads",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Threads…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Home",
+      "icon": "house",
+      "action": "b0"
+    },
+    {
+      "label": "Activity",
+      "icon": "heart",
+      "action": "b1"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.threads.net/search?q={q}"
+    },
+    "b0": {
+      "url": "https://www.threads.net/"
+    },
+    "b1": {
+      "url": "https://www.threads.net/activity"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

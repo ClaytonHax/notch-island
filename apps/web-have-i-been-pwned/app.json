@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:have-i-been-pwned",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Check an email address…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://haveibeenpwned.com/account/{q}"
+    }
+  }
+}

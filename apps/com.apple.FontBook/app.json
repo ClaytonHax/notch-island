@@ -1,0 +1,42 @@
+{
+  "key": "app:com.apple.FontBook",
+  "title": "Font Book",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search fonts…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "Add",
+      "icon": "plus",
+      "action": "add"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.apple.FontBook",
+        "cmd",
+        "f",
+        "{q}"
+      ]
+    },
+    "open": {
+      "open": true
+    },
+    "add": {
+      "keys": "cmd+o"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

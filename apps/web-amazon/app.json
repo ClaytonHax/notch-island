@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:amazon",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Amazon…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Orders",
+      "icon": "shippingbox",
+      "action": "b1"
+    },
+    {
+      "label": "Cart",
+      "icon": "cart",
+      "action": "b2"
+    },
+    {
+      "label": "Deals",
+      "icon": "tag",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.amazon.com/s?k={q}"
+    },
+    "b1": {
+      "url": "https://www.amazon.com/gp/css/order-history"
+    },
+    "b2": {
+      "url": "https://www.amazon.com/gp/cart/view.html"
+    },
+    "b3": {
+      "url": "https://www.amazon.com/deals"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "key": "web:messenger",
+  "title": "Messenger",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Open chat by username…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Chats",
+      "icon": "bubble.left.and.bubble.right",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.messenger.com/t/{q}"
+    },
+    "b0": {
+      "url": "https://www.messenger.com"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:wall-street-journal",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search the WSJ…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.wsj.com/search?query={q}"
+    }
+  }
+}

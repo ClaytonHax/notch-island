@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:costco",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Costco…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.costco.com/CatalogSearch?keyword={q}"
+    }
+  }
+}

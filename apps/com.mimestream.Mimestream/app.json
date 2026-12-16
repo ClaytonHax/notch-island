@@ -1,0 +1,42 @@
+{
+  "key": "app:com.mimestream.Mimestream",
+  "title": "Mimestream",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Search mail…",
+    "action": "find"
+  },
+  "buttons": [
+    {
+      "label": "New",
+      "icon": "square.and.pencil",
+      "action": "b0"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "open": {
+      "open": true
+    },
+    "find": {
+      "jxa": "kbd.js",
+      "args": [
+        "com.mimestream.Mimestream",
+        "cmd+opt",
+        "f",
+        "{q}"
+      ]
+    },
+    "b0": {
+      "url": "mailto:"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "key": "web:ebay",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search eBay…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Watchlist",
+      "icon": "eye",
+      "action": "b1"
+    },
+    {
+      "label": "Purchases",
+      "icon": "shippingbox",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.ebay.com/sch/i.html?_nkw={q}"
+    },
+    "b1": {
+      "url": "https://www.ebay.com/mye/myebay/watchlist"
+    },
+    "b2": {
+      "url": "https://www.ebay.com/mye/myebay/purchase"
+    }
+  }
+}

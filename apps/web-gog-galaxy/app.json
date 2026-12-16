@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:gog-galaxy",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search GOG…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.gog.com/games?query={q}"
+    }
+  }
+}

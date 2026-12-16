@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "app:net.ankiweb.dtop",
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "Add",
+      "icon": "plus",
+      "action": "k0"
+    },
+    {
+      "label": "Browse",
+      "icon": "magnifyingglass",
+      "action": "k1"
+    },
+    {
+      "label": "Sync",
+      "icon": "arrow.triangle.2.circlepath",
+      "action": "k2"
+    }
+  ],
+  "actions": {
+    "k0": {
+      "keys": "a"
+    },
+    "k1": {
+      "keys": "b"
+    },
+    "k2": {
+      "keys": "y"
+    }
+  },
+  "version": 1
+}

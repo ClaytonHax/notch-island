@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "key": "web:coinbase",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Coin name, e.g. bitcoin…",
+    "action": "search"
+  },
+  "buttons": [],
+  "actions": {
+    "search": {
+      "url": "https://www.coinbase.com/price/{q}"
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,44 @@
+{
+  "key": "app:com.apple.Maps",
+  "title": "Maps",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Maps…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Coffee",
+      "icon": "cup.and.saucer",
+      "action": "coffee"
+    },
+    {
+      "label": "Food",
+      "icon": "fork.knife",
+      "action": "food"
+    },
+    {
+      "label": "Fuel",
+      "icon": "fuelpump",
+      "action": "fuel"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "maps://?q={q}"
+    },
+    "coffee": {
+      "url": "maps://?q=coffee"
+    },
+    "food": {
+      "url": "maps://?q=restaurants"
+    },
+    "fuel": {
+      "url": "maps://?q=gas%20station"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

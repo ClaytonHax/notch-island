@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "key": "app:com.microsoft.OneDrive",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Folder",
+      "icon": "folder",
+      "action": "folder"
+    },
+    {
+      "label": "Web",
+      "icon": "globe",
+      "action": "web"
+    }
+  ],
+  "actions": {
+    "folder": {
+      "shell": "folder.sh"
+    },
+    "web": {
+      "url": "https://onedrive.live.com"
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,44 @@
+{
+  "key": "app:com.apple.FaceTime",
+  "title": "FaceTime",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Number or email to call…",
+    "action": "call"
+  },
+  "buttons": [
+    {
+      "label": "Audio",
+      "icon": "phone",
+      "action": "audio"
+    },
+    {
+      "label": "New Link",
+      "icon": "link",
+      "action": "link"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "call": {
+      "url": "facetime://{q}"
+    },
+    "audio": {
+      "url": "facetime-audio://"
+    },
+    "link": {
+      "keys": "cmd+k"
+    },
+    "open": {
+      "open": true
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

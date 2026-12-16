@@ -1,0 +1,21 @@
+{
+  "key": "web:bumble",
+  "title": "Bumble",
+  "permissions": [
+    "none"
+  ],
+  "buttons": [
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "b0"
+    }
+  ],
+  "actions": {
+    "b0": {
+      "url": "https://bumble.com/app"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

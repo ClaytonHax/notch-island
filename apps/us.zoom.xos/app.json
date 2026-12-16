@@ -1,0 +1,36 @@
+{
+  "key": "app:us.zoom.xos",
+  "title": "Zoom",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Meeting ID to join…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "New Meeting",
+      "icon": "video.badge.plus",
+      "action": "b0"
+    },
+    {
+      "label": "Open",
+      "icon": "arrow.up.forward.app",
+      "action": "open"
+    }
+  ],
+  "actions": {
+    "open": {
+      "open": true
+    },
+    "go": {
+      "url": "zoommtg://zoom.us/join?confno={q}"
+    },
+    "b0": {
+      "keys": "cmd+ctrl+v"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

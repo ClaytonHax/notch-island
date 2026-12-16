@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "key": "app:com.microsoft.VSCode",
+  "permissions": [
+    "accessibility"
+  ],
+  "field": {
+    "placeholder": "Open folder…",
+    "action": "open_query"
+  },
+  "buttons": [
+    {
+      "label": "Palette",
+      "icon": "command",
+      "action": "k0"
+    },
+    {
+      "label": "Quick open",
+      "icon": "magnifyingglass",
+      "action": "k1"
+    },
+    {
+      "label": "New window",
+      "icon": "macwindow.badge.plus",
+      "action": "k2"
+    }
+  ],
+  "list": {
+    "source": "recent",
+    "title": "{name}",
+    "subtitle": "{dir}",
+    "icon": "{icon}",
+    "on_click": "open_path",
+    "empty": "No recent folders"
+  },
+  "sources": {
+    "recent": {
+      "jxa": "recent.js",
+      "ttl": 30
+    }
+  },
+  "actions": {
+    "open_path": {
+      "shell": "open.sh",
+      "args": [
+        "{path}"
+      ]
+    },
+    "open_query": {
+      "jxa": "open.js",
+      "args": [
+        "{q}"
+      ]
+    },
+    "k0": {
+      "keys": "cmd+shift+p"
+    },
+    "k1": {
+      "keys": "cmd+p"
+    },
+    "k2": {
+      "keys": "cmd+shift+n"
+    }
+  },
+  "version": 1
+}

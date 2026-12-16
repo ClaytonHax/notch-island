@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "key": "app:notion.id",
+  "permissions": [
+    "accessibility"
+  ],
+  "buttons": [
+    {
+      "label": "Search",
+      "icon": "magnifyingglass",
+      "action": "k0"
+    },
+    {
+      "label": "New page",
+      "icon": "square.and.pencil",
+      "action": "k1"
+    },
+    {
+      "label": "New window",
+      "icon": "macwindow.badge.plus",
+      "action": "k2"
+    }
+  ],
+  "actions": {
+    "k0": {
+      "keys": "cmd+k"
+    },
+    "k1": {
+      "keys": "cmd+n"
+    },
+    "k2": {
+      "keys": "cmd+shift+n"
+    }
+  },
+  "version": 1
+}

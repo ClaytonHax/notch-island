@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "key": "web:the-new-york-times",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search the NYT…",
+    "action": "search"
+  },
+  "buttons": [
+    {
+      "label": "Today's Paper",
+      "icon": "newspaper",
+      "action": "b1"
+    },
+    {
+      "label": "World",
+      "icon": "globe",
+      "action": "b2"
+    },
+    {
+      "label": "Tech",
+      "icon": "cpu",
+      "action": "b3"
+    }
+  ],
+  "actions": {
+    "search": {
+      "url": "https://www.nytimes.com/search?query={q}"
+    },
+    "b1": {
+      "url": "https://www.nytimes.com/section/todayspaper"
+    },
+    "b2": {
+      "url": "https://www.nytimes.com/section/world"
+    },
+    "b3": {
+      "url": "https://www.nytimes.com/section/technology"
+    }
+  }
+}

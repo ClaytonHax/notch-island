@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:doordash",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search DoorDash…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.doordash.com/search/store/{q}/"
+    }
+  }
+}

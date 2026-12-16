@@ -1,0 +1,44 @@
+{
+  "key": "web:facebook",
+  "title": "Facebook",
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Facebook…",
+    "action": "go"
+  },
+  "buttons": [
+    {
+      "label": "Messages",
+      "icon": "bubble.left",
+      "action": "b0"
+    },
+    {
+      "label": "Alerts",
+      "icon": "bell",
+      "action": "b1"
+    },
+    {
+      "label": "Market",
+      "icon": "bag",
+      "action": "b2"
+    }
+  ],
+  "actions": {
+    "go": {
+      "url": "https://www.facebook.com/search/top?q={q}"
+    },
+    "b0": {
+      "url": "https://www.facebook.com/messages"
+    },
+    "b1": {
+      "url": "https://www.facebook.com/notifications"
+    },
+    "b2": {
+      "url": "https://www.facebook.com/marketplace"
+    }
+  },
+  "schema": 1,
+  "version": 1
+}

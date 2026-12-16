@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "key": "web:facebook-marketplace",
+  "version": 1,
+  "permissions": [
+    "none"
+  ],
+  "field": {
+    "placeholder": "Search Marketplace…",
+    "action": "search"
+  },
+  "actions": {
+    "search": {
+      "url": "https://www.facebook.com/marketplace/search?query={q}"
+    }
+  }
+}

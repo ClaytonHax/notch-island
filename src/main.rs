@@ -17,6 +17,7 @@ mod library;
 mod media;
 mod notifs;
 mod pacer;
+mod packs;
 mod ring;
 mod settings;
 mod updater;
@@ -371,9 +372,28 @@ enum Live { Send, Music, Calendar, Update }
 enum Layout { Idle, Compact(Live), Banner, Prompt, Open }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Hit { Tab(AppId), Gear, Cam, Mic, Send, Field, Prev, PlayPause, Next, Seek, Art, Notif(usize), AppNotif(usize), Action, Cal(usize), Banner, Skip, Update, Badge }
+enum Hit { Tab(AppId), Gear, Cam, Mic, Send, Field, Prev, PlayPause, Next, Seek, Art, Notif(usize), CRow(usize), CBtn(usize), Action, Cal(usize), Banner, Skip, Update, Badge }
 
 struct ActionBtn { bg: Retained<NSBox>, label: Label }
+
+/// What the text field does in a custom app's panel.
+#[derive(Clone, PartialEq, Debug)]
+enum FieldMode { None, Pack(String), Quick, Commands }
+enum RowIcon { App, File(String), Symbol(String), Bundle(String) }
+impl RowIcon {
+    fn key(&self) -> String {
+        match self { RowIcon::App => "app".into(), RowIcon::File(p) => format!("f:{p}"), RowIcon::Symbol(s) => format!("s:{s}"), RowIcon::Bundle(b) => format!("b:{b}") }
+    }
+}
+enum RowAct { Note, OpenApp, Doc(String), Window(usize, String), Command(Vec<String>), Pack(String, packs::Fields) }
+struct UiRow { title: String, sub: String, detail: String, icon: RowIcon, act: RowAct }
+impl UiRow {
+    fn note(t: &str) -> UiRow { UiRow { title: t.to_string(), sub: String::new(), detail: String::new(), icon: RowIcon::Symbol("info.circle".into()), act: RowAct::Note } }
+}
+enum BtnAct { Pack(String), Open, Press(Vec<String>) }
+/// Everything a custom app's panel shows, rebuilt only when its inputs change.
+struct CustomView { field: FieldMode, placeholder: String, status: String, rows: Vec<UiRow>, buttons: Vec<(String, BtnAct)> }
+type CustomSig = (AppId, u64, String, u64, bool);
 
 struct AskViews {
     icon: Retained<NSImageView>,
@@ -435,6 +455,7 @@ const UPDATE_BLUE: (f64, f64, f64) = (0.22, 0.52, 1.0);
 const HOVER_PAD: f64 = 12.0;
 const NOTIF_ROWS: usize = 3;
 const CAL_ROWS: usize = 3;
+const CROWS: usize = packs::MAX_ROWS;
 const BARS: usize = 4;
 
 struct Island {
@@ -447,8 +468,18 @@ struct Island {
     library: Option<library::LibraryWindow>,
     /// custom-app panel: header icon, last notification ids shown, whether the app is installed
     custom_icon: Retained<NSImageView>,
-    custom_ids: [i64; NOTIF_ROWS],
     custom_installed: bool,
+    pk: packs::Packs,
+    /// the custom tab the panel is currently open on (packs refresh once per opening)
+    pk_active: Option<AppId>,
+    field_was: bool,
+    crows: Vec<NotifRow>,
+    cbtns: Vec<ActionBtn>,
+    cview: RefCell<Option<(CustomSig, Rc<CustomView>)>>,
+    /// keyboard-highlighted row in a custom panel
+    sel: Option<usize>,
+    cph: String,
+    cicon: Vec<String>,
     dock_shown: bool,
     pacer: pacer::Handle,
 
@@ -566,8 +597,9 @@ impl Island {
         match self.tab {
             a if a.is_ai() => 30.0 * s + 6.0 * s + 15.0 * s + 14.0 * s,
             a if a.is_custom() => {
-                let n = self.custom_notifs().len();
-                40.0 * s + if a.has_field() { 36.0 * s } else { 0.0 } + n as f64 * 38.0 * s + if n > 0 { 8.0 * s } else { 4.0 * s }
+                let v = self.custom_view();
+                let n = v.rows.len();
+                40.0 * s + if v.field != FieldMode::None { 36.0 * s } else { 0.0 } + n as f64 * 38.0 * s + if n > 0 { 8.0 * s } else { 4.0 * s }
             }
             AppId::Music => 66.0 * s + 16.0 * s,
             AppId::Notifications => {
@@ -634,6 +666,11 @@ impl Island {
         let any_custom = self.enabled.iter().any(|a| a.is_custom());
         self.notifs.set_enabled(n || any_custom);
         self.cal.set_enabled(c);
+        {
+            let all: Vec<&str> = self.settings.apps.iter().filter(|a| a.0.is_custom()).map(|a| a.0.key()).collect();
+            let on: Vec<&str> = self.enabled.iter().filter(|a| a.is_custom()).map(|a| a.key()).collect();
+            self.pk.sync_apps(&all, &on);
+        }
         self.sync_tabs();
         if !self.enabled.contains(&self.tab) {
             if let Some(t) = self.enabled.first().copied() { self.set_tab(t, false); }
@@ -662,7 +699,8 @@ impl Island {
         self.tab_in = if animate { 0.0 } else { 1.0 };
         self.hover_hit = None;
         if t.is_custom() { set_app_icon(&self.custom_icon, t); self.custom_installed = apps::installed_path(t).is_some(); }
-        if t.has_field() {
+        self.cph.clear();
+        if self.tab_field() {
             unsafe { self.ask.field.setPlaceholderString(Some(&ns(t.placeholder()))); }
             set_app_icon(&self.ask.icon, t);
             self.cache[0] = -1;
@@ -740,11 +778,11 @@ impl Island {
         }
         // The field is still hidden while the panel springs open, and macOS won't focus a
         // hidden view, so focus it on the first frame it's visible (see apply_focus).
-        self.want_focus = self.tab.has_field();
+        self.want_focus = self.tab_field();
     }
 
     fn apply_focus(&mut self) {
-        if !self.open || !self.tab.has_field() { self.want_focus = false; return; }
+        if !self.open || !self.tab_field() { self.want_focus = false; return; }
         unsafe {
             if self.ask.field.isHidden() {
                 // never keep frames running for a field that won't show
@@ -781,22 +819,203 @@ impl Island {
     }
 
     // ---------------- sending ----------------
-    /// Return in a custom app's panel: run its quick action with the text (or just open the app).
+    /// Return in a custom app's panel: run the highlighted row, else the field's action.
     fn submit_custom(&mut self) {
+        let v = self.custom_view();
         let text = self.field_text();
         let t = text.trim().to_string();
         let tab = self.tab;
-        self.remember(&t);
+        if let Some(i) = self.sel.filter(|i| *i < v.rows.len()) { self.activate_row(i); return; }
+        match &v.field {
+            FieldMode::None => return,
+            FieldMode::Pack(a) => {
+                if t.is_empty() { return; }
+                self.remember(&t);
+                let keep = self.pk.keeps_open(tab.key(), a);
+                self.pk.run(tab, a, &t, &packs::Fields::new(), keep);
+                if keep { return; } // the list shows the result: stay open, keep the text
+            }
+            FieldMode::Commands => {
+                if t.is_empty() { return; }
+                match v.rows.iter().position(|r| !matches!(r.act, RowAct::Note)) { Some(i) => { self.activate_row(i); } None => {} }
+                return;
+            }
+            FieldMode::Quick => {
+                self.remember(&t);
+                if t.is_empty() { apps::open_app(tab); } else { apps::run_action(tab, &t); }
+            }
+        }
         self.hist_pos = None;
         unsafe { self.ask.field.setStringValue(&ns("")); }
         self.cache[1] = -1;
-        if t.is_empty() { apps::open_app(tab); } else { apps::run_action(tab, &t); }
         self.prev_app = None; // the other app is coming forward
         self.close_panel();
     }
 
+    /// Click / Return on a row of a custom app's panel.
+    fn activate_row(&mut self, i: usize) {
+        let v = self.custom_view();
+        let tab = self.tab;
+        let Some(r) = v.rows.get(i) else { return };
+        match &r.act {
+            RowAct::Note => return,
+            RowAct::OpenApp => apps::open_app(tab),
+            RowAct::Doc(p) => self.pk.open_doc(tab, p.clone()),
+            RowAct::Window(idx, t) => self.pk.raise(tab, *idx, t.clone()),
+            RowAct::Command(path) => self.pk.press(tab, path.clone()),
+            RowAct::Pack(a, f) => self.pk.run(tab, a, "", f, false),
+        }
+        unsafe { self.ask.field.setStringValue(&ns("")); }
+        self.cache[1] = -1;
+        self.prev_app = None;
+        self.close_panel();
+    }
+
+    /// One of the (up to 3) pills in a custom app's header.
+    fn custom_button(&mut self, i: usize) {
+        let v = self.custom_view();
+        let tab = self.tab;
+        let Some((_, act)) = v.buttons.get(i) else { return };
+        match act {
+            BtnAct::Pack(a) => self.pk.run(tab, a, "", &packs::Fields::new(), false),
+            BtnAct::Open => apps::open_app(tab),
+            BtnAct::Press(p) => self.pk.press(tab, p.clone()),
+        }
+        self.prev_app = None;
+        self.close_panel();
+    }
+
+    /// ↑/↓ in a custom panel moves a highlight through its rows. False if there's nothing to move through.
+    fn nav_rows(&mut self, dir: i32) -> bool {
+        if !self.tab.is_custom() { return false; }
+        let v = self.custom_view();
+        if matches!(v.field, FieldMode::None | FieldMode::Quick) { return false; }
+        let n = v.rows.iter().take_while(|r| !matches!(r.act, RowAct::Note)).count();
+        if n == 0 { return false; }
+        self.sel = match (self.sel, dir) {
+            (None, d) if d > 0 => Some(0),
+            (None, _) => Some(n - 1),
+            (Some(i), d) if d > 0 => Some((i + 1).min(n - 1)),
+            (Some(0), _) => None,
+            (Some(i), _) => Some(i - 1),
+        };
+        true
+    }
+
+    fn tab_field(&self) -> bool {
+        if self.tab.is_custom() { self.custom_view().field != FieldMode::None } else { self.tab.has_field() }
+    }
+
+    /// The custom panel's content for the current tab (cached until something it depends on changes).
+    fn custom_view(&self) -> Rc<CustomView> {
+        let q = self.field_text();
+        let notes = self.custom_notifs();
+        let nh = notes.iter().fold(0u64, |a, n| a.wrapping_mul(31).wrapping_add(n.id as u64)) ^ if notes.is_empty() { 0 } else { (now_unix() / 60.0) as u64 };
+        let sig: CustomSig = (self.tab, self.pk.gen, q.clone(), nh, self.custom_installed);
+        if let Some((s, v)) = &*self.cview.borrow() { if *s == sig { return v.clone(); } }
+        let v = Rc::new(self.build_custom(&q, &notes));
+        *self.cview.borrow_mut() = Some((sig, v.clone()));
+        v
+    }
+
+    fn build_custom(&self, q: &str, notes: &[notifs::Notif]) -> CustomView {
+        use packs::{fill, MAX_ROWS};
+        let tab = self.tab;
+        let key = tab.key();
+        let man = self.pk.manifest_cached(key);
+        let panel = self.pk.panel(key);
+        let running = panel.map(|p| p.running).unwrap_or(false);
+        let empty_g = packs::Generic::default();
+        let g = panel.map(|p| &p.generic).unwrap_or(&empty_g);
+        let name = tab.title();
+
+        let (field, placeholder) = if let Some(f) = man.as_ref().and_then(|m| m.field.as_ref()) {
+            (FieldMode::Pack(f.action.clone()), if f.placeholder.is_empty() { format!("Search {name}…") } else { f.placeholder.clone() })
+        } else if tab.action().is_some() { (FieldMode::Quick, tab.placeholder().to_string()) }
+        else if running && tab.bundle().is_some() { (FieldMode::Commands, format!("Search {name} commands…")) }
+        else { (FieldMode::None, String::new()) };
+
+        // status line
+        let mut status = if tab.bundle().is_some() && self.custom_installed {
+            if running {
+                match g.windows.len() { 0 => "Running".to_string(), 1 => "Running · 1 window".to_string(), n => format!("Running · {n} windows") }
+            } else { "Not running".to_string() }
+        } else if tab.url().is_some() { "Opens in your browser".to_string() } else { "Not installed".to_string() };
+        if let Some(st) = man.as_ref().and_then(|m| m.status.as_ref()) {
+            let text = match &st.source {
+                None => Some(st.text.clone()),
+                Some(src) => self.pk.source(key, src).and_then(|d| d.rows.first()).map(|r| if st.text.is_empty() { r.get("text").cloned().unwrap_or_default() } else { fill(&st.text, r) }),
+            };
+            if let Some(t) = text.filter(|t| !t.trim().is_empty()) { status = t; }
+        }
+        if !notes.is_empty() { status.push_str(&format!(" · {} notification{}", notes.len(), if notes.len() == 1 { "" } else { "s" })); }
+
+        // rows
+        let mut rows: Vec<UiRow> = Vec::new();
+        let mut pending = false;
+        if field == FieldMode::Commands && !q.trim().is_empty() {
+            let mut m: Vec<(u32, usize)> = g.commands.iter().enumerate().filter_map(|(i, c)| packs::score(q, &c.title).map(|sc| (sc, i))).collect();
+            m.sort_by(|a, b| b.0.cmp(&a.0).then(g.commands[a.1].title.len().cmp(&g.commands[b.1].title.len())).then(a.1.cmp(&b.1)));
+            for (_, i) in m.into_iter().take(MAX_ROWS) {
+                let c = &g.commands[i];
+                rows.push(UiRow { title: c.title.clone(), sub: c.path[..c.path.len() - 1].join(" › "), detail: String::new(), icon: RowIcon::Symbol("command".into()), act: RowAct::Command(c.path.clone()) });
+            }
+            if rows.is_empty() { rows.push(UiRow::note(if g.commands.is_empty() { "Loading commands…" } else { "No matching commands" })); }
+        } else if let Some(l) = man.as_ref().and_then(|m| m.list.as_ref()) {
+            match self.pk.source(key, &l.source) {
+                Some(d) => {
+                    for f in d.rows.iter().take(MAX_ROWS) {
+                        let icon = if l.icon.is_empty() { RowIcon::App } else { RowIcon::Symbol(fill(&l.icon, f)) };
+                        rows.push(UiRow { title: fill(&l.title, f), sub: fill(&l.subtitle, f), detail: fill(&l.detail, f), icon,
+                            act: if l.on_click.is_empty() { RowAct::OpenApp } else { RowAct::Pack(l.on_click.clone(), f.clone()) } });
+                    }
+                }
+                None => pending = running || tab.bundle().is_none(),
+            }
+        }
+        if rows.is_empty() && !pending {
+            // the generic mix: notifications, recent documents, windows
+            let mut left = MAX_ROWS;
+            for n in notes.iter().take(2) {
+                let title = if n.subtitle.is_empty() { n.title.clone() } else { format!("{} · {}", n.title, n.subtitle) };
+                rows.push(UiRow { title, sub: n.body.replace('\n', " "), detail: ago(n.date), icon: RowIcon::Bundle(n.bundle.clone()), act: RowAct::OpenApp });
+                left -= 1;
+            }
+            let doc_cap = if g.windows.is_empty() { left } else { left.saturating_sub(1).min(2) };
+            for d in g.docs.iter().take(doc_cap) {
+                rows.push(UiRow { title: d.name.clone(), sub: d.dir.clone(), detail: String::new(), icon: RowIcon::File(d.path.clone()), act: RowAct::Doc(d.path.clone()) });
+                left -= 1;
+            }
+            for (i, w) in g.windows.iter().enumerate().take(left) {
+                rows.push(UiRow { title: w.title.clone(), sub: "Window".into(), detail: String::new(), icon: RowIcon::App, act: RowAct::Window(i, w.title.clone()) });
+            }
+            if rows.is_empty() {
+                if let Some(l) = man.as_ref().and_then(|m| m.list.as_ref()) {
+                    let err = self.pk.source(key, &l.source).and_then(|d| d.err.clone());
+                    if let Some(e) = err { rows.push(UiRow::note(&e)); } else if !l.empty.is_empty() { rows.push(UiRow::note(&l.empty)); }
+                }
+            }
+        }
+
+        // buttons
+        let mut buttons: Vec<(String, BtnAct)> = Vec::new();
+        let open_label = if running || tab.bundle().is_none() || !self.custom_installed { "Open" } else { "Launch" };
+        match man.as_ref().filter(|m| !m.buttons.is_empty()) {
+            Some(m) => {
+                for b in m.buttons.iter().take(3) { buttons.push((b.label.clone(), BtnAct::Pack(b.action.clone()))); }
+                let has_open = m.buttons.iter().any(|b| matches!(m.actions.get(&b.action), Some(packs::ActionSpec::Open)));
+                if buttons.len() < 3 && !has_open { buttons.push((open_label.into(), BtnAct::Open)); }
+            }
+            None => {
+                if let Some(p) = &g.new_item { buttons.push(("New".into(), BtnAct::Press(p.clone()))); }
+                buttons.push((open_label.into(), BtnAct::Open));
+            }
+        }
+        CustomView { field, placeholder, status, rows, buttons }
+    }
+
     fn submit(&mut self) {
-        if self.tab.is_custom() { if self.tab.has_field() { self.submit_custom(); } return; }
+        if self.tab.is_custom() { self.submit_custom(); return; }
         if !self.tab.is_ai() { return; }
         let text = self.field_text();
         let attach = self.will_attach();
@@ -834,7 +1053,7 @@ impl Island {
 
     /// ↑ (older) / ↓ (newer) through history; ↓ past the newest brings back what you were typing.
     fn browse_history(&mut self, older: bool) {
-        if !self.tab.has_field() || self.history.is_empty() { return; }
+        if !self.tab_field() || self.history.is_empty() { return; }
         let cur = self.field_text();
         // typing after recalling something starts a fresh browse from the top
         if let Some((i, _)) = &self.hist_pos { if self.history.get(*i).map(|h| *h != cur).unwrap_or(true) { self.hist_pos = None; } }
@@ -985,14 +1204,26 @@ impl Island {
             3 => self.cycle_tab(1),
             4 => self.cycle_tab(-1),
             5 => { if self.tab == AppId::Music { self.media.command(media::Cmd::PlayPause); } }
-            6 => self.browse_history(true),
-            7 => self.browse_history(false),
+            6 => { if !self.nav_rows(-1) { self.browse_history(true) } }
+            7 => { if !self.nav_rows(1) { self.browse_history(false) } }
             k @ 10..=18 => { if let Some(&t) = self.enabled.get((k - 10) as usize) { self.set_tab(t, true); self.tap(); } }
             _ => {}
         }
 
         self.poll_backends();
         self.drain_usage();
+        if self.pk.poll() { if let Some(n) = self.pk.take_notice() { self.notice = Some((n, now)); } }
+        // the panel opened on a custom app: refresh its pack data and generic features (once per opening)
+        let want = if self.open && self.tab.is_custom() { Some(self.tab) } else { None };
+        if want != self.pk_active {
+            self.pk_active = want;
+            self.sel = None;
+            if let Some(t) = want { self.pk.on_open(t); }
+        }
+        // a field that appears while the panel is open (the app turned out to be running) gets focus
+        let has_f = self.open && self.tab_field();
+        if has_f && !self.field_was { self.want_focus = true; }
+        self.field_was = has_f;
 
         // screenshot + send job
         if let Some((at, _)) = &self.pending_shot {
@@ -1054,7 +1285,7 @@ impl Island {
             } else {
                 self.hover_in = None;
                 // typing counts as a click for apps that stay open after one (the draft is in history anyway)
-                if self.open && !self.pinned && self.tab.has_field() && self.sticky() && !self.field_text().trim().is_empty() { self.pinned = true; }
+                if self.open && !self.pinned && self.tab_field() && self.sticky() && !self.field_text().trim().is_empty() { self.pinned = true; }
                 if self.open && !self.pinned {
                     let since = *self.hover_out.get_or_insert(now);
                     let left = 0.22 - since.elapsed().as_secs_f64();
@@ -1259,7 +1490,7 @@ impl Island {
             return;
         }
 
-        if tab.is_ai() { self.layout_ask(el, top, pw, H, fade); } else { self.hide_ai(H, tab.is_custom() && tab.has_field()); }
+        if tab.is_ai() { self.layout_ask(el, top, pw, H, fade); } else { self.hide_ai(H, tab.is_custom() && self.tab_field()); }
         if tab == AppId::Music { self.layout_music(el, top, pw, H, fade); } else { self.hide_music(H); }
         let mut generic = false;
         if tab == AppId::Notifications { generic = self.layout_notifs(el, top, pw, H, fade); } else if !tab.is_custom() { self.hide_notifs(H); }
@@ -1338,7 +1569,11 @@ impl Island {
         for v in [&*self.ask.icon as &NSView, &self.ask.cam, &self.ask.mic, &self.ask.hint.v] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
         if !keep_field { for v in [&*self.ask.field as &NSView, &self.ask.sendb] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); } }
     }
-    fn hide_custom(&self, H: f64) { place(&self.custom_icon, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+    fn hide_custom(&self, H: f64) {
+        place(&self.custom_icon, 0.0, 0.0, 1.0, 1.0, H, 0.0);
+        for r in &self.crows { for v in [&*r.icon as &NSView, &r.when.v, &r.title.v, &r.body.v] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); } }
+        for b in &self.cbtns { place(&b.bg, 0.0, 0.0, 1.0, 1.0, H, 0.0); place(&b.label.v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+    }
     fn hide_music(&self, H: f64) {
         let m = &self.music;
         for v in [&*m.art as &NSView, &m.art_empty, &m.title.v, &m.artist.v, &m.prev, &m.play, &m.next, &m.track, &m.fill, &m.t_el.v, &m.t_rem.v, &m.src] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
@@ -1525,39 +1760,52 @@ impl Island {
         false
     }
 
-    /// A custom app's panel: icon, name, status, an Open pill, the quick-action field and its recent notifications.
-    /// Returns true (it uses the shared title/subtitle/pill views).
+    /// A custom app's panel: header (icon, name, status, up to 3 pills), the field, then rows.
+    /// Returns true (it uses the shared title/subtitle views).
     fn layout_custom(&mut self, el: f64, top: f64, pw: f64, H: f64, a: f64) -> bool {
         let s = self.s();
         let m = 18.0 * s;
         let tab = self.tab;
-        let notes = self.custom_notifs();
+        let v = self.custom_view();
+        if self.sel.map(|i| i >= v.rows.len()).unwrap_or(false) { self.sel = None; }
         let ic = 36.0 * s;
         place(&self.custom_icon, el + m, top + 2.0 * s, ic, ic, H, a);
-        let bw = 64.0 * s;
+
+        // pills, right to left
+        place(&self.action.bg, 0.0, 0.0, 1.0, 1.0, H, 0.0);
+        place(&self.action.label.v, 0.0, 0.0, 1.0, 1.0, H, 0.0);
+        let bh = 26.0 * s;
+        let by = top + (40.0 * s - bh) / 2.0;
+        let mut right = el + pw - m;
+        for i in (0..3).rev() {
+            match v.buttons.get(i) {
+                Some((label, _)) => {
+                    let bw = ((label.chars().count() as f64 * 7.0 + 26.0).max(52.0)) * s;
+                    let bx = right - bw;
+                    let hov = self.hover_hit == Some(Hit::CBtn(i));
+                    let b = &mut self.cbtns[i];
+                    b.label.set_size(12.0 * s);
+                    b.label.set(label);
+                    unsafe { if (b.bg.cornerRadius() - bh / 2.0).abs() > 0.1 { b.bg.setCornerRadius(bh / 2.0); } }
+                    place(&b.bg, bx, by, bw, bh, H, a * if hov { 1.0 } else { 0.75 });
+                    place(&b.label.v, bx, by + (bh - 16.0 * s) / 2.0, bw, 16.0 * s, H, a);
+                    if a > 0.5 { self.hits.push((rect(bx, by, bw, bh), Hit::CBtn(i))); }
+                    right = bx - 6.0 * s;
+                }
+                None => { let b = &self.cbtns[i]; place(&b.bg, 0.0, 0.0, 1.0, 1.0, H, 0.0); place(&b.label.v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+            }
+        }
         let tx = el + m + ic + 12.0 * s;
-        let tw = el + pw - m - bw - 10.0 * s - tx;
+        let tw = (right - 4.0 * s - tx).max(60.0);
         self.empty.set_size(14.0 * s);
         self.empty.set(tab.title());
-        let status = if !notes.is_empty() { format!("{} recent notification{}", notes.len(), if notes.len() == 1 { "" } else { "s" }) }
-            else if self.custom_installed { "Installed".to_string() }
-            else if tab.url().is_some() { "Opens in your browser".to_string() } else { "Not installed".to_string() };
         self.empty_sub.set_size(11.5 * s);
-        self.empty_sub.set(&status);
+        self.empty_sub.set(&v.status);
         place(&self.empty.v, tx, top + 3.0 * s, tw, 18.0 * s, H, a);
         place(&self.empty_sub.v, tx, top + 22.0 * s, tw, 16.0 * s, H, a * 0.8);
-        self.action.label.set_size(12.0 * s);
-        self.action.label.set("Open");
-        let bh = 26.0 * s;
-        let (bx, by) = (el + pw - m - bw, top + (40.0 * s - bh) / 2.0);
-        unsafe { if (self.action.bg.cornerRadius() - bh / 2.0).abs() > 0.1 { self.action.bg.setCornerRadius(bh / 2.0); } }
-        let hov = self.hover_hit == Some(Hit::Action);
-        place(&self.action.bg, bx, by, bw, bh, H, a * if hov { 1.0 } else { 0.75 });
-        place(&self.action.label.v, bx, by + (bh - 16.0 * s) / 2.0, bw, 16.0 * s, H, a);
-        if a > 0.5 { self.hits.push((rect(bx, by, bw, bh), Hit::Action)); }
 
         let mut y = top + 40.0 * s;
-        if tab.has_field() {
+        if v.field != FieldMode::None {
             let btn = 20.0 * s;
             let fw = pw - 2.0 * m - btn - 10.0 * s;
             unsafe {
@@ -1565,6 +1813,7 @@ impl Island {
                 if self.ask.field.font().map(|f| (f.pointSize() - want).abs() > 0.1).unwrap_or(true) {
                     self.ask.field.setFont(Some(&NSFont::systemFontOfSize_weight(want, NSFontWeightMedium)));
                 }
+                if self.cph != v.placeholder { self.cph = v.placeholder.clone(); self.ask.field.setPlaceholderString(Some(&ns(&v.placeholder))); }
             }
             place(&self.ask.field, el + m, y + 4.0 * s, fw, 22.0 * s, H, a);
             let ready = !self.field_text().trim().is_empty();
@@ -1581,37 +1830,44 @@ impl Island {
             }
             y += 36.0 * s;
         }
-        // recent notifications from this app (reusing the notification rows)
+
+        // rows (icon, title, detail on the right, subtitle)
         let row_h = 38.0 * s;
         let nic = 24.0 * s;
-        for i in 0..NOTIF_ROWS {
+        for i in 0..CROWS {
             let ry = y + i as f64 * row_h;
-            let n = notes.get(i);
-            let ra = if n.is_some() { a } else { 0.0 };
-            if let Some(n) = n {
-                if self.custom_ids[i] != n.id {
-                    self.custom_ids[i] = n.id;
-                    let img = self.icon_for_bundle(&n.bundle);
-                    unsafe { self.notif_rows[i].icon.setImage(img.as_deref()); }
+            let row = v.rows.get(i);
+            let ra = if row.is_some() { a } else { 0.0 };
+            if let Some(r) = row {
+                let k = r.icon.key();
+                if self.cicon[i] != k {
+                    let iv = &self.crows[i].icon;
+                    match &r.icon {
+                        RowIcon::App => set_app_icon(iv, tab),
+                        RowIcon::File(p) => unsafe { iv.setContentTintColor(None); iv.setImage(Some(&NSWorkspace::sharedWorkspace().iconForFile(&ns(p)))); },
+                        RowIcon::Bundle(b) => { let img = self.icon_for_bundle(b); let iv = &self.crows[i].icon; unsafe { iv.setContentTintColor(None); iv.setImage(img.as_deref()); } }
+                        RowIcon::Symbol(n) => unsafe { iv.setContentTintColor(Some(&white(0.85))); set_symbol(iv, n); },
+                    }
+                    self.cicon[i] = k;
                 }
-                let r = &mut self.notif_rows[i];
-                let title = if n.subtitle.is_empty() { n.title.clone() } else { format!("{} · {}", n.title, n.subtitle) };
-                r.title.set(&title);
-                r.body.set(&n.body.replace('\n', " "));
-                r.when.set(&ago(n.date));
-                r.title.set_size(12.5 * s);
-                r.body.set_size(11.5 * s);
-                r.when.set_size(10.5 * s);
-            } else { self.custom_ids[i] = 0; }
-            let r = &self.notif_rows[i];
-            place(&r.icon, el + m, ry + 6.0 * s, nic, nic, H, ra);
+                let c = &mut self.crows[i];
+                c.title.set(&r.title);
+                c.body.set(&r.sub);
+                c.when.set(&r.detail);
+                c.title.set_size(12.5 * s);
+                c.body.set_size(11.5 * s);
+                c.when.set_size(10.5 * s);
+            } else { self.cicon[i].clear(); }
+            let c = &self.crows[i];
+            let note = matches!(row.map(|r| &r.act), Some(RowAct::Note));
+            let has_sub = row.map(|r| !r.sub.is_empty()).unwrap_or(false);
             let rx = el + m + nic + 10.0 * s;
             let rw = el + pw - m - rx;
-            place(&r.head.v, 0.0, 0.0, 1.0, 1.0, H, 0.0);
-            place(&r.title.v, rx, ry + 3.0 * s, rw - 50.0 * s, 16.0 * s, H, ra);
-            place(&r.when.v, el + pw - m - 48.0 * s, ry + 4.0 * s, 48.0 * s, 14.0 * s, H, ra * 0.6);
-            place(&r.body.v, rx, ry + 19.0 * s, rw, 15.0 * s, H, ra * 0.75);
-            if n.is_some() && a > 0.5 { self.hits.push((rect(el + m - 8.0 * s, ry - 1.0 * s, pw - 2.0 * m + 16.0 * s, row_h - 2.0 * s), Hit::AppNotif(i))); }
+            place(&c.icon, el + m, ry + 6.0 * s, nic, nic, H, ra * if note { 0.5 } else { 1.0 });
+            place(&c.title.v, rx, ry + if has_sub { 3.0 * s } else { 10.0 * s }, rw - 50.0 * s, 16.0 * s, H, ra * if note { 0.6 } else { 1.0 });
+            place(&c.when.v, el + pw - m - 48.0 * s, ry + if has_sub { 4.0 * s } else { 11.0 * s }, 48.0 * s, 14.0 * s, H, ra * 0.6);
+            place(&c.body.v, rx, ry + 19.0 * s, rw, 15.0 * s, H, if has_sub { ra * 0.75 } else { 0.0 });
+            if row.is_some() && !note && a > 0.5 { self.hits.push((rect(el + m - 8.0 * s, ry - 1.0 * s, pw - 2.0 * m + 16.0 * s, row_h - 2.0 * s), Hit::CRow(i))); }
         }
         true
     }
@@ -1683,7 +1939,8 @@ impl Island {
 
     /// One soft highlight behind whatever button or row the pointer is over.
     fn layout_hover(&self, H: f64) {
-        let target = self.hover_hit.filter(|h| !matches!(h, Hit::Field | Hit::Seek | Hit::Tab(_) | Hit::Gear | Hit::Action | Hit::Art | Hit::Badge))
+        let hh = self.hover_hit.or_else(|| if self.tab.is_custom() { self.sel.map(Hit::CRow) } else { None });
+        let target = hh.filter(|h| !matches!(h, Hit::Field | Hit::Seek | Hit::Tab(_) | Hit::Gear | Hit::Action | Hit::CBtn(_) | Hit::Art | Hit::Badge))
             .and_then(|h| self.hits.iter().find(|(_, x)| *x == h).map(|(r, _)| *r));
         match target {
             Some(r) if self.vis_open > 0.9 => {
@@ -1873,7 +2130,8 @@ impl Island {
                 if let Some(n) = self.notifs.recent().get(i).cloned() { notifs::Notifs::open(&n); self.notifs.dismiss(n.id); self.close_panel(); }
             }
             Some(Hit::Cal(_)) => { calendar::Calendar::open_app(); self.close_panel(); }
-            Some(Hit::AppNotif(_)) => { apps::open_app(self.tab); self.close_panel(); }
+            Some(Hit::CRow(i)) => self.activate_row(i),
+            Some(Hit::CBtn(i)) => self.custom_button(i),
             Some(Hit::Action) => {
                 if self.enabled.is_empty() { self.close_panel(); self.open_settings(); }
                 else {
@@ -2135,6 +2393,22 @@ fn main() {
         sub: Label::new(mtm, 11.0, regular, &grey),
         when: { let l = Label::new(mtm, 11.5, semibold, &grey); l.align(NSTextAlignment::Right); l },
     }).collect();
+    let crows: Vec<NotifRow> = (0..CROWS).map(|_| {
+        let icon = image_view(mtm);
+        unsafe { icon.setContentTintColor(Some(&white(0.85))); }
+        NotifRow {
+            icon,
+            head: Label::new(mtm, 10.5, medium, &grey),
+            when: { let l = Label::new(mtm, 10.5, regular, &grey); l.align(NSTextAlignment::Right); l },
+            title: Label::new(mtm, 12.5, semibold, &wht),
+            body: Label::new(mtm, 11.5, regular, &white(0.75)),
+        }
+    }).collect();
+    let cbtns: Vec<ActionBtn> = (0..3).map(|_| {
+        let b = ActionBtn { bg: pill(mtm, &white(0.16), 14.0), label: Label::new(mtm, 12.0, semibold, &wht) };
+        b.label.align(NSTextAlignment::Center);
+        b
+    }).collect();
     let empty = Label::new(mtm, 13.0, semibold, &wht);
     let empty_sub = Label::new(mtm, 11.5, regular, &grey);
     let action = ActionBtn { bg: pill(mtm, &white(0.16), 14.0), label: Label::new(mtm, 12.0, semibold, &wht) };
@@ -2183,6 +2457,8 @@ fn main() {
             &music_v.next, &music_v.track, &music_v.fill, &music_v.t_el.v, &music_v.t_rem.v, &music_v.src]);
         for r in &notif_rows { views.extend([&*r.icon as &NSView, &r.head.v, &r.when.v, &r.title.v, &r.body.v]); }
         for r in &cal_rows { views.extend([&*r.bar as &NSView, &r.title.v, &r.sub.v, &r.when.v]); }
+        for r in &crows { views.extend([&*r.icon as &NSView, &r.when.v, &r.title.v, &r.body.v]); }
+        for b in &cbtns { views.extend([&*b.bg as &NSView, &b.label.v]); }
         views.extend([&*empty.v as &NSView, &empty_sub.v, &action.bg, &action.label.v]);
         views.extend([&*compact_v.icon as &NSView, &compact_v.art, &compact_v.ring, &compact_v.done, &compact_v.text.v, &compact_v.dot]);
         for b in &compact_v.bars { views.push(b); }
@@ -2202,7 +2478,8 @@ fn main() {
 
     let island = Rc::new(RefCell::new(Island {
         mtm, settings, haptics: haptics_init(), target: ActionTarget::new(mtm), settings_rx: srx,
-        settings_win: None, library: None, custom_icon, custom_ids: [0; NOTIF_ROWS], custom_installed: false, dock_shown: false, pacer: pacer_h.clone(),
+        settings_win: None, library: None, custom_icon, custom_installed: false,
+        pk: packs::Packs::new(pacer_h.waker()), pk_active: None, field_was: false, crows, cbtns, cview: RefCell::new(None), sel: None, cph: String::new(), cicon: vec![String::new(); CROWS], dock_shown: false, pacer: pacer_h.clone(),
         media: media::Media::new(pacer_h.waker()), notifs: notifs::Notifs::new(pacer_h.waker()), cal: calendar::Calendar::new(pacer_h.waker()),
         panel, shape, screen: sf, nw, nh,
         w: Spring { x: nw, v: 0.0 }, h: Spring { x: nh, v: 0.0 }, r: Spring { x: 9.0, v: 0.0 }, bump: Spring { x: 0.0, v: 0.0 },
@@ -2232,7 +2509,7 @@ fn main() {
     let kc = key_code.clone();
     let key_block = RcBlock::new(move |e: NonNull<NSEvent>| -> *mut NSEvent {
         let ev = unsafe { e.as_ref() };
-        let mode = match isl_k.try_borrow() { Ok(i) => if !i.open { 0 } else if i.tab.has_field() { 1 } else { 2 }, Err(_) => 0 };
+        let mode = match isl_k.try_borrow() { Ok(i) => if !i.open { 0 } else if i.tab_field() { 1 } else { 2 }, Err(_) => 0 };
         if mode == 0 { return e.as_ptr(); }
         let code = unsafe { ev.keyCode() };
         let flags = unsafe { ev.modifierFlags() };
