@@ -43,7 +43,22 @@ pub struct Settings {
     pub music_live: bool,
     /// Drop new notifications down from the notch.
     pub notif_banners: bool,
+    /// Apps that stay open after you click in them (until Esc or a click elsewhere).
+    /// Apps not listed close as soon as the pointer leaves, even after a click.
+    pub sticky: Vec<AppId>,
 }
+
+/// How an app's panel closes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum CloseMode {
+    /// Closes when the pointer moves away, even after a click.
+    Leave,
+    /// A click keeps it open until Esc or a click elsewhere.
+    ClickAway,
+}
+
+/// AI apps stay put after a click (you're typing); the others get out of the way.
+pub fn default_sticky() -> Vec<AppId> { AppId::ALL.iter().copied().filter(|a| a.is_ai()).collect() }
 
 pub fn default_apps() -> Vec<(AppId, bool)> {
     AppId::ALL.iter().map(|&a| (a, matches!(a, AppId::Claude | AppId::ChatGpt | AppId::Music))).collect()
@@ -53,7 +68,8 @@ impl Default for Settings {
     fn default() -> Self {
         Settings { expanded_scale: 1.0, model: "sonnet".into(), smart_screen: true, haptics: true, login: false,
                    last_five: -1.0, last_week: -1.0, auto_send: true,
-                   apps: default_apps(), last_app: "claude".into(), music_live: true, notif_banners: true }
+                   apps: default_apps(), last_app: "claude".into(), music_live: true, notif_banners: true,
+                   sticky: default_sticky() }
     }
 }
 
@@ -74,6 +90,9 @@ impl Settings {
                 s.auto_send = b("auto_send", true);
                 s.music_live = b("music_live", true);
                 s.notif_banners = b("notif_banners", true);
+                if let Some(arr) = v["sticky"].as_array() {
+                    s.sticky = arr.iter().filter_map(|k| AppId::from_key(k.as_str()?)).collect();
+                }
                 if let Some(k) = v["last_app"].as_str() { if AppId::from_key(k).is_some() { s.last_app = k.into(); } }
                 if let Some(arr) = v["apps"].as_array() {
                     let mut apps: Vec<(AppId, bool)> = arr.iter().filter_map(|e| {
@@ -89,6 +108,16 @@ impl Settings {
         s
     }
 
+    pub fn close_mode(&self, a: AppId) -> CloseMode {
+        if self.sticky.contains(&a) { CloseMode::ClickAway } else { CloseMode::Leave }
+    }
+    pub fn set_close_mode(&mut self, a: AppId, m: CloseMode) {
+        self.sticky.retain(|x| *x != a);
+        if m == CloseMode::ClickAway { self.sticky.push(a); }
+        let idx = |x: &AppId| AppId::ALL.iter().position(|y| y == x).unwrap_or(0);
+        self.sticky.sort_by_key(idx);
+    }
+
     /// Enabled apps, in order.
     pub fn enabled(&self) -> Vec<AppId> { self.apps.iter().filter(|a| a.1).map(|a| a.0).collect() }
 
@@ -98,6 +127,7 @@ impl Settings {
             "expanded_scale": self.expanded_scale, "model": self.model, "smart_screen": self.smart_screen,
             "haptics": self.haptics, "login": self.login, "last_five": self.last_five, "last_week": self.last_week, "auto_send": self.auto_send,
             "music_live": self.music_live, "notif_banners": self.notif_banners, "last_app": self.last_app,
+            "sticky": self.sticky.iter().map(|a| a.key()).collect::<Vec<_>>(),
             "apps": self.apps.iter().map(|(a, on)| json!({"id": a.key(), "on": on})).collect::<Vec<_>>(),
         });
         let _ = std::fs::write(support_dir().join("settings.json"), serde_json::to_string_pretty(&v).unwrap());
@@ -116,6 +146,8 @@ pub const TAG_CAL_ACCESS: isize = 111;
 pub const TAG_APP_TOGGLE_BASE: isize = 200;
 pub const TAG_APP_UP_BASE: isize = 300;
 pub const TAG_APP_DOWN_BASE: isize = 400;
+/// Close-mode popups: TAG_CLOSE_BASE + index in AppId::ALL.
+pub const TAG_CLOSE_BASE: isize = 500;
 const TAG_OPT: isize = 10;
 
 const W: f64 = 520.0;
@@ -231,6 +263,7 @@ pub struct SettingsWindow {
     /// Slot order of the app rows.
     order: std::cell::RefCell<Vec<AppId>>,
     checks: Vec<(&'static str, Retained<NSSwitch>)>,
+    close_pops: Vec<(AppId, Retained<NSPopUpButton>)>,
     upd_status: Retained<NSTextField>,
     upd_install: Retained<NSButton>,
     /// Last values pushed by `set_update_status`, so views are only touched on change.
@@ -243,7 +276,8 @@ impl SettingsWindow {
         let act = Some(sel!(clicked:));
         // document layout, top-down (y measured from the top of the document)
         let apps_y = 96.0; let apps_h = ROW * NAPPS as f64;
-        let live_label_y = apps_y + apps_h + 40.0; let live_y = live_label_y + 20.0; let live_h = ROW * 2.0;
+        let close_label_y = apps_y + apps_h + 40.0; let close_y = close_label_y + 20.0; let close_h = ROW * NAPPS as f64;
+        let live_label_y = close_y + close_h + 40.0; let live_y = live_label_y + 20.0; let live_h = ROW * 2.0;
         let ask_label_y = live_y + live_h + 20.0; let ask_y = ask_label_y + 20.0; let ask_h = ROW * 4.0 + SLIDER_ROW;
         let upd_label_y = ask_y + ask_h + 48.0; let upd_y = upd_label_y + 20.0; let upd_h = ROW;
         let dh = upd_y + upd_h + 28.0;
@@ -324,6 +358,43 @@ impl SettingsWindow {
             };
             let mut checks: Vec<(&'static str, Retained<NSSwitch>)> = Vec::new();
 
+            // ---- closing card ----
+            doc.addSubview(&section("Closing", close_label_y));
+            let closec = card(mtm, close_y, close_h, dh);
+            let ccv = closec.contentView().unwrap();
+            for i in 1..NAPPS { ccv.addSubview(&hairline(mtm, 16.0, close_h - ROW * i as f64, CW - 32.0)); }
+            let mut close_pops = Vec::new();
+            for (i, id) in AppId::ALL.iter().enumerate() {
+                let y0 = close_h - ROW * (i as f64 + 1.0);
+                let ic = match crate::apps::icon(*id) {
+                    Some(im) => NSImageView::imageViewWithImage(&im, mtm),
+                    None => {
+                        let img = NSImage::imageWithSystemSymbolName_accessibilityDescription(&ns(id.symbol()), None);
+                        let iv = NSImageView::imageViewWithImage(img.as_deref().unwrap_or(&NSImage::new()), mtm);
+                        let (cr, cg, cb) = id.accent();
+                        iv.setContentTintColor(Some(&NSColor::colorWithSRGBRed_green_blue_alpha(cr, cg, cb, 1.0)));
+                        iv
+                    }
+                };
+                ic.setFrame(r(16.0, y0 + (ROW - 28.0) / 2.0, 28.0, 28.0));
+                ccv.addSubview(&ic);
+                ccv.addSubview(&label(mtm, id.title(), 13.0, false, false, r(58.0, y0 + (ROW - 17.0) / 2.0, 180.0, 17.0)));
+                let pw = 170.0;
+                let pop = NSPopUpButton::initWithFrame_pullsDown(NSPopUpButton::alloc(mtm), r(CW - 16.0 - pw, y0 + (ROW - 22.0) / 2.0, pw, 22.0), false);
+                pop.setControlSize(NSControlSize::Small);
+                pop.setFont(Some(&NSFont::systemFontOfSize(11.0)));
+                pop.addItemWithTitle(&ns("When I move away"));
+                pop.addItemWithTitle(&ns("When I click elsewhere"));
+                pop.selectItemAtIndex(if s.close_mode(*id) == CloseMode::ClickAway { 1 } else { 0 });
+                pop.setTag(TAG_CLOSE_BASE + i as isize);
+                pop.setTarget(Some(t));
+                pop.setAction(act);
+                ccv.addSubview(&pop);
+                close_pops.push((*id, pop));
+            }
+            doc.addSubview(&closec);
+            doc.addSubview(&label(mtm, "What keeps each app open after you click in it.", 11.0, false, true, r(M + 4.0, top(close_y + close_h + 8.0, 14.0), CW, 14.0)));
+
             // ---- live card ----
             doc.addSubview(&section("In the notch", live_label_y));
             let live = card(mtm, live_y, live_h, dh);
@@ -386,7 +457,7 @@ impl SettingsWindow {
             fx.addSubview(&q); fx.addSubview(&un);
 
             let order = std::cell::RefCell::new(s.apps.iter().map(|a| a.0).collect::<Vec<_>>());
-            let w = SettingsWindow { window, size, size_val, rows, order, checks, upd_status, upd_install, upd_cache: std::cell::RefCell::new((initial, false)) };
+            let w = SettingsWindow { window, size, size_val, rows, order, checks, close_pops, upd_status, upd_install, upd_cache: std::cell::RefCell::new((initial, false)) };
             w.layout();
             w.update_labels(s);
             w
@@ -469,6 +540,9 @@ impl SettingsWindow {
                     "auto_send" => s.auto_send = on, "smart_screen" => s.smart_screen = on, "haptics" => s.haptics = on,
                     "login" => s.login = on, "music_live" => s.music_live = on, "notif_banners" => s.notif_banners = on, _ => {}
                 }
+            }
+            for (id, p) in &self.close_pops {
+                s.set_close_mode(*id, if p.indexOfSelectedItem() == 1 { CloseMode::ClickAway } else { CloseMode::Leave });
             }
             self.refresh_access();
             s

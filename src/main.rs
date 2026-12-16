@@ -491,6 +491,10 @@ struct Island {
     pinned: bool,
     want_focus: bool,
     focus_since: Option<Instant>,
+    /// Ask-bar history, oldest first: sent messages and unsent drafts (↑/↓ to recall).
+    history: Vec<String>,
+    /// While browsing history: (index shown, what was in the field before browsing).
+    hist_pos: Option<(usize, String)>,
     hover_in: Option<Instant>,
     hover_out: Option<Instant>,
     key_code: Rc<Cell<u8>>,
@@ -672,7 +676,10 @@ impl Island {
         if self.tab == AppId::Calendar && self.cal.access() == calendar::Access::NotAsked { self.cal.request_access(); }
     }
 
-    fn open_panel(&mut self) { if !self.open { self.peek(); } self.pinned = true; }
+    fn open_panel(&mut self) { if !self.open { self.peek(); } self.pinned = self.sticky(); }
+
+    /// Does a click keep the current app open (until Esc / a click elsewhere)?
+    fn sticky(&self) -> bool { self.settings.close_mode(self.tab) == settings::CloseMode::ClickAway }
 
     fn take_focus(&mut self) {
         unsafe {
@@ -710,6 +717,9 @@ impl Island {
 
     fn close_panel(&mut self) {
         if !self.open { return; }
+        let draft = self.field_text();
+        self.remember(&draft);
+        self.hist_pos = None;
         self.open = false;
         self.hover_in = None;
         self.hover_out = None;
@@ -729,6 +739,8 @@ impl Island {
         let text = self.field_text();
         let attach = self.will_attach();
         if text.trim().is_empty() && !attach { return; }
+        self.remember(&text);
+        self.hist_pos = None;
         unsafe { self.ask.field.setStringValue(&ns("")); }
         self.screen_override = None;
         self.send_target = self.tab;
@@ -742,6 +754,56 @@ impl Island {
         } else {
             self.job = Some(ask::SendJob::new(self.send_target, text, None, self.settings.auto_send));
         }
+    }
+
+    // ---------------- history ----------------
+    /// Keeps a message (sent or draft) for ↑. A draft that grew into the next one is replaced, not duplicated.
+    fn remember(&mut self, text: &str) {
+        let t = text.trim();
+        if t.is_empty() { return; }
+        if self.history.last().map(|l| l == t).unwrap_or(false) { return; }
+        if let Some(l) = self.history.last() { if t.starts_with(l.as_str()) || l.starts_with(t) { self.history.pop(); } }
+        self.history.retain(|h| h != t);
+        self.history.push(t.to_string());
+        let n = self.history.len();
+        if n > HISTORY_MAX { self.history.drain(..n - HISTORY_MAX); }
+        save_history(&self.history);
+    }
+
+    /// ↑ (older) / ↓ (newer) through history; ↓ past the newest brings back what you were typing.
+    fn browse_history(&mut self, older: bool) {
+        if !self.tab.is_ai() || self.history.is_empty() { return; }
+        let cur = self.field_text();
+        // typing after recalling something starts a fresh browse from the top
+        if let Some((i, _)) = &self.hist_pos { if self.history.get(*i).map(|h| *h != cur).unwrap_or(true) { self.hist_pos = None; } }
+        let next = match (&self.hist_pos, older) {
+            (None, true) => {
+                let mut i = self.history.len() - 1;
+                if self.history[i] == cur.trim() && i > 0 { i -= 1; } else if self.history[i] == cur.trim() { return; }
+                Some((i, cur.clone()))
+            }
+            (None, false) => return,
+            (Some((i, stash)), true) => Some((i.saturating_sub(1), stash.clone())),
+            (Some((i, stash)), false) => if i + 1 < self.history.len() { Some((i + 1, stash.clone())) } else {
+                let stash = stash.clone();
+                self.hist_pos = None;
+                self.set_field(&stash);
+                return;
+            },
+        };
+        if let Some((i, stash)) = next {
+            let t = self.history[i].clone();
+            self.hist_pos = Some((i, stash));
+            self.set_field(&t);
+        }
+    }
+
+    fn set_field(&mut self, t: &str) {
+        unsafe {
+            self.ask.field.setStringValue(&ns(t));
+            if let Some(ed) = self.ask.field.currentEditor() { ed.setSelectedRange(NSRange::new(t.encode_utf16().count(), 0)); }
+        }
+        self.cache[1] = -1; // send button readiness
     }
 
     fn drain_usage(&mut self) {
@@ -858,6 +920,8 @@ impl Island {
             3 => self.cycle_tab(1),
             4 => self.cycle_tab(-1),
             5 => { if self.tab == AppId::Music { self.media.command(media::Cmd::PlayPause); } }
+            6 => self.browse_history(true),
+            7 => self.browse_history(false),
             k @ 10..=18 => { if let Some(&t) = self.enabled.get((k - 10) as usize) { self.set_tab(t, true); self.tap(); } }
             _ => {}
         }
@@ -924,7 +988,8 @@ impl Island {
                 }
             } else {
                 self.hover_in = None;
-                if self.open && !self.pinned && self.tab.is_ai() && !self.field_text().trim().is_empty() { self.pinned = true; }
+                // typing counts as a click for apps that stay open after one (the draft is in history anyway)
+                if self.open && !self.pinned && self.tab.is_ai() && self.sticky() && !self.field_text().trim().is_empty() { self.pinned = true; }
                 if self.open && !self.pinned {
                     let since = *self.hover_out.get_or_insert(now);
                     let left = 0.22 - since.elapsed().as_secs_f64();
@@ -1615,7 +1680,6 @@ impl Island {
             self.open_panel();
             return;
         }
-        self.pinned = true;
         match hit {
             Some(Hit::Tab(t)) => { if t != self.tab { self.set_tab(t, true); self.tap(); } }
             Some(Hit::Gear) => { self.close_panel(); self.open_settings(); }
@@ -1661,6 +1725,8 @@ impl Island {
             Some(Hit::Badge) => { self.start_update(); self.close_panel(); }
             Some(Hit::Banner) | Some(Hit::Field) | Some(Hit::Skip) | Some(Hit::Update) | None => {}
         }
+        // a click pins apps set to "close when I click elsewhere"; the others still close when you move away
+        if self.open { self.pinned = self.sticky(); }
     }
 
     // ---------------- settings ----------------
@@ -1705,7 +1771,7 @@ impl Island {
         let apps_changed = new.apps != old.apps;
         let changed = new.expanded_scale != old.expanded_scale || new.auto_send != old.auto_send || new.smart_screen != old.smart_screen
             || new.haptics != old.haptics || new.login != old.login || apps_changed
-            || new.music_live != old.music_live || new.notif_banners != old.notif_banners;
+            || new.music_live != old.music_live || new.notif_banners != old.notif_banners || new.sticky != old.sticky;
         let only_size = changed && new.expanded_scale != old.expanded_scale && { let mut a = new.clone(); a.expanded_scale = old.expanded_scale; a.apps == old.apps && a.auto_send == old.auto_send && a.smart_screen == old.smart_screen && a.haptics == old.haptics && a.login == old.login && a.music_live == old.music_live && a.notif_banners == old.notif_banners };
         self.settings = new;
         // the size slider fires continuously while dragging: save once it settles
@@ -1714,6 +1780,21 @@ impl Island {
         if install { self.start_update(); }
         if let Some(w) = &self.settings_win { w.update_labels(&self.settings); }
     }
+}
+
+const HISTORY_MAX: usize = 40;
+
+fn history_path() -> std::path::PathBuf {
+    std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default()).join("Library/Application Support/DynamicIsland/history.json")
+}
+fn load_history() -> Vec<String> {
+    std::fs::read_to_string(history_path()).ok()
+        .and_then(|t| serde_json::from_str::<Vec<String>>(&t).ok()).unwrap_or_default()
+}
+fn save_history(h: &[String]) {
+    let p = history_path();
+    if let Some(d) = p.parent() { let _ = std::fs::create_dir_all(d); }
+    let _ = std::fs::write(p, serde_json::to_string(h).unwrap_or_default());
 }
 
 fn open_calendar_privacy() {
@@ -1916,7 +1997,7 @@ fn main() {
         tab: first_tab, tab_in: 1.0, tab_x: Spring { x: 0.0, v: 0.0 }, tabs, tab_sel, hover_box, gear, ring: ring_v, enabled: Vec::new(),
         ask: ask_v, music: music_v, notif_rows, cal_rows, empty, empty_sub, action, compact: compact_v, banner_v,
         icon_cache: HashMap::new(), art_version: 0, art_img: None, bars_on: false,
-        open: false, pinned: false, want_focus: false, focus_since: None, hover_in: None, hover_out: None,
+        open: false, pinned: false, want_focus: false, focus_since: None, history: load_history(), hist_pos: None, hover_in: None, hover_out: None,
         key_code: key_code.clone(), prev_app: None, screen_override: None,
         send_target: AppId::Claude, pending_shot: None, shot_rx: None, job: None, sent_at: None, notice: None,
         banner: None, cal_live: None,
@@ -1946,6 +2027,8 @@ fn main() {
         const DIGITS: [u16; 9] = [18, 19, 20, 21, 23, 22, 26, 28, 25];
         let out = if (code == 36 || code == 76) && !shift && mode == 1 { 1 }
             else if code == 53 { 2 }
+            else if mode == 1 && code == 126 { 6 }
+            else if mode == 1 && code == 125 { 7 }
             else if code == 48 { if shift { 4 } else { 3 } }
             else if cmd && DIGITS.contains(&code) { 10 + DIGITS.iter().position(|d| *d == code).unwrap() as u8 }
             else if mode == 2 && code == 124 { 3 }
