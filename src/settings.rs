@@ -8,6 +8,7 @@ use objc2_foundation::*;
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
+use crate::apps::AppId;
 use crate::ActionTarget;
 
 pub const TAG_QUIT: isize = 100;
@@ -34,12 +35,25 @@ pub struct Settings {
     pub last_five: f64,
     pub last_week: f64,
     pub auto_send: bool,
+    /// Island apps in display order, with on/off.
+    pub apps: Vec<(AppId, bool)>,
+    /// Tab the island opens on (key of an AppId).
+    pub last_app: String,
+    /// Show what's playing in the closed notch (art + bars).
+    pub music_live: bool,
+    /// Drop new notifications down from the notch.
+    pub notif_banners: bool,
+}
+
+pub fn default_apps() -> Vec<(AppId, bool)> {
+    AppId::ALL.iter().map(|&a| (a, matches!(a, AppId::Claude | AppId::ChatGpt | AppId::Music))).collect()
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Settings { expanded_scale: 1.0, model: "sonnet".into(), smart_screen: true, haptics: true, login: false,
-                   last_five: -1.0, last_week: -1.0, auto_send: true }
+                   last_five: -1.0, last_week: -1.0, auto_send: true,
+                   apps: default_apps(), last_app: "claude".into(), music_live: true, notif_banners: true }
     }
 }
 
@@ -58,16 +72,33 @@ impl Settings {
                 s.last_five = f("last_five", -1.0);
                 s.last_week = f("last_week", -1.0);
                 s.auto_send = b("auto_send", true);
+                s.music_live = b("music_live", true);
+                s.notif_banners = b("notif_banners", true);
+                if let Some(k) = v["last_app"].as_str() { if AppId::from_key(k).is_some() { s.last_app = k.into(); } }
+                if let Some(arr) = v["apps"].as_array() {
+                    let mut apps: Vec<(AppId, bool)> = arr.iter().filter_map(|e| {
+                        Some((AppId::from_key(e["id"].as_str()?)?, e["on"].as_bool().unwrap_or(true)))
+                    }).collect();
+                    apps.dedup_by_key(|a| a.0);
+                    // apps added in newer versions show up at the end, off
+                    for a in AppId::ALL { if !apps.iter().any(|x| x.0 == a) { apps.push((a, false)); } }
+                    s.apps = apps;
+                }
             }
         }
         s
     }
+
+    /// Enabled apps, in order.
+    pub fn enabled(&self) -> Vec<AppId> { self.apps.iter().filter(|a| a.1).map(|a| a.0).collect() }
 
     pub fn save(&self) {
         let _ = std::fs::create_dir_all(support_dir());
         let v = json!({
             "expanded_scale": self.expanded_scale, "model": self.model, "smart_screen": self.smart_screen,
             "haptics": self.haptics, "login": self.login, "last_five": self.last_five, "last_week": self.last_week, "auto_send": self.auto_send,
+            "music_live": self.music_live, "notif_banners": self.notif_banners, "last_app": self.last_app,
+            "apps": self.apps.iter().map(|(a, on)| json!({"id": a.key(), "on": on})).collect::<Vec<_>>(),
         });
         let _ = std::fs::write(support_dir().join("settings.json"), serde_json::to_string_pretty(&v).unwrap());
     }
@@ -77,83 +108,320 @@ impl Settings {
 // Settings window
 // ---------------------------------------------------------------------------
 
+/// Reorder / toggle / access-button tags. App rows use slot index: TOGGLE + i, UP + i, DOWN + i.
+pub const TAG_CHECK_UPDATES: isize = 120;
+pub const TAG_INSTALL_UPDATE: isize = 121;
+pub const TAG_NOTIF_ACCESS: isize = 110;
+pub const TAG_CAL_ACCESS: isize = 111;
+pub const TAG_APP_TOGGLE_BASE: isize = 200;
+pub const TAG_APP_UP_BASE: isize = 300;
+pub const TAG_APP_DOWN_BASE: isize = 400;
+const TAG_OPT: isize = 10;
+
+const W: f64 = 520.0;
+const H: f64 = 700.0;
+const M: f64 = 20.0; // side margin
+const CW: f64 = W - 2.0 * M; // card width
+const ROW: f64 = 52.0;
+const SLIDER_ROW: f64 = 56.0;
+const BAR: f64 = 60.0; // bottom bar height
+const NAPPS: usize = AppId::ALL.len();
+
+fn r(x: f64, y: f64, w: f64, h: f64) -> NSRect { NSRect::new(NSPoint::new(x, y), NSSize::new(w, h)) }
+
+fn label(mtm: MainThreadMarker, text: &str, size: f64, semibold: bool, secondary: bool, f: NSRect) -> Retained<NSTextField> {
+    unsafe {
+        let l = NSTextField::labelWithString(&ns(text), mtm);
+        let font = if semibold { NSFont::systemFontOfSize_weight(size, NSFontWeightSemibold) } else { NSFont::systemFontOfSize(size) };
+        l.setFont(Some(&font));
+        if secondary { l.setTextColor(Some(&NSColor::secondaryLabelColor())); }
+        l.setLineBreakMode(NSLineBreakMode::ByTruncatingTail);
+        l.setFrame(f);
+        l
+    }
+}
+
+fn hairline(mtm: MainThreadMarker, x: f64, y: f64, w: f64) -> Retained<NSBox> {
+    unsafe {
+        let b = NSBox::new(mtm);
+        b.setBoxType(NSBoxType::Separator);
+        b.setFrame(r(x, y, w, 1.0));
+        b
+    }
+}
+
+/// Rounded card whose rows are added to its content view (local coords, y up).
+fn card(mtm: MainThreadMarker, y: f64, h: f64, dh: f64) -> Retained<NSBox> {
+    unsafe {
+        let c = NSBox::new(mtm);
+        c.setBoxType(NSBoxType::Custom);
+        c.setTitlePosition(NSTitlePosition::NoTitle);
+        c.setBorderWidth(0.5);
+        c.setCornerRadius(10.0);
+        c.setBorderColor(&NSColor::separatorColor());
+        c.setFillColor(&NSColor::controlBackgroundColor().colorWithAlphaComponent(0.55));
+        c.setContentViewMargins(NSSize::new(0.0, 0.0));
+        c.setFrame(r(M, dh - y - h, CW, h));
+        c
+    }
+}
+
+fn switch(mtm: MainThreadMarker, t: &AnyObject, on: bool, tag: isize, x: f64, y: f64) -> Retained<NSSwitch> {
+    unsafe {
+        let s = NSSwitch::new(mtm);
+        s.setFrame(r(x, y, 38.0, 22.0));
+        s.setState(on as isize);
+        s.setTag(tag);
+        s.setTarget(Some(t));
+        s.setAction(Some(sel!(clicked:)));
+        s
+    }
+}
+
+fn small_button(mtm: MainThreadMarker, t: &AnyObject, title: &str, tag: isize, f: NSRect) -> Retained<NSButton> {
+    unsafe {
+        let b = NSButton::buttonWithTitle_target_action(&ns(title), Some(t), Some(sel!(clicked:)), mtm);
+        b.setBezelStyle(NSBezelStyle::Rounded);
+        b.setControlSize(NSControlSize::Small);
+        b.setFont(Some(&NSFont::systemFontOfSize(11.0)));
+        b.setTag(tag);
+        b.setFrame(f);
+        b
+    }
+}
+
+fn chevron(mtm: MainThreadMarker, t: &AnyObject, sym: &str, x: f64) -> Retained<NSButton> {
+    unsafe {
+        let img = NSImage::imageWithSystemSymbolName_accessibilityDescription(&ns(sym), None);
+        let b = NSButton::buttonWithImage_target_action(img.as_deref().unwrap_or(&NSImage::new()), Some(t), Some(sel!(clicked:)), mtm);
+        b.setBordered(false);
+        b.setContentTintColor(Some(&NSColor::secondaryLabelColor()));
+        b.setFrame(r(x, (ROW - 22.0) / 2.0, 22.0, 22.0));
+        b
+    }
+}
+
+struct AppRow {
+    id: AppId,
+    view: Retained<NSView>,
+    sw: Retained<NSSwitch>,
+    up: Retained<NSButton>,
+    down: Retained<NSButton>,
+    access: Option<Retained<NSButton>>,
+}
+
+fn app_status(id: AppId) -> &'static str {
+    let native = crate::apps::installed_path(id).is_some();
+    match id {
+        AppId::Claude => if native { "App installed" } else { "Opens claude.ai" },
+        AppId::ChatGpt => if native { "App installed" } else { "Opens chatgpt.com" },
+        AppId::Perplexity => if native { "App installed" } else { "Opens perplexity.ai" },
+        AppId::Siri => "Types your question to Siri",
+        AppId::Music => "Apple Music & Spotify",
+        AppId::Notifications => "Needs Full Disk Access",
+        AppId::Calendar => "Needs Calendar access",
+    }
+}
+
 pub struct SettingsWindow {
     window: Retained<NSWindow>,
     size: Retained<NSSlider>,
     size_val: Retained<NSTextField>,
-    model: Retained<NSPopUpButton>,
-    checks: Vec<(&'static str, Retained<NSButton>)>,
+    rows: Vec<AppRow>,
+    /// Slot order of the app rows.
+    order: std::cell::RefCell<Vec<AppId>>,
+    checks: Vec<(&'static str, Retained<NSSwitch>)>,
+    upd_status: Retained<NSTextField>,
+    upd_install: Retained<NSButton>,
+    /// Last values pushed by `set_update_status`, so views are only touched on change.
+    upd_cache: std::cell::RefCell<(String, bool)>,
 }
-
-fn r(x: f64, y: f64, w: f64, h: f64) -> NSRect { NSRect::new(NSPoint::new(x, y), NSSize::new(w, h)) }
-const MODELS: [(&str, &str); 3] = [("haiku", "Haiku — fastest"), ("sonnet", "Sonnet — balanced"), ("opus", "Opus — smartest")];
 
 impl SettingsWindow {
     pub fn new(mtm: MainThreadMarker, target: &ActionTarget, s: &Settings) -> SettingsWindow {
-        const W: f64 = 440.0;
-        const H: f64 = 380.0;
         let t: &AnyObject = target;
         let act = Some(sel!(clicked:));
+        // document layout, top-down (y measured from the top of the document)
+        let apps_y = 96.0; let apps_h = ROW * NAPPS as f64;
+        let live_label_y = apps_y + apps_h + 40.0; let live_y = live_label_y + 20.0; let live_h = ROW * 2.0;
+        let ask_label_y = live_y + live_h + 20.0; let ask_y = ask_label_y + 20.0; let ask_h = ROW * 4.0 + SLIDER_ROW;
+        let upd_label_y = ask_y + ask_h + 48.0; let upd_y = upd_label_y + 20.0; let upd_h = ROW;
+        let dh = upd_y + upd_h + 28.0;
         unsafe {
             let window = NSWindow::initWithContentRect_styleMask_backing_defer(
                 NSWindow::alloc(mtm), r(0.0, 0.0, W, H),
-                NSWindowStyleMask::Titled | NSWindowStyleMask::Closable | NSWindowStyleMask::Miniaturizable,
+                NSWindowStyleMask::Titled | NSWindowStyleMask::Closable | NSWindowStyleMask::Miniaturizable | NSWindowStyleMask::FullSizeContentView,
                 NSBackingStoreType::Buffered, false);
             window.setTitle(&ns("Dynamic Island"));
+            window.setTitlebarAppearsTransparent(true);
+            window.setTitleVisibility(NSWindowTitleVisibility::Hidden);
             window.setReleasedWhenClosed(false);
             window.center();
-            let cv = window.contentView().unwrap();
-            let top = |y: f64, h: f64| H - y - h;
-            let label = |text: &str, size: f64, bold: bool, grey: bool, x: f64, y: f64, w: f64| {
-                let l = NSTextField::labelWithString(&ns(text), mtm);
-                let font = if bold { NSFont::boldSystemFontOfSize(size) } else { NSFont::systemFontOfSize(size) };
-                l.setFont(Some(&font));
-                if grey { l.setTextColor(Some(&NSColor::secondaryLabelColor())); }
-                l.setFrame(r(x, top(y, size + 6.0), w, size + 6.0));
-                cv.addSubview(&l);
-                l
-            };
-            let check = |title: &str, on: bool, y: f64| {
-                let b = NSButton::checkboxWithTitle_target_action(&ns(title), Some(t), act, mtm);
-                b.setState(if on { 1 } else { 0 });
-                b.setTag(10);
-                b.setFrame(r(24.0, top(y, 20.0), W - 48.0, 20.0));
-                cv.addSubview(&b);
-                b
-            };
 
-            label("Dynamic Island", 22.0, true, false, 24.0, 18.0, 400.0);
-            label("Hover or click the notch to ask Claude. Open the app again for these settings.", 12.0, false, true, 24.0, 50.0, 400.0);
-            let model = NSPopUpButton::initWithFrame_pullsDown(NSPopUpButton::alloc(mtm), r(0.0, 0.0, 1.0, 1.0), false);
+            let fx = NSVisualEffectView::new(mtm);
+            fx.setMaterial(NSVisualEffectMaterial::WindowBackground);
+            fx.setBlendingMode(NSVisualEffectBlendingMode::BehindWindow);
+            fx.setState(NSVisualEffectState::Active);
+            fx.setFrame(r(0.0, 0.0, W, H));
+            window.setContentView(Some(&fx));
 
-            label("Panel size", 13.0, true, false, 24.0, 146.0, 200.0);
+            let doc = NSView::initWithFrame(NSView::alloc(mtm), r(0.0, 0.0, W, dh));
+            let top = |y: f64, h: f64| dh - y - h;
+
+            doc.addSubview(&label(mtm, "Your island", 24.0, true, false, r(M, top(10.0, 30.0), CW, 30.0)));
+            doc.addSubview(&label(mtm, "Pick the apps that live in the notch, and the order they appear in.", 12.0, false, true, r(M, top(44.0, 18.0), CW, 18.0)));
+            let section = |text: &str, y: f64| label(mtm, &text.to_uppercase(), 11.0, true, true, r(M + 4.0, top(y, 14.0), CW, 14.0));
+
+            // ---- apps card ----
+            doc.addSubview(&section("Apps in your island", apps_y - 20.0));
+            let apps_card = card(mtm, apps_y, apps_h, dh);
+            let acv = apps_card.contentView().unwrap();
+            for i in 1..NAPPS { acv.addSubview(&hairline(mtm, 16.0, apps_h - ROW * i as f64, CW - 32.0)); }
+            let mut rows = Vec::new();
+            for (id, on) in &s.apps {
+                let v = NSView::initWithFrame(NSView::alloc(mtm), r(0.0, 0.0, CW, ROW));
+                let ic = match crate::apps::icon(*id) {
+                    Some(i) => NSImageView::imageViewWithImage(&i, mtm),
+                    None => {
+                        let img = NSImage::imageWithSystemSymbolName_accessibilityDescription(&ns(id.symbol()), None);
+                        let iv = NSImageView::imageViewWithImage(img.as_deref().unwrap_or(&NSImage::new()), mtm);
+                        let (cr, cg, cb) = id.accent();
+                        iv.setContentTintColor(Some(&NSColor::colorWithSRGBRed_green_blue_alpha(cr, cg, cb, 1.0)));
+                        iv
+                    }
+                };
+                ic.setFrame(r(16.0, (ROW - 28.0) / 2.0, 28.0, 28.0));
+                v.addSubview(&ic);
+                v.addSubview(&label(mtm, id.title(), 13.0, false, false, r(58.0, 26.0, 180.0, 17.0)));
+                v.addSubview(&label(mtm, app_status(*id), 11.0, false, true, r(58.0, 9.0, 180.0, 15.0)));
+                let sw = switch(mtm, t, *on, 0, CW - 16.0 - 38.0, (ROW - 22.0) / 2.0);
+                let down = chevron(mtm, t, "chevron.down", CW - 16.0 - 38.0 - 10.0 - 22.0);
+                let up = chevron(mtm, t, "chevron.up", CW - 16.0 - 38.0 - 10.0 - 22.0 - 22.0);
+                let access = match id {
+                    AppId::Notifications | AppId::Calendar => {
+                        let tag = if *id == AppId::Notifications { TAG_NOTIF_ACCESS } else { TAG_CAL_ACCESS };
+                        let b = small_button(mtm, t, "Grant Access…", tag, r(CW - 16.0 - 38.0 - 10.0 - 44.0 - 10.0 - 104.0, (ROW - 22.0) / 2.0, 104.0, 22.0));
+                        v.addSubview(&b);
+                        Some(b)
+                    }
+                    _ => None,
+                };
+                v.addSubview(&up); v.addSubview(&down); v.addSubview(&sw);
+                acv.addSubview(&v);
+                rows.push(AppRow { id: *id, view: v, sw, up, down, access });
+            }
+            doc.addSubview(&apps_card);
+            doc.addSubview(&label(mtm, "Use the arrows to reorder. The first enabled app opens by default.", 11.0, false, true, r(M + 4.0, top(apps_y + apps_h + 8.0, 14.0), CW, 14.0)));
+
+            // generic switch row: title + subtitle + switch
+            let opt_row = |parent: &NSView, ch: f64, slot: usize, title: &str, sub: &str, on: bool| -> Retained<NSSwitch> {
+                let y0 = ch - ROW * (slot as f64 + 1.0);
+                parent.addSubview(&label(mtm, title, 13.0, false, false, r(16.0, y0 + 26.0, CW - 90.0, 17.0)));
+                parent.addSubview(&label(mtm, sub, 11.0, false, true, r(16.0, y0 + 9.0, CW - 90.0, 15.0)));
+                let sw = switch(mtm, t, on, TAG_OPT, CW - 16.0 - 38.0, y0 + (ROW - 22.0) / 2.0);
+                parent.addSubview(&sw);
+                sw
+            };
+            let mut checks: Vec<(&'static str, Retained<NSSwitch>)> = Vec::new();
+
+            // ---- live card ----
+            doc.addSubview(&section("In the notch", live_label_y));
+            let live = card(mtm, live_y, live_h, dh);
+            let lcv = live.contentView().unwrap();
+            lcv.addSubview(&hairline(mtm, 16.0, live_h - ROW, CW - 32.0));
+            checks.push(("music_live", opt_row(&lcv, live_h, 0, "Now Playing in the notch", "Album art and bars beside the notch while music plays", s.music_live)));
+            checks.push(("notif_banners", opt_row(&lcv, live_h, 1, "Notification banners", "New notifications drop down from the notch", s.notif_banners)));
+            doc.addSubview(&live);
+
+            // ---- ask options card ----
+            doc.addSubview(&section("Ask bar", ask_label_y));
+            let ask = card(mtm, ask_y, ask_h, dh);
+            let kcv = ask.contentView().unwrap();
+            for i in 1..4 { kcv.addSubview(&hairline(mtm, 16.0, ask_h - ROW * i as f64, CW - 32.0)); }
+            kcv.addSubview(&hairline(mtm, 16.0, SLIDER_ROW, CW - 32.0));
+            checks.push(("auto_send", opt_row(&kcv, ask_h, 0, "Send automatically", "Otherwise just fill in the message", s.auto_send)));
+            checks.push(("smart_screen", opt_row(&kcv, ask_h, 1, "Smart screenshots", "Only attach your screen when the question needs it", s.smart_screen)));
+            checks.push(("haptics", opt_row(&kcv, ask_h, 2, "Haptics", "A trackpad tap when something finishes", s.haptics)));
+            checks.push(("login", opt_row(&kcv, ask_h, 3, "Start at login", "Launch Dynamic Island when you log in", s.login)));
+            kcv.addSubview(&label(mtm, "Panel size", 13.0, false, false, r(16.0, SLIDER_ROW - 22.0, 90.0, 17.0)));
             let size = NSSlider::sliderWithValue_minValue_maxValue_target_action(s.expanded_scale, 0.7, 1.3, Some(t), act, mtm);
-            size.setFrame(r(24.0, top(168.0, 24.0), W - 110.0, 24.0)); size.setTag(1); size.setContinuous(true);
-            cv.addSubview(&size);
-            let size_val = label("", 12.0, false, true, W - 76.0, 170.0, 56.0);
+            size.setFrame(r(110.0, SLIDER_ROW - 26.0, CW - 110.0 - 70.0, 24.0));
+            size.setTag(1); size.setContinuous(true);
+            kcv.addSubview(&size);
+            let size_val = label(mtm, "", 11.0, false, true, r(CW - 16.0 - 44.0, SLIDER_ROW - 22.0, 44.0, 15.0));
+            size_val.setAlignment(NSTextAlignment::Right);
+            kcv.addSubview(&size_val);
+            doc.addSubview(&ask);
+            doc.addSubview(&label(mtm, "Screenshots need Screen Recording; pasting and sending need Accessibility. macOS asks the first time.", 11.0, false, true, r(M + 4.0, top(ask_y + ask_h + 8.0, 28.0), CW - 8.0, 28.0)));
 
-            let mut checks: Vec<(&'static str, Retained<NSButton>)> = Vec::new();
-            checks.push(("auto_send", check("Send automatically (otherwise just fill in the message)", s.auto_send, 96.0)));
-            checks.push(("smart_screen", check("Only attach my screen when the question needs it", s.smart_screen, 208.0)));
-            checks.push(("haptics", check("Trackpad tap when an answer finishes", s.haptics, 232.0)));
-            checks.push(("login", check("Start Dynamic Island when I log in", s.login, 256.0)));
-            label("Screenshots need Screen Recording; pasting & sending need Accessibility.", 11.0, false, true, 24.0, 290.0, W - 48.0);
-            label("macOS asks for both the first time.", 11.0, false, true, 24.0, 306.0, W - 48.0);
+            // ---- updates card ----
+            doc.addSubview(&section("Updates", upd_label_y));
+            let upd = card(mtm, upd_y, upd_h, dh);
+            let ucv = upd.contentView().unwrap();
+            ucv.addSubview(&label(mtm, "Software update", 13.0, false, false, r(16.0, 26.0, 200.0, 17.0)));
+            let initial = format!("Notch Island {}", crate::updater::Updater::current_version());
+            let upd_status = label(mtm, &initial, 11.0, false, true, r(16.0, 9.0, 230.0, 15.0));
+            ucv.addSubview(&upd_status);
+            let upd_install = small_button(mtm, t, "Install Update", TAG_INSTALL_UPDATE, r(CW - 16.0 - 96.0, (ROW - 22.0) / 2.0, 96.0, 22.0));
+            upd_install.setHidden(true);
+            let upd_check = small_button(mtm, t, "Check for Updates", TAG_CHECK_UPDATES, r(CW - 16.0 - 96.0 - 8.0 - 124.0, (ROW - 22.0) / 2.0, 124.0, 22.0));
+            ucv.addSubview(&upd_install); ucv.addSubview(&upd_check);
+            doc.addSubview(&upd);
 
-            let button = |title: &str, tag: isize, x: f64, w: f64| {
-                let b = NSButton::buttonWithTitle_target_action(&ns(title), Some(t), act, mtm);
-                b.setTag(tag);
-                b.setFrame(r(x, 20.0, w, 30.0));
-                cv.addSubview(&b);
-                b
-            };
-            button("Quit", TAG_QUIT, W - 230.0, 90.0);
-            let un = button("Uninstall…", TAG_UNINSTALL, W - 134.0, 114.0);
+            // ---- scroll view + bottom bar ----
+            let sv = NSScrollView::initWithFrame(NSScrollView::alloc(mtm), r(0.0, BAR, W, H - BAR - 28.0));
+            sv.setDrawsBackground(false);
+            sv.setHasVerticalScroller(true);
+            sv.setAutohidesScrollers(true);
+            sv.setBorderType(NSBorderType::NoBorder);
+            sv.setDocumentView(Some(&doc));
+            fx.addSubview(&sv);
+            doc.scrollPoint(NSPoint::new(0.0, dh));
+            fx.addSubview(&hairline(mtm, 0.0, BAR, W));
+            let q = NSButton::buttonWithTitle_target_action(&ns("Quit"), Some(t), act, mtm);
+            q.setTag(TAG_QUIT); q.setFrame(r(W - M - 100.0 - 10.0 - 110.0, 16.0, 100.0, 28.0));
+            let un = NSButton::buttonWithTitle_target_action(&ns("Uninstall…"), Some(t), act, mtm);
+            un.setTag(TAG_UNINSTALL); un.setFrame(r(W - M - 110.0, 16.0, 110.0, 28.0));
             un.setBezelColor(Some(&NSColor::systemRedColor()));
+            fx.addSubview(&q); fx.addSubview(&un);
 
-            let w = SettingsWindow { window, size, size_val, model, checks };
+            let order = std::cell::RefCell::new(s.apps.iter().map(|a| a.0).collect::<Vec<_>>());
+            let w = SettingsWindow { window, size, size_val, rows, order, checks, upd_status, upd_install, upd_cache: std::cell::RefCell::new((initial, false)) };
+            w.layout();
             w.update_labels(s);
             w
+        }
+    }
+
+    /// Positions each row in its slot and refreshes the slot-based tags. Only touches what changed.
+    fn layout(&self) {
+        let order = self.order.borrow();
+        let n = order.len();
+        unsafe {
+            for (slot, id) in order.iter().enumerate() {
+                let Some(row) = self.rows.iter().find(|x| x.id == *id) else { continue };
+                let y = ROW * (n - 1 - slot) as f64;
+                if row.view.frame().origin.y != y { row.view.setFrameOrigin(NSPoint::new(0.0, y)); }
+                row.sw.setTag(TAG_APP_TOGGLE_BASE + slot as isize);
+                row.up.setTag(TAG_APP_UP_BASE + slot as isize);
+                row.down.setTag(TAG_APP_DOWN_BASE + slot as isize);
+                if row.up.isEnabled() != (slot > 0) { row.up.setEnabled(slot > 0); }
+                if row.down.isEnabled() != (slot + 1 < n) { row.down.setEnabled(slot + 1 < n); }
+            }
+        }
+        drop(order);
+        self.refresh_access();
+    }
+
+    /// "Grant Access…" shows only while its app is on.
+    fn refresh_access(&self) {
+        unsafe {
+            for row in &self.rows {
+                if let Some(b) = &row.access {
+                    let hide = row.sw.state() != 1;
+                    if b.isHidden() != hide { b.setHidden(hide); }
+                }
+            }
         }
     }
 
@@ -168,17 +436,51 @@ impl SettingsWindow {
 
     pub fn is_visible(&self) -> bool { unsafe { self.window.isVisible() } }
 
+    fn apps_state(&self) -> Vec<(AppId, bool)> {
+        let order = self.order.borrow();
+        order.iter().filter_map(|id| self.rows.iter().find(|r| r.id == *id)).map(|r| (r.id, unsafe { r.sw.state() } == 1)).collect()
+    }
+
+    /// Handles reorder and toggle tags (mutating `s`, refreshing the rows). Returns true if it did.
+    /// Call it before `read`.
+    pub fn apply_action(&self, tag: isize, s: &mut Settings) -> bool {
+        let n = self.order.borrow().len() as isize;
+        let (base, off) = (tag - tag.rem_euclid(100), tag.rem_euclid(100));
+        if !(0..n).contains(&off) || ![TAG_APP_TOGGLE_BASE, TAG_APP_UP_BASE, TAG_APP_DOWN_BASE].contains(&base) { return false; }
+        let i = off as usize;
+        match base {
+            TAG_APP_UP_BASE if i > 0 => self.order.borrow_mut().swap(i, i - 1),
+            TAG_APP_DOWN_BASE if (i as isize) + 1 < n => self.order.borrow_mut().swap(i, i + 1),
+            _ => {}
+        }
+        self.layout();
+        s.apps = self.apps_state();
+        true
+    }
+
     pub fn read(&self, old: &Settings) -> Settings {
         unsafe {
             let mut s = old.clone();
             s.expanded_scale = (self.size.doubleValue() * 100.0).round() / 100.0;
-            let i = self.model.indexOfSelectedItem().max(0) as usize;
-            s.model = MODELS.get(i).map(|m| m.0).unwrap_or("sonnet").to_string();
+            s.apps = self.apps_state();
             for (k, b) in &self.checks {
                 let on = b.state() == 1;
-                match *k { "auto_send" => s.auto_send = on, "smart_screen" => s.smart_screen = on, "haptics" => s.haptics = on, "login" => s.login = on, _ => {} }
+                match *k {
+                    "auto_send" => s.auto_send = on, "smart_screen" => s.smart_screen = on, "haptics" => s.haptics = on,
+                    "login" => s.login = on, "music_live" => s.music_live = on, "notif_banners" => s.notif_banners = on, _ => {}
+                }
             }
+            self.refresh_access();
             s
+        }
+    }
+
+    /// Updater state -> Settings card. Only touches views when something changed.
+    pub fn set_update_status(&self, line: &str, can_install: bool) {
+        let mut c = self.upd_cache.borrow_mut();
+        unsafe {
+            if c.0 != line { self.upd_status.setStringValue(&ns(line)); c.0 = line.to_string(); }
+            if c.1 != can_install { self.upd_install.setHidden(!can_install); c.1 = can_install; }
         }
     }
 
@@ -273,8 +575,11 @@ pub fn set_login_item(on: bool) {
         let _ = std::fs::create_dir_all(p.parent().unwrap());
         let _ = std::fs::write(&p, plist);
     } else {
-        let uid = std::process::Command::new("id").arg("-u").output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
-        let _ = std::process::Command::new("launchctl").args(["bootout", &format!("gui/{uid}/{LABEL}")]).output();
+        let uid = unsafe { libc::getuid() };
+        // bootout can take a moment: keep it off the main thread.
+        std::thread::spawn(move || {
+            let _ = std::process::Command::new("launchctl").args(["bootout", &format!("gui/{uid}/{LABEL}")]).output();
+        });
         let _ = std::fs::remove_file(&p);
     }
 }

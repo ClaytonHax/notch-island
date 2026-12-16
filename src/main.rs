@@ -1,19 +1,26 @@
 #![allow(unused_unsafe, deprecated, non_snake_case, non_upper_case_globals, dead_code, clippy::all)]
-//! Dynamic Island for the MacBook notch — a Claude chat that lives in your notch.
+//! Notch Island: the apps you pick, living in your MacBook's notch.
 //!
-//! Click the notch, type (or dictate) a question. If the question is about your screen,
-//! a screenshot goes with it. Claude's answer streams into the island; a little wheel
-//! shows your Claude usage. Powered by the Claude Code CLI with your own subscription.
+//! Hover or click the notch. Switch between the apps you chose in Settings (Claude, ChatGPT,
+//! Perplexity, Now Playing, Notifications, Calendar). While closed, the notch shows live
+//! activities: what's playing, a new notification, an event about to start, a message being sent.
 //!
 //!   notch-island               -> start (or open Settings if already running)
 //!   notch-island --background  -> start without opening Settings (login item)
 
+mod apps;
 mod ask;
+mod calendar;
 mod chat;
+mod media;
+mod notifs;
+mod pacer;
 mod ring;
 mod settings;
+mod updater;
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::ffi::{c_char, c_int, c_void};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -25,15 +32,18 @@ use std::time::{Duration, Instant};
 
 use block2::RcBlock;
 use objc2::rc::Retained;
-use objc2::{define_class, msg_send, sel, MainThreadMarker, MainThreadOnly};
+use objc2::runtime::AnyObject;
+use objc2::{define_class, msg_send, sel, AllocAnyThread, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::*;
 use objc2_foundation::*;
+use objc2_quartz_core::{CABasicAnimation, CAMediaTiming, CAMediaTimingFunction};
 
+use apps::AppId;
 use chat::ChatEv;
+use pacer::Wants;
 use settings::Settings;
 
 pub const SOCK: &str = "/tmp/notch-island.sock";
-const ORANGE: (f64, f64, f64) = (0.851, 0.467, 0.341);
 
 // ============================================================================
 // Single instance + "open settings" messages
@@ -46,14 +56,15 @@ fn send(msg: &serde_json::Value) -> bool {
     }
 }
 
-fn spawn_socket(listener: UnixListener, tx: Sender<()>) {
+fn spawn_socket(listener: UnixListener, tx: Sender<()>, waker: pacer::Waker) {
     thread::spawn(move || {
         for stream in listener.incoming().flatten() {
             let tx = tx.clone();
+            let waker = waker.clone();
             thread::spawn(move || {
                 let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
                 for line in BufReader::new(stream).lines().flatten() {
-                    if line.contains("\"settings\"") { let _ = tx.send(()); }
+                    if line.contains("\"settings\"") { let _ = tx.send(()); waker.wake(); }
                 }
             });
         }
@@ -108,7 +119,10 @@ impl Haptics {
 // Settings window target (actions queued by tag)
 // ============================================================================
 
-thread_local! { static ACTIONS: RefCell<Vec<isize>> = RefCell::new(Vec::new()); }
+thread_local! {
+    static ACTIONS: RefCell<Vec<isize>> = RefCell::new(Vec::new());
+    static PACER: RefCell<Option<pacer::Handle>> = RefCell::new(None);
+}
 
 define_class!(
     #[unsafe(super(NSObject))]
@@ -123,6 +137,7 @@ define_class!(
         fn clicked(&self, sender: &NSControl) {
             let tag = unsafe { sender.tag() };
             ACTIONS.with(|a| a.borrow_mut().push(tag));
+            PACER.with(|p| if let Some(h) = p.borrow().as_ref() { h.wake_now(); });
         }
     }
 );
@@ -137,13 +152,23 @@ impl ActionTarget {
 
 fn rect(x: f64, y: f64, w: f64, h: f64) -> NSRect { NSRect::new(NSPoint::new(x, y), NSSize::new(w, h)) }
 fn px(v: f64) -> f64 { (v * 2.0).round() / 2.0 }
-fn lerp(a: f64, b: f64, t: f64) -> f64 { a + (b - a) * t }
 fn smooth(e0: f64, e1: f64, x: f64) -> f64 { let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) }
-fn srgb(r: f64, g: f64, b: f64) -> Retained<NSColor> { unsafe { NSColor::colorWithSRGBRed_green_blue_alpha(r, g, b, 1.0) } }
+fn srgb(c: (f64, f64, f64)) -> Retained<NSColor> { unsafe { NSColor::colorWithSRGBRed_green_blue_alpha(c.0, c.1, c.2, 1.0) } }
+fn white(a: f64) -> Retained<NSColor> { unsafe { NSColor::colorWithWhite_alpha(1.0, a) } }
 fn ns(s: &str) -> Retained<NSString> { NSString::from_str(s) }
 fn in_rect(r: &NSRect, x: f64, y: f64) -> bool { x >= r.origin.x && x <= r.origin.x + r.size.width && y >= r.origin.y && y <= r.origin.y + r.size.height }
+fn now_unix() -> f64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0) }
+fn date(t: f64) -> Retained<NSDate> { unsafe { NSDate::dateWithTimeIntervalSince1970(t) } }
 
-struct Label { v: Retained<NSTextField>, text: String, size: f64, weight: f64 }
+fn mmss(s: f64) -> String { let s = s.max(0.0) as u64; format!("{}:{:02}", s / 60, s % 60) }
+
+fn ago(t: f64) -> String {
+    let d = (now_unix() - t).max(0.0);
+    if d < 60.0 { "now".into() } else if d < 3600.0 { format!("{}m", (d / 60.0) as u64) }
+    else if d < 86400.0 { format!("{}h", (d / 3600.0) as u64) } else { format!("{}d", (d / 86400.0) as u64) }
+}
+
+struct Label { v: Retained<NSTextField>, text: String, size: f64, weight: f64, color_key: f64 }
 
 impl Label {
     fn new(mtm: MainThreadMarker, size: f64, weight: f64, color: &NSColor) -> Label {
@@ -151,7 +176,8 @@ impl Label {
             let v = NSTextField::labelWithString(&ns(""), mtm);
             v.setTextColor(Some(color));
             v.setLineBreakMode(NSLineBreakMode::ByTruncatingTail);
-            let mut l = Label { v, text: String::new(), size: 0.0, weight };
+            v.setHidden(true);
+            let mut l = Label { v, text: String::new(), size: 0.0, weight, color_key: -1.0 };
             l.set_size(size);
             l
         }
@@ -164,8 +190,14 @@ impl Label {
     fn set(&mut self, s: &str) {
         if self.text != s { self.text = s.to_string(); unsafe { self.v.setStringValue(&ns(s)); } }
     }
+    /// Recolours only when `key` changes.
+    fn tint(&mut self, key: f64, c: &NSColor) {
+        if self.color_key != key { self.color_key = key; unsafe { self.v.setTextColor(Some(c)); } }
+    }
+    fn align(&self, a: NSTextAlignment) { unsafe { self.v.setAlignment(a); } }
 }
 
+/// Positions a view (top-left coordinates) only when something changed. alpha 0 hides it.
 fn place(v: &NSView, x: f64, top: f64, w: f64, h: f64, win_h: f64, alpha: f64) {
     unsafe {
         let hidden = alpha <= 0.01;
@@ -180,6 +212,7 @@ fn place(v: &NSView, x: f64, top: f64, w: f64, h: f64, win_h: f64, alpha: f64) {
         if (v.alphaValue() - a).abs() > 0.004 { v.setAlphaValue(a); }
     }
 }
+fn hide(v: &NSView) { unsafe { if !v.isHidden() { v.setHidden(true); } } }
 
 fn pill(mtm: MainThreadMarker, color: &NSColor, radius: f64) -> Retained<NSBox> {
     unsafe {
@@ -190,6 +223,7 @@ fn pill(mtm: MainThreadMarker, color: &NSColor, radius: f64) -> Retained<NSBox> 
         b.setFillColor(color);
         b.setCornerRadius(radius);
         b.setContentViewMargins(NSSize::new(0.0, 0.0));
+        b.setHidden(true);
         b
     }
 }
@@ -198,8 +232,20 @@ fn image_view(mtm: MainThreadMarker) -> Retained<NSImageView> {
     unsafe {
         let iv = NSImageView::initWithFrame(NSImageView::alloc(mtm), rect(0.0, 0.0, 10.0, 10.0));
         iv.setImageScaling(NSImageScaling::ScaleProportionallyUpOrDown);
+        iv.setHidden(true);
         iv
     }
+}
+
+/// Image view clipped to rounded corners (album art).
+fn rounded_image(mtm: MainThreadMarker, radius: f64) -> Retained<NSImageView> {
+    let iv = image_view(mtm);
+    unsafe {
+        iv.setImageScaling(NSImageScaling::ScaleAxesIndependently);
+        iv.setWantsLayer(true);
+        if let Some(l) = iv.layer() { l.setCornerRadius(radius); l.setMasksToBounds(true); }
+    }
+    iv
 }
 
 fn symbol_view(mtm: MainThreadMarker, name: &str, tint: &NSColor) -> Retained<NSImageView> {
@@ -212,6 +258,79 @@ fn symbol_view(mtm: MainThreadMarker, name: &str, tint: &NSColor) -> Retained<NS
 fn set_symbol(iv: &NSImageView, name: &str) {
     unsafe {
         if let Some(img) = NSImage::imageWithSystemSymbolName_accessibilityDescription(&ns(name), None) { iv.setImage(Some(&img)); }
+    }
+}
+
+/// The app's icon, or its SF Symbol in its accent colour when it isn't installed.
+fn set_app_icon(iv: &NSImageView, t: AppId) {
+    unsafe {
+        match apps::icon(t) {
+            Some(i) => { iv.setImage(Some(&i)); iv.setContentTintColor(None); }
+            None => { set_symbol(iv, t.symbol()); iv.setContentTintColor(Some(&srgb(t.accent()))); }
+        }
+    }
+}
+
+/// A plain layer-backed bar (for the equalizer), coloured through its layer.
+fn bar_view(mtm: MainThreadMarker) -> Retained<NSView> {
+    unsafe {
+        let v = NSView::initWithFrame(NSView::alloc(mtm), rect(0.0, 0.0, 3.0, 10.0));
+        v.setWantsLayer(true);
+        if let Some(l) = v.layer() { l.setCornerRadius(1.5); }
+        v.setHidden(true);
+        v
+    }
+}
+
+fn set_layer_color(v: &NSView, c: &NSColor) {
+    unsafe { if let Some(l) = v.layer() { let cg = c.CGColor(); l.setBackgroundColor(Some(&cg)); } }
+}
+
+/// Bars bounce on the render server (Core Animation), so they cost no frames of ours.
+fn start_bounce(v: &NSView, i: usize) {
+    unsafe {
+        let Some(l) = v.layer() else { return };
+        let a = CABasicAnimation::animationWithKeyPath(Some(&ns("transform.scale.y")));
+        let from = NSNumber::new_f64(0.25);
+        let to = NSNumber::new_f64(1.0);
+        let (f, t): (&AnyObject, &AnyObject) = (&from, &to);
+        a.setFromValue(Some(f));
+        a.setToValue(Some(t));
+        a.setDuration([0.43, 0.31, 0.52, 0.37][i % 4]);
+        a.setAutoreverses(true);
+        a.setRepeatCount(f32::INFINITY);
+        a.setTimeOffset([0.0, 0.17, 0.08, 0.26][i % 4]);
+        a.setTimingFunction(Some(&CAMediaTimingFunction::functionWithName(objc2_quartz_core::kCAMediaTimingFunctionEaseInEaseOut)));
+        l.addAnimation_forKey(&a, Some(&ns("bounce")));
+    }
+}
+fn stop_bounce(v: &NSView) { unsafe { if let Some(l) = v.layer() { l.removeAllAnimations(); } } }
+
+/// A vivid version of the artwork's average colour, for tinting the bars (once per track).
+fn art_tint(img: &NSImage) -> (f64, f64, f64) {
+    unsafe {
+        let fallback = (1.0, 1.0, 1.0);
+        let Some(tiff) = img.TIFFRepresentation() else { return fallback };
+        let Some(rep) = NSBitmapImageRep::imageRepWithData(&tiff) else { return fallback };
+        let (w, h) = (rep.pixelsWide(), rep.pixelsHigh());
+        if w < 2 || h < 2 { return fallback; }
+        let space = NSColorSpace::sRGBColorSpace();
+        let (mut r, mut g, mut b, mut wsum) = (0.0, 0.0, 0.0, 0.0);
+        for yi in 0..6 { for xi in 0..6 {
+            let x = w * (2 * xi + 1) / 12;
+            let y = h * (2 * yi + 1) / 12;
+            let Some(c) = rep.colorAtX_y(x, y) else { continue };
+            let Some(c) = c.colorUsingColorSpace(&space) else { continue };
+            let wt = 0.15 + c.saturationComponent() * c.brightnessComponent();
+            r += c.redComponent() * wt; g += c.greenComponent() * wt; b += c.blueComponent() * wt; wsum += wt;
+        } }
+        if wsum <= 0.0 { return fallback; }
+        let avg = NSColor::colorWithSRGBRed_green_blue_alpha(r / wsum, g / wsum, b / wsum, 1.0);
+        let (hh, ss, bb) = (avg.hueComponent(), avg.saturationComponent(), avg.brightnessComponent());
+        if ss < 0.12 { return (0.92, 0.92, 0.92); }
+        let v = NSColor::colorWithHue_saturation_brightness_alpha(hh, (ss * 1.25).min(0.85), bb.max(0.82), 1.0);
+        let Some(v) = v.colorUsingColorSpace(&space) else { return fallback };
+        (v.redComponent(), v.greenComponent(), v.blueComponent())
     }
 }
 
@@ -230,24 +349,86 @@ impl Spring {
             self.x += self.v * h;
         }
     }
+    fn settled(&self) -> bool { self.v == 0.0 }
 }
 
-/// Light clean-up so markdown reads nicely as plain text.
-fn tidy(s: &str) -> String {
-    s.replace("**", "").replace("__", "").lines()
-        .map(|l| { let t = l.trim_start(); if t.starts_with("#") { t.trim_start_matches('#').trim_start().to_string() } else { l.to_string() } })
-        .collect::<Vec<_>>().join("\n")
-}
+/// Exponential approach for fades; snaps when close so it settles.
+fn approach(x: &mut f64, to: f64, k: f64) { *x += (to - *x) * k; if (*x - to).abs() < 0.003 { *x = to; } }
 
 // ============================================================================
 // The island
 // ============================================================================
 
-#[derive(PartialEq, Clone, Copy)]
-enum Layout { Idle, Compact, Open }
+#[derive(PartialEq, Clone, Copy, Debug)]
+enum Live { Send, Music, Calendar, Update }
 
-#[derive(Clone, Copy, PartialEq)]
-enum Hit { Cam, Mic, Send, NewChat, Field, Settings }
+#[derive(PartialEq, Clone, Copy, Debug)]
+enum Layout { Idle, Compact(Live), Banner, Prompt, Open }
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Hit { Tab(AppId), Gear, Cam, Mic, Send, Field, Prev, PlayPause, Next, Seek, Art, Notif(usize), Action, Cal(usize), Banner, Skip, Update, Badge }
+
+struct ActionBtn { bg: Retained<NSBox>, label: Label }
+
+struct AskViews {
+    icon: Retained<NSImageView>,
+    field: Retained<NSTextField>,
+    cam: Retained<NSImageView>,
+    mic: Retained<NSImageView>,
+    sendb: Retained<NSImageView>,
+    hint: Label,
+}
+
+struct MusicViews {
+    art: Retained<NSImageView>,
+    art_empty: Retained<NSImageView>,
+    title: Label,
+    artist: Label,
+    prev: Retained<NSImageView>,
+    play: Retained<NSImageView>,
+    next: Retained<NSImageView>,
+    track: Retained<NSBox>,
+    fill: Retained<NSBox>,
+    t_el: Label,
+    t_rem: Label,
+    src: Retained<NSImageView>,
+}
+
+struct NotifRow { icon: Retained<NSImageView>, head: Label, when: Label, title: Label, body: Label }
+struct CalRow { bar: Retained<NSBox>, title: Label, sub: Label, when: Label }
+
+struct CompactViews {
+    icon: Retained<NSImageView>,
+    art: Retained<NSImageView>,
+    ring: Retained<ring::UsageRing>,
+    done: Retained<NSImageView>,
+    bars: Vec<Retained<NSView>>,
+    text: Label,
+    dot: Retained<NSBox>,
+}
+
+struct BannerViews { icon: Retained<NSImageView>, title: Label, body: Label, head: Label }
+
+/// The "update available" prompt that drops from the notch, plus the ear badge in the panel.
+struct UpdateViews {
+    icon: Retained<NSImageView>,
+    title: Label,
+    sub: Label,
+    skip_bg: Retained<NSBox>,
+    skip: Label,
+    go_bg: Retained<NSBox>,
+    go: Label,
+    badge: Retained<NSImageView>,
+    badge_ring: Retained<ring::UsageRing>,
+    /// the same arrow, in the closed notch's right wing when the prompt has tucked away
+    tuck: Retained<NSImageView>,
+}
+
+const UPDATE_BLUE: (f64, f64, f64) = (0.22, 0.52, 1.0);
+
+const NOTIF_ROWS: usize = 3;
+const CAL_ROWS: usize = 3;
+const BARS: usize = 4;
 
 struct Island {
     mtm: MainThreadMarker,
@@ -257,6 +438,11 @@ struct Island {
     settings_rx: Receiver<()>,
     settings_win: Option<settings::SettingsWindow>,
     dock_shown: bool,
+    pacer: pacer::Handle,
+
+    media: media::Media,
+    notifs: notifs::Notifs,
+    cal: calendar::Calendar,
 
     panel: Retained<ask::KeyPanel>,
     shape: Retained<NSBox>,
@@ -267,103 +453,121 @@ struct Island {
     layout: Layout,
     vis_open: f64,
     vis_compact: f64,
+    vis_banner: f64,
     hits: Vec<(NSRect, Hit)>,
-    mouse_was_down: bool,
-    right_was_down: bool,
+    hover_hit: Option<Hit>,
     last_tick: Instant,
     start: Instant,
-    frame_n: u64,
-    vis_cache: (i8, i8, i8),
     last_shape: (f64, f64, f64, f64),
+    /// change caches: (cam attach, send ready, play state, compact badge, music source)
+    cache: [i8; 5],
 
-    // open panel
-    icon: Retained<NSImageView>,
-    field: Retained<NSTextField>,
-    cam: Retained<NSImageView>,
-    mic: Retained<NSImageView>,
-    sendb: Retained<NSImageView>,
-    newchat: Retained<NSImageView>,
+    tab: AppId,
+    tab_in: f64,
+    tab_x: Spring,
+    tabs: Vec<(AppId, Retained<NSImageView>)>,
+    tab_sel: Retained<NSBox>,
+    hover_box: Retained<NSBox>,
     gear: Retained<NSImageView>,
     ring: Retained<ring::UsageRing>,
-    hint: Label,
-    question: Label,
-    status: Label,
-    usage: Label,
-    scroll: Retained<NSScrollView>,
-    text: Retained<NSTextView>,
-    // compact
-    c_icon: Retained<NSImageView>,
-    c_ring: Retained<ring::UsageRing>,
-    c_done: Retained<NSImageView>,
+    enabled: Vec<AppId>,
 
-    // chat state
+    ask: AskViews,
+    music: MusicViews,
+    notif_rows: Vec<NotifRow>,
+    cal_rows: Vec<CalRow>,
+    empty: Label,
+    empty_sub: Label,
+    action: ActionBtn,
+    compact: CompactViews,
+    banner_v: BannerViews,
+    icon_cache: HashMap<String, Option<Retained<NSImage>>>,
+
+    art_version: u64,
+    art_img: Option<Retained<NSImage>>,
+    bars_on: bool,
+
     open: bool,
     pinned: bool,
     want_focus: bool,
+    focus_since: Option<Instant>,
     hover_in: Option<Instant>,
     hover_out: Option<Instant>,
-    key_flag: Rc<Cell<bool>>,
     key_code: Rc<Cell<u8>>,
     prev_app: Option<Retained<NSRunningApplication>>,
     screen_override: Option<bool>,
-    runner: chat::Runner,
-    chat_tx: Sender<(u64, ChatEv)>,
-    chat_rx: Receiver<(u64, ChatEv)>,
-    session: Option<String>,
-    last_activity: Instant,
-    running: bool,
-    unseen: bool,
-    q_text: String,
-    answer: String,
-    shown_answer: String,
-    status_text: String,
+
+    send_target: AppId,
     pending_shot: Option<(Instant, String)>,
-    shot_rx: Option<(std::sync::mpsc::Receiver<bool>, String, String, Instant)>,
+    shot_rx: Option<(Receiver<bool>, String, String, Instant)>,
     job: Option<ask::SendJob>,
     sent_at: Option<Instant>,
     notice: Option<(String, Instant)>,
+
+    banner: Option<(notifs::Notif, Instant)>,
+    cal_live: Option<calendar::Event>,
+
+    updater: updater::Updater,
+    upd: UpdateViews,
+    vis_prompt: f64,
+    /// when the prompt for the current version first showed; after a while it tucks into a small badge
+    prompt_at: Option<Instant>,
+    prompt_tucked: bool,
+    save_at: Option<Instant>,
+
+    chat_tx: Sender<(u64, ChatEv)>,
+    chat_rx: Receiver<(u64, ChatEv)>,
     last_ping: Option<Instant>,
     ping_at: Option<Instant>,
     five: f64,
     week: f64,
-    five_reset: f64,
     time_fmt: Retained<NSDateFormatter>,
+    day_fmt: Retained<NSDateFormatter>,
 }
 
 impl Island {
     fn s(&self) -> f64 { self.settings.expanded_scale }
     fn wing(&self) -> f64 { self.nh + 8.0 }
-    fn pw(&self) -> f64 { 460.0 * self.s() }
-    fn header_top(&self) -> f64 { self.nh + 8.0 * self.s() }
-    fn header_h(&self) -> f64 { 30.0 * self.s() }
-    fn has_convo(&self) -> bool { !self.q_text.is_empty() }
-
-    fn answer_h(&self) -> f64 {
+    fn pw(&self) -> f64 { 500.0 * self.s() }
+    fn tab_step(&self) -> f64 { 30.0 * self.s() }
+    /// Tabs sit in the "ear" left of the notch when they fit; otherwise in a row below it.
+    fn tabs_in_ear(&self) -> bool {
+        let ear = (self.pw() - self.nw) / 2.0 - 18.0 * self.s() - 10.0;
+        self.enabled.len() as f64 * self.tab_step() <= ear
+    }
+    fn show_tabs(&self) -> bool { self.enabled.len() > 1 }
+    fn content_top(&self) -> f64 {
         let s = self.s();
-        if self.shown_answer.is_empty() { return 18.0 * s; }
-        unsafe {
-            let (Some(lm), Some(tc)) = (self.text.layoutManager(), self.text.textContainer()) else { return 60.0 };
-            lm.ensureLayoutForTextContainer(&tc);
-            let used = lm.usedRectForTextContainer(&tc).size.height;
-            (used + 4.0).clamp(18.0 * s, 320.0 * s)
-        }
+        self.nh + 10.0 * s + if self.show_tabs() && !self.tabs_in_ear() { 36.0 * s } else { 0.0 }
     }
 
-    fn open_h(&self) -> f64 {
+    fn content_h(&self) -> f64 {
         let s = self.s();
-        let base = self.header_top() + self.header_h();
-        if self.has_convo() {
-            base + 10.0 * s + 16.0 * s + 6.0 * s + self.answer_h() + 8.0 * s + 14.0 * s + 12.0 * s
-        } else {
-            base + 6.0 * s + 15.0 * s + 12.0 * s
+        if self.enabled.is_empty() { return 64.0 * s; }
+        match self.tab {
+            a if a.is_ai() => 30.0 * s + 6.0 * s + 15.0 * s + 14.0 * s,
+            AppId::Music => 66.0 * s + 16.0 * s,
+            AppId::Notifications => {
+                if self.notifs.access() != notifs::Access::Ok { return 64.0 * s; }
+                let n = self.notifs.recent().len().min(NOTIF_ROWS);
+                if n == 0 { 64.0 * s } else { n as f64 * 50.0 * s + 8.0 * s }
+            }
+            AppId::Calendar => {
+                if self.cal.access() != calendar::Access::Ok { return 64.0 * s; }
+                let n = self.cal.upcoming().len().min(CAL_ROWS);
+                if n == 0 { 64.0 * s } else { n as f64 * 42.0 * s + 10.0 * s }
+            }
+            _ => 64.0 * s,
         }
     }
 
     fn size_of(&self, l: Layout) -> (f64, f64, f64) {
         match l {
             Layout::Idle => (self.nw, self.nh, 9.0),
-            Layout::Compact => (self.nw + 2.0 * self.wing(), self.nh, self.nh / 2.0),
-            Layout::Open => (self.pw(), self.open_h(), 28.0 * self.s()),
+            Layout::Compact(_) => (self.nw + 2.0 * self.wing(), self.nh, self.nh / 2.0),
+            Layout::Banner => ((420.0 * self.s()).min(self.pw()), self.nh + 62.0 * self.s(), 24.0 * self.s()),
+            Layout::Prompt => ((440.0 * self.s()).min(self.pw()), self.nh + 60.0 * self.s(), 24.0 * self.s()),
+            Layout::Open => (self.pw(), self.content_top() + self.content_h(), 30.0 * self.s()),
         }
     }
 
@@ -373,36 +577,104 @@ impl Island {
     }
 
     fn tap(&self) { if self.settings.haptics { if let Some(h) = &self.haptics { h.tap(); } } }
-
-    fn field_text(&self) -> String { unsafe { self.field.stringValue().to_string() } }
-
+    fn field_text(&self) -> String { unsafe { self.ask.field.stringValue().to_string() } }
     fn will_attach(&self) -> bool {
+        if !self.tab.takes_images() { return false; }
         self.screen_override.unwrap_or_else(|| !self.settings.smart_screen || ask::wants_screen(&self.field_text()))
     }
 
+    fn icon_for_bundle(&mut self, bundle: &str) -> Option<Retained<NSImage>> {
+        if let Some(i) = self.icon_cache.get(bundle) { return i.clone(); }
+        let img = unsafe {
+            let ws = NSWorkspace::sharedWorkspace();
+            ws.URLForApplicationWithBundleIdentifier(&ns(bundle)).and_then(|u| u.path()).map(|p| ws.iconForFile(&p))
+        };
+        self.icon_cache.insert(bundle.to_string(), img.clone());
+        img
+    }
+
+    // ---------------- apps / tabs ----------------
+    fn refresh_enabled(&mut self) {
+        self.enabled = self.settings.enabled();
+        let en = self.enabled.clone();
+        let has = |a| en.contains(&a);
+        let (m, n, c) = (has(AppId::Music), has(AppId::Notifications), has(AppId::Calendar));
+        self.media.set_enabled(m);
+        self.notifs.set_enabled(n);
+        self.cal.set_enabled(c);
+        if !self.enabled.contains(&self.tab) {
+            if let Some(t) = self.enabled.first().copied() { self.set_tab(t, false); }
+        }
+        for (a, v) in &self.tabs { if !self.enabled.contains(a) { hide(v); } }
+        if !has(AppId::Claude) { self.ping_at = None; }
+    }
+
+    fn set_tab(&mut self, t: AppId, animate: bool) {
+        if self.tab == t && animate { return; }
+        self.tab = t;
+        self.tab_in = if animate { 0.0 } else { 1.0 };
+        self.hover_hit = None;
+        if t.is_ai() {
+            unsafe { self.ask.field.setPlaceholderString(Some(&ns(t.placeholder()))); }
+            set_app_icon(&self.ask.icon, t);
+            self.cache[0] = -1;
+            self.cache[1] = -1;
+            if self.open { self.want_focus = true; }
+        } else if self.open {
+            unsafe { let _ = self.panel.makeFirstResponder(None); }
+        }
+        if self.open && t == AppId::Calendar && self.cal.access() == calendar::Access::NotAsked { self.cal.request_access(); }
+        if self.settings.last_app != t.key() { self.settings.last_app = t.key().into(); self.settings.save(); }
+        if self.open && t == AppId::Claude { self.maybe_ping(); }
+    }
+
+    fn cycle_tab(&mut self, dir: i32) {
+        let n = self.enabled.len() as i32;
+        if n < 2 { return; }
+        let i = self.enabled.iter().position(|a| *a == self.tab).unwrap_or(0) as i32;
+        let t = self.enabled[((i + dir).rem_euclid(n)) as usize];
+        self.set_tab(t, true);
+        self.tap();
+    }
+
+    fn maybe_ping(&mut self) {
+        if !self.enabled.contains(&AppId::Claude) { return; }
+        if self.last_ping.map(|t| t.elapsed() > Duration::from_secs(240)).unwrap_or(true) {
+            self.last_ping = Some(Instant::now());
+            chat::ping_usage(self.chat_tx.clone(), self.pacer.waker());
+        }
+    }
+
     // ---------------- open / close ----------------
-    /// Hover: slide out with the cursor ready in the text box; slides away when the mouse leaves.
+    /// The tab to open on: whatever the notch is showing right now, else the last one used.
+    fn contextual_tab(&self) -> Option<AppId> {
+        let pick = match self.layout {
+            Layout::Compact(Live::Music) => Some(AppId::Music),
+            Layout::Compact(Live::Calendar) => Some(AppId::Calendar),
+            Layout::Compact(Live::Send) => Some(self.send_target),
+            Layout::Banner => Some(AppId::Notifications),
+            _ => None,
+        };
+        pick.filter(|a| self.enabled.contains(a))
+            .or_else(|| AppId::from_key(&self.settings.last_app).filter(|a| self.enabled.contains(a)))
+            .or(self.enabled.first().copied())
+    }
+
     fn peek(&mut self) {
         if self.open { return; }
-        if self.session.is_some() && self.last_activity.elapsed() > Duration::from_secs(1800) && !self.running {
-            self.new_chat();
-        }
+        if let Some(t) = self.contextual_tab() { self.set_tab(t, false); }
         self.open = true;
         self.pinned = false;
-        self.unseen = false;
         self.screen_override = None;
-        unsafe { self.field.setStringValue(&ns("")); }
-        self.focus_field();
+        self.banner = None;
+        self.take_focus();
+        if self.tab == AppId::Claude { self.maybe_ping(); }
+        if self.tab == AppId::Calendar && self.cal.access() == calendar::Access::NotAsked { self.cal.request_access(); }
     }
 
-    /// Click: same as hover, but it stays open until Esc or a click elsewhere.
-    fn open_panel(&mut self) {
-        if !self.open { self.peek(); }
-        self.pinned = true;
-    }
+    fn open_panel(&mut self) { if !self.open { self.peek(); } self.pinned = true; }
 
-    fn focus_field(&mut self) {
-        self.key_flag.set(true);
+    fn take_focus(&mut self) {
         unsafe {
             let front = NSWorkspace::sharedWorkspace().frontmostApplication();
             let ours = front.as_ref().map(|a| a.processIdentifier() == std::process::id() as i32).unwrap_or(false);
@@ -414,18 +686,22 @@ impl Island {
             self.panel.makeKeyAndOrderFront(None);
         }
         // The field is still hidden while the panel springs open, and macOS won't focus a
-        // hidden view — so focus it on the first frame it's visible (see apply_focus).
-        self.want_focus = true;
+        // hidden view, so focus it on the first frame it's visible (see apply_focus).
+        self.want_focus = self.tab.is_ai();
     }
 
     fn apply_focus(&mut self) {
-        if !self.open { self.want_focus = false; return; }
+        if !self.open || !self.tab.is_ai() { self.want_focus = false; return; }
         unsafe {
-            if self.field.isHidden() { return; }
+            if self.ask.field.isHidden() {
+                // never keep frames running for a field that won't show
+                if self.focus_since.get_or_insert_with(Instant::now).elapsed() > Duration::from_millis(500) { self.want_focus = false; self.focus_since = None; }
+                return;
+            }
+            self.focus_since = None;
             if !self.panel.isKeyWindow() { self.panel.makeKeyAndOrderFront(None); }
-            let editing = self.field.currentEditor().is_some();
-            if !editing { let _ = self.panel.makeFirstResponder(Some(&self.field)); }
-            if let Some(ed) = self.field.currentEditor() {
+            if self.ask.field.currentEditor().is_none() { let _ = self.panel.makeFirstResponder(Some(&self.ask.field)); }
+            if let Some(ed) = self.ask.field.currentEditor() {
                 if let Ok(tv) = ed.downcast::<NSTextView>() { tv.setInsertionPointColor(Some(&NSColor::whiteColor())); }
                 self.want_focus = false;
             }
@@ -438,7 +714,7 @@ impl Island {
         self.hover_in = None;
         self.hover_out = None;
         self.pinned = false;
-        self.key_flag.set(false);
+        self.hover_hit = None;
         unsafe {
             self.panel.setIgnoresMouseEvents(true);
             self.panel.makeFirstResponder(None);
@@ -447,123 +723,156 @@ impl Island {
         }
     }
 
-    fn new_chat(&mut self) {
-        self.runner.cancel();
-        self.session = None;
-        self.running = false;
-        self.q_text.clear();
-        self.answer.clear();
-        self.status_text.clear();
-        self.unseen = false;
-    }
-
     // ---------------- sending ----------------
     fn submit(&mut self) {
+        if !self.tab.is_ai() { return; }
         let text = self.field_text();
         let attach = self.will_attach();
         if text.trim().is_empty() && !attach { return; }
-        unsafe { self.field.setStringValue(&ns("")); }
+        unsafe { self.ask.field.setStringValue(&ns("")); }
         self.screen_override = None;
-        // close without handing focus back — we're about to switch to Claude anyway
-        self.prev_app = None;
+        self.send_target = self.tab;
+        set_app_icon(&self.compact.icon, self.tab);
+        self.prev_app = None; // we're about to switch to the AI app anyway
         self.close_panel();
         if attach {
-            // ScreenCaptureKit leaves the island out of the picture; any permission prompt
-            // belongs to us and stays up until answered — we wait for it (up to 2 min).
+            // ScreenCaptureKit leaves the island out of the picture; a permission prompt
+            // belongs to us and stays up until answered, so we wait for it (up to 2 min).
             self.pending_shot = Some((Instant::now() + Duration::from_millis(120), text));
         } else {
-            self.job = Some(ask::SendJob::new(text, None, self.settings.auto_send));
+            self.job = Some(ask::SendJob::new(self.send_target, text, None, self.settings.auto_send));
         }
     }
 
-    fn start_chat(&mut self, _text: String, _image: Option<String>) {}
-
-    fn chat_rx_pending(&self) -> bool { false } // usage pings are drained on the next full frame
-
-    fn drain_chat(&mut self) {
-        let current = self.runner.current();
-        while let Ok((gen, ev)) = self.chat_rx.try_recv() {
-            let is_usage = matches!(ev, ChatEv::Usage { .. });
-            if gen != current && !is_usage { continue; }
-            match ev {
-                ChatEv::Status(s) => if self.answer.is_empty() || s.starts_with("Looking") { self.status_text = s },
-                ChatEv::Delta(d) => { self.answer.push_str(&d); self.status_text.clear(); }
-                ChatEv::Session(id) => self.session = Some(id),
-                ChatEv::Usage { five, week, five_reset } => {
-                    if five >= 0.0 { self.five = five; }
-                    if week >= 0.0 { self.week = week; }
-                    if five_reset > 0.0 { self.five_reset = five_reset; }
-                    if (self.settings.last_five - self.five).abs() > 0.001 || (self.settings.last_week - self.week).abs() > 0.001 {
-                        self.settings.last_five = self.five;
-                        self.settings.last_week = self.week;
-                        self.settings.save();
-                    }
-                }
-                ChatEv::Done => {
-                    self.running = false;
-                    self.status_text.clear();
-                    self.last_activity = Instant::now();
-                    if !self.open { self.unseen = true; }
-                    self.tap();
-                }
-                ChatEv::Error(e) => {
-                    self.running = false;
-                    self.status_text.clear();
-                    if !self.answer.is_empty() { self.answer.push_str("\n\n"); }
-                    self.answer.push_str(&format!("⚠︎ {e}"));
-                    if e.to_lowercase().contains("session") || e.to_lowercase().contains("resume") { self.session = None; }
+    fn drain_usage(&mut self) {
+        while let Ok((_, ev)) = self.chat_rx.try_recv() {
+            if let ChatEv::Usage { five, week, .. } = ev {
+                if five >= 0.0 { self.five = five; }
+                if week >= 0.0 { self.week = week; }
+                if (self.settings.last_five - self.five).abs() > 0.001 || (self.settings.last_week - self.week).abs() > 0.001 {
+                    self.settings.last_five = self.five;
+                    self.settings.last_week = self.week;
+                    self.settings.save();
                 }
             }
+        }
+    }
+
+    // ---------------- backends ----------------
+    fn poll_backends(&mut self) {
+        if self.media.poll() {
+            let (ver, path) = { let st = self.media.state(); (st.art_version, st.art_path.clone()) };
+            if ver != self.art_version {
+                self.art_version = ver;
+                self.art_img = path.and_then(|p| unsafe { NSImage::initWithContentsOfFile(NSImage::alloc(), &ns(&p)) });
+                let tint = self.art_img.as_ref().map(|i| art_tint(i)).unwrap_or((1.0, 1.0, 1.0));
+                unsafe {
+                    self.music.art.setImage(self.art_img.as_deref());
+                    self.compact.art.setImage(self.art_img.as_deref());
+                }
+                let c = srgb(tint);
+                for b in &self.compact.bars { set_layer_color(b, &c); }
+            }
+        }
+        let fresh = self.notifs.poll();
+        if let Some(n) = fresh.into_iter().last() {
+            if self.settings.notif_banners && !self.open && self.enabled.contains(&AppId::Notifications) {
+                let img = self.icon_for_bundle(&n.bundle);
+                unsafe { self.banner_v.icon.setImage(img.as_deref()); }
+                self.banner = Some((n, Instant::now()));
+                self.tap();
+            }
+        }
+        self.cal.poll();
+        if self.updater.poll() {
+            let st = self.updater.state().clone();
+            if let updater::State::Failed(m) = &st { self.notice = Some((m.clone(), Instant::now())); }
+            if let updater::State::Available { version, .. } = &st {
+                let title = format!("Notch Island {version} is available");
+                self.upd.title.set(&title);
+            }
+            if let updater::State::Available { notes, .. } = &st {
+                let first = notes.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("A new version is ready to install.").to_string();
+                self.upd.sub.set(&first);
+            }
+            if !matches!(st, updater::State::Available { skipped: false, .. }) { self.prompt_at = None; self.prompt_tucked = false; }
+            if let Some(w) = &self.settings_win { w.set_update_status(&self.updater.status_line(), matches!(st, updater::State::Available { .. })); }
+        }
+        if self.updater.should_quit() {
+            settings::cleanup_socket();
+            unsafe { NSApplication::sharedApplication(self.mtm).terminate(None); }
+        }
+    }
+
+    fn update_pending(&self) -> bool { matches!(self.updater.state(), updater::State::Available { .. }) }
+    fn update_busy(&self) -> Option<f64> {
+        match self.updater.state() { updater::State::Downloading(f) => Some(*f), updater::State::Installing => Some(-1.0), _ => None }
+    }
+    fn start_update(&mut self) {
+        self.updater.install();
+        self.prompt_at = None;
+        self.prompt_tucked = false;
+        self.tap();
+    }
+
+    /// An event starting within 10 minutes shows in the closed notch. Returns seconds until this needs checking again.
+    fn update_cal_live(&mut self) -> Option<f64> {
+        if !self.enabled.contains(&AppId::Calendar) { self.cal_live = None; return None; }
+        let now = now_unix();
+        let next = self.cal.upcoming().iter().find(|e| !e.all_day && e.start > now - 60.0).cloned();
+        match next {
+            Some(e) if e.start - now <= 600.0 => {
+                let to_minute = { let left = e.start - now; let r = left.rem_euclid(60.0); if r < 0.5 { 60.0 } else { r } };
+                self.cal_live = Some(e);
+                Some(to_minute)
+            }
+            Some(e) => { self.cal_live = None; Some(e.start - 600.0 - now) }
+            None => { self.cal_live = None; None }
         }
     }
 
     // ---------------- frame ----------------
-    /// Nothing moving and nothing to show: no need to run the full frame 120 times a second.
-    fn is_quiet(&self) -> bool {
-        !self.open && self.layout == Layout::Idle && self.job.is_none() && self.pending_shot.is_none()
-            && self.shot_rx.is_none() && self.notice.is_none() && self.sent_at.is_none() && !self.dock_shown
-            && self.w.v == 0.0 && self.h.v == 0.0 && self.r.v == 0.0 && self.bump.v == 0.0
-            && self.vis_open == 0.0 && self.vis_compact == 0.0 && self.key_code.get() == 0
-    }
-
-    fn tick(&mut self) {
-        self.frame_n = self.frame_n.wrapping_add(1);
-        // idle: check the mouse ~20x a second instead of 120 (keeps hover snappy, costs ~nothing)
-        if self.is_quiet() && self.frame_n % 6 != 0 && self.hover_in.is_none() {
-            let m = unsafe { NSEvent::mouseLocation() };
-            let z = self.frame_at(self.nw, self.nh);
-            let near = m.x >= z.origin.x - 2.0 && m.x <= z.origin.x + z.size.width + 2.0 && m.y >= z.origin.y - 2.0;
-            let pressed = unsafe { NSEvent::pressedMouseButtons() } != 0;
-            if !near && !pressed && ACTIONS.with(|a| a.borrow().is_empty()) && self.chat_rx_pending() == false {
-                self.last_tick = Instant::now();
-                return;
-            }
-        }
+    fn tick(&mut self) -> Wants {
         let now = Instant::now();
         let dt = now.duration_since(self.last_tick).as_secs_f64().clamp(0.001, 0.05);
         self.last_tick = now;
+        let mut later = f64::INFINITY; // seconds until something time-based needs a tick
+        let mut soon = |t: f64| { if t < later { later = t; } };
 
         // settings
         let actions: Vec<isize> = ACTIONS.with(|a| a.borrow_mut().drain(..).collect());
         if !actions.is_empty() { self.handle_settings(actions); }
         while self.settings_rx.try_recv().is_ok() { self.open_settings(); }
-        if self.dock_shown && self.settings_win.as_ref().map(|w| !w.is_visible()).unwrap_or(true) {
-            self.handle_settings(vec![]);
-            unsafe { NSApplication::sharedApplication(self.mtm).setActivationPolicy(NSApplicationActivationPolicy::Accessory); }
-            self.dock_shown = false;
+        if self.dock_shown {
+            if self.settings_win.as_ref().map(|w| !w.is_visible()).unwrap_or(true) {
+                self.handle_settings(vec![]);
+                unsafe { NSApplication::sharedApplication(self.mtm).setActivationPolicy(NSApplicationActivationPolicy::Accessory); }
+                self.dock_shown = false;
+            } else { soon(1.0); } // notice the window closing (no close callback wired)
         }
 
         // keys from the panel
-        match self.key_code.replace(0) { 1 => self.submit(), 2 => self.close_panel(), _ => {} }
+        match self.key_code.replace(0) {
+            1 => self.submit(),
+            2 => self.close_panel(),
+            3 => self.cycle_tab(1),
+            4 => self.cycle_tab(-1),
+            5 => { if self.tab == AppId::Music { self.media.command(media::Cmd::PlayPause); } }
+            k @ 10..=18 => { if let Some(&t) = self.enabled.get((k - 10) as usize) { self.set_tab(t, true); self.tap(); } }
+            _ => {}
+        }
 
-        // pending screenshot
+        self.poll_backends();
+        self.drain_usage();
+
+        // screenshot + send job
         if let Some((at, _)) = &self.pending_shot {
-            if Instant::now() >= *at {
+            if now >= *at {
                 let (_, text) = self.pending_shot.take().unwrap();
                 let path = format!("/tmp/dynamic-island-{}.png", std::process::id());
-                let rx = ask::capture_async(path.clone());
-                self.shot_rx = Some((rx, text, path, Instant::now()));
-            }
+                let rx = ask::capture_async(path.clone(), self.pacer.waker());
+                self.shot_rx = Some((rx, text, path, now));
+            } else { soon(at.duration_since(now).as_secs_f64()); }
         }
         let shot_result = match &self.shot_rx {
             Some((rx, _, _, started)) => match rx.try_recv() {
@@ -576,49 +885,31 @@ impl Island {
         };
         if let Some(ok) = shot_result {
             let (_, text, path, _) = self.shot_rx.take().unwrap();
-            if !ok {
-                self.notice = Some(("Couldn't capture the screen — check Screen Recording for Dynamic Island. Sent as text.".into(), Instant::now()));
-            }
-            self.job = Some(ask::SendJob::new(text, if ok { Some(path) } else { None }, self.settings.auto_send));
+            if !ok { self.notice = Some(("Couldn't capture the screen. Check Screen Recording for Dynamic Island. Sent as text.".into(), now)); }
+            self.job = Some(ask::SendJob::new(self.send_target, text, if ok { Some(path) } else { None }, self.settings.auto_send));
         }
-
-        self.drain_chat();
-
         if let Some(job) = &mut self.job {
             job.advance();
             if job.done() {
-                if let Some(n) = job.notice.take() { self.notice = Some((n, Instant::now())); } else { self.sent_at = Some(Instant::now()); self.tap(); }
+                if let Some(n) = job.notice.take() { self.notice = Some((n, now)); } else { self.sent_at = Some(now); self.tap(); }
                 self.job = None;
-                self.ping_at = Some(Instant::now() + Duration::from_secs(25)); // usage after Claude has answered a bit
+                if self.send_target == AppId::Claude { self.ping_at = Some(now + Duration::from_secs(25)); }
             }
         }
-        if self.notice.as_ref().map(|(_, t)| t.elapsed() > Duration::from_secs(7)).unwrap_or(false) { self.notice = None; }
-        if self.sent_at.map(|t| t.elapsed() > Duration::from_millis(1800)).unwrap_or(false) { self.sent_at = None; }
-        let ping_due = self.ping_at.map(|t| Instant::now() >= t).unwrap_or(false)
-            || (self.open && self.last_ping.map(|t| t.elapsed() > Duration::from_secs(240)).unwrap_or(true));
-        if ping_due {
-            self.ping_at = None;
-            self.last_ping = Some(Instant::now());
-            chat::ping_usage(self.chat_tx.clone());
+        let mut expire = |t: Option<Instant>, d: f64| -> bool {
+            match t { Some(t) => { let left = d - t.elapsed().as_secs_f64(); if left <= 0.0 { true } else { soon(left); false } } None => false }
+        };
+        if expire(self.notice.as_ref().map(|n| n.1), 7.0) { self.notice = None; }
+        if expire(self.sent_at, 1.8) { self.sent_at = None; }
+        if expire(self.banner.as_ref().map(|b| b.1), 5.0) { self.banner = None; }
+        if let Some(t) = self.ping_at {
+            if now >= t { self.ping_at = None; self.last_ping = None; self.maybe_ping(); } else { soon(t.duration_since(now).as_secs_f64()); }
         }
-
-        // text view content
-        if self.answer != self.shown_answer {
-            self.shown_answer = self.answer.clone();
-            unsafe {
-                self.text.setString(&ns(&tidy(&self.shown_answer)));
-                self.text.setTextColor(Some(&NSColor::whiteColor()));
-                self.text.setFont(Some(&NSFont::systemFontOfSize(13.5 * self.s())));
-                if self.running {
-                    let len = self.text.string().length();
-                    self.text.scrollRangeToVisible(NSRange::new(len, 0));
-                }
-            }
-        }
+        if let Some(t) = self.update_cal_live() { soon(t.max(1.0)); }
 
         // hover: peek out, slide away when the mouse leaves (unless pinned by a click)
+        let mouse = unsafe { NSEvent::mouseLocation() };
         {
-            let mouse = unsafe { NSEvent::mouseLocation() };
             let (zw, zh, _) = self.size_of(if self.open { Layout::Open } else { self.layout });
             let z = self.frame_at(zw, zh);
             let pad = if self.open { 12.0 } else { 2.0 };
@@ -627,27 +918,58 @@ impl Island {
             if over {
                 self.hover_out = None;
                 let since = *self.hover_in.get_or_insert(now);
-                if !self.open && since.elapsed() > Duration::from_millis(130) { self.peek(); }
+                if !self.open {
+                    let left = 0.13 - since.elapsed().as_secs_f64();
+                    if left <= 0.0 { self.peek(); } else { soon(left); }
+                }
             } else {
                 self.hover_in = None;
-                if self.open && !self.pinned && !self.field_text().trim().is_empty() { self.pinned = true; }
+                if self.open && !self.pinned && self.tab.is_ai() && !self.field_text().trim().is_empty() { self.pinned = true; }
                 if self.open && !self.pinned {
                     let since = *self.hover_out.get_or_insert(now);
-                    if since.elapsed() > Duration::from_millis(220) { self.close_panel(); }
+                    let left = 0.22 - since.elapsed().as_secs_f64();
+                    if left <= 0.0 { self.close_panel(); } else { soon(left); }
                 }
             }
         }
 
+        // update prompt: drops down once per version, tucks into a small badge after 25 s if ignored
+        let wants_prompt = matches!(self.updater.state(), updater::State::Available { skipped: false, .. }) && !self.open && !self.prompt_tucked;
+        if wants_prompt {
+            let at = *self.prompt_at.get_or_insert(now);
+            let left = 25.0 - at.elapsed().as_secs_f64();
+            if left <= 0.0 && !self.hover_in.is_some() { self.prompt_tucked = true; } else { soon(left.max(0.5)); }
+        }
+        let prompt = wants_prompt && !self.prompt_tucked;
+        let music_live = self.settings.music_live && self.enabled.contains(&AppId::Music) && self.media.state().playing;
         self.layout = if self.open { Layout::Open }
-            else if self.job.is_some() || self.pending_shot.is_some() || self.shot_rx.is_some() || self.sent_at.is_some() || self.notice.is_some() { Layout::Compact }
+            else if self.job.is_some() || self.pending_shot.is_some() || self.shot_rx.is_some() || self.sent_at.is_some() || self.notice.is_some() { Layout::Compact(Live::Send) }
+            else if self.banner.is_some() { Layout::Banner }
+            else if self.update_busy().is_some() { Layout::Compact(Live::Update) }
+            else if prompt { Layout::Prompt }
+            else if self.cal_live.is_some() { Layout::Compact(Live::Calendar) }
+            else if music_live { Layout::Compact(Live::Music) }
+            else if self.prompt_tucked && matches!(self.updater.state(), updater::State::Available { skipped: false, .. }) { Layout::Compact(Live::Update) }
             else { Layout::Idle };
+
+        // the prompt and banner sit over the menu bar: catch their clicks so they don't fall through
+        // (non-activating panel, so this never steals focus); otherwise only the open panel takes the mouse
+        let want_mouse = self.open || matches!(self.layout, Layout::Prompt | Layout::Banner);
+        unsafe { if self.panel.ignoresMouseEvents() == want_mouse { self.panel.setIgnoresMouseEvents(!want_mouse); } }
+
+        // the pacer wakes us for mouse activity around whatever the island currently occupies
+        {
+            let (zw, zh, _) = self.size_of(self.layout);
+            let z = self.frame_at(zw.max(self.w.x), zh.max(self.h.x));
+            self.pacer.set_zone(z);
+            self.pacer.set_zone_click_outside(self.open);
+        }
 
         let (tw, th, tr) = self.size_of(self.layout);
         let closing = th < self.h.x - 0.5;
         if closing {
             // content fades first (see vis_open below), then the shape tucks back with a soft bounce
-            let delay = self.vis_open > 0.35;
-            if !delay {
+            if self.vis_open <= 0.35 && self.vis_banner <= 0.35 && self.vis_prompt <= 0.35 {
                 self.w.step(tw, dt, 0.36, 0.74);
                 self.h.step(th, dt, 0.34, 0.80);
                 self.r.step(tr, dt, 0.34, 0.95);
@@ -669,163 +991,478 @@ impl Island {
             if cur.size.width != f.size.width || cur.size.height != f.size.height || cur.origin.x != f.origin.x || cur.origin.y != f.origin.y {
                 self.panel.setFrame_display(f, true);
             }
-            let key = ((0.14 * self.vis_open.max(if self.layout == Layout::Open { smooth(0.3, 1.0, p) } else { 0.0 })) * 100.0).round() / 100.0;
+            let big = matches!(self.layout, Layout::Open | Layout::Banner | Layout::Prompt);
+            let key = ((0.14 * self.vis_open.max(self.vis_banner).max(self.vis_prompt).max(if big { smooth(0.3, 1.0, p) } else { 0.0 })) * 100.0).round() / 100.0;
             let shape_now = (W, H, (R * 2.0).round() / 2.0, key);
             if shape_now != self.last_shape {
                 self.last_shape = shape_now;
                 self.shape.setFrame(rect(0.0, 0.0, W, H + R));
                 if (self.shape.cornerRadius() - R).abs() > 0.1 { self.shape.setCornerRadius(R); }
                 self.shape.setBorderWidth(if key > 0.01 { 1.0 } else { 0.0 });
-                if key > 0.01 { self.shape.setBorderColor(&NSColor::colorWithWhite_alpha(1.0, key)); }
+                if key > 0.01 { self.shape.setBorderColor(&white(key)); }
             }
         }
 
-        let k = if self.layout == Layout::Open { 1.0 - (-dt * 16.0).exp() } else { 1.0 - (-dt * 26.0).exp() };
-        let to = (self.layout == Layout::Open) as i32 as f64;
-        let tc = (self.layout == Layout::Compact) as i32 as f64;
-        self.vis_open += (to - self.vis_open) * k;
-        self.vis_compact += (tc - self.vis_compact) * k;
-        if (self.vis_open - to).abs() < 0.003 { self.vis_open = to; }
-        if (self.vis_compact - tc).abs() < 0.003 { self.vis_compact = tc; }
+        let fast = 1.0 - (-dt * 26.0).exp();
+        let k_open = if self.layout == Layout::Open { 1.0 - (-dt * 16.0).exp() } else { fast };
+        let k_ban = if self.layout == Layout::Banner { 1.0 - (-dt * 14.0).exp() } else { fast };
+        approach(&mut self.vis_open, (self.layout == Layout::Open) as i32 as f64, k_open);
+        approach(&mut self.vis_compact, matches!(self.layout, Layout::Compact(_)) as i32 as f64, fast);
+        approach(&mut self.vis_banner, (self.layout == Layout::Banner) as i32 as f64, k_ban);
+        approach(&mut self.tab_in, 1.0, 1.0 - (-dt * 18.0).exp());
+        let k_pr = if self.layout == Layout::Prompt { 1.0 - (-dt * 14.0).exp() } else { fast };
+        approach(&mut self.vis_prompt, (self.layout == Layout::Prompt) as i32 as f64, k_pr);
 
         self.hits.clear();
-        self.layout_open(W, H, if self.layout == Layout::Open { p } else { 1.0 });
+        self.layout_open(W, H, if self.layout == Layout::Open { p } else { 1.0 }, dt);
         self.layout_compact(W, H);
+        self.layout_banner(W, H, if self.layout == Layout::Banner { p } else { 1.0 });
+        self.layout_prompt(W, H, if self.layout == Layout::Prompt { p } else { 1.0 });
         if self.want_focus { self.apply_focus(); }
 
-        // clicks (we poll the mouse so the island never blocks the menu bar)
-        let mouse = unsafe { NSEvent::mouseLocation() };
-        let buttons = unsafe { NSEvent::pressedMouseButtons() };
-        let (down, right) = (buttons & 1 == 1, buttons & 2 == 2);
+        // pointer: hover highlight + clicks (the pacer queues clicks, so quick ones are never missed)
         let actual = self.frame_at(W, H);
-        let inside = mouse.x >= actual.origin.x && mouse.x <= actual.origin.x + actual.size.width && mouse.y >= actual.origin.y - 1.0;
-        if down && !self.mouse_was_down {
-            if inside { self.on_click(mouse, actual); }
+        let local = |pt: NSPoint| (pt.x - actual.origin.x, (actual.origin.y + actual.size.height) - pt.y);
+        let (lx, ly) = local(mouse);
+        self.hover_hit = if self.open || self.layout == Layout::Prompt { self.hits.iter().find(|(r, _)| in_rect(r, lx, ly)).map(|(_, h)| *h) } else { None };
+        self.layout_hover(H);
+        for ev in self.pacer.take_events() {
+            if ev.kind != pacer::MouseKind::LeftDown { continue; }
+            let inside = ev.at.x >= actual.origin.x && ev.at.x <= actual.origin.x + actual.size.width && ev.at.y >= actual.origin.y - 1.0;
+            if inside { let (x, y) = local(ev.at); self.on_click(x, y); }
             else if self.open { self.close_panel(); }
         }
-        self.mouse_was_down = down;
-        self.right_was_down = right;
+
+        // music progress ticks once a second, only while it's on screen
+        if self.open && self.tab == AppId::Music && self.media.state().playing {
+            let st = self.media.state();
+            let pos = st.position + (now_unix() - st.position_at);
+            soon((1.0 - pos.fract()).max(0.05));
+        }
+
+        // ---- what do we need next? ----
+        let moving = !(self.w.settled() && self.h.settled() && self.r.settled() && self.bump.settled() && self.tab_x.settled())
+            || ![0.0, 1.0].contains(&self.vis_open) || ![0.0, 1.0].contains(&self.vis_compact)
+            || ![0.0, 1.0].contains(&self.vis_banner) || ![0.0, 1.0].contains(&self.vis_prompt) || self.tab_in < 1.0 || self.want_focus;
+        if moving { return Wants::Frame; }
+        if let Some(t) = self.job.as_ref().and_then(|j| j.next_at()) { soon(t.saturating_duration_since(now).as_secs_f64()); }
+        // spinners (sending, installing) only last a few seconds: 30 fps is plenty for a 9 pt wheel
+        let spinning = ((self.job.is_some() || self.shot_rx.is_some() || self.pending_shot.is_some()) && self.vis_compact > 0.0)
+            || self.update_busy() == Some(-1.0);
+        if spinning { soon(1.0 / 30.0); }
+        if let Some(t) = self.save_at {
+            let left = t.saturating_duration_since(now).as_secs_f64();
+            if left <= 0.0 { self.save_at = None; self.settings.save(); } else { soon(left); }
+        } // the send job steps every ~80 ms; the spinner repaints with it
+        if later.is_finite() { Wants::After(Duration::from_secs_f64(later.clamp(0.008, 3600.0))) } else { Wants::Idle }
     }
 
-    fn layout_open(&mut self, W: f64, H: f64, p: f64) {
+    fn layout_tabs(&mut self, W: f64, H: f64, d: f64, dt: f64) {
+        let s = self.s();
+        let pw = self.pw();
+        let el = (W - pw) / 2.0;
+        let show = self.show_tabs() && d > 0.01;
+        let step = self.tab_step();
+        let ic = 20.0 * s;
+        let (x0, y) = if self.tabs_in_ear() {
+            (el + 16.0 * s, (self.nh - step) / 2.0 + 1.0)
+        } else {
+            let total = self.enabled.len() as f64 * step;
+            (el + (pw - total) / 2.0, self.nh + 6.0 * s)
+        };
+        let sel_i = self.enabled.iter().position(|a| *a == self.tab).unwrap_or(0) as f64;
+        let target = x0 + sel_i * step;
+        if !show { self.tab_x = Spring { x: target, v: 0.0 }; } else { self.tab_x.step(target, dt, 0.30, 0.78); }
+        place(&self.tab_sel, self.tab_x.x + 1.0, y + 1.0, step - 2.0, step - 2.0, H, if show { d } else { 0.0 });
+        for i in 0..self.enabled.len() {
+            let a = self.enabled[i];
+            let Some((_, v)) = self.tabs.iter().find(|t| t.0 == a) else { continue };
+            let x = x0 + i as f64 * step;
+            let sel = a == self.tab;
+            let hov = self.hover_hit == Some(Hit::Tab(a));
+            place(v, x + (step - ic) / 2.0, y + (step - ic) / 2.0, ic, ic, H, if show { d * if sel || hov { 1.0 } else { 0.5 } } else { 0.0 });
+            if show && d > 0.5 { self.hits.push((rect(x, y, step, step), Hit::Tab(a))); }
+        }
+    }
+
+    fn layout_open(&mut self, W: f64, H: f64, p: f64, dt: f64) {
         let s = self.s();
         let d = self.vis_open * smooth(0.55, 1.0, p);
         let pw = self.pw();
         let el = (W - pw) / 2.0;
-        let m = 16.0 * s;
-        let top = self.header_top();
-        let hh = self.header_h();
-        let icon = 22.0 * s;
-        let btn = 20.0 * s;
-        let gap = 10.0 * s;
+        let m = 18.0 * s;
+        let top = self.content_top();
+        let tab = self.tab;
+        let fade = d * smooth(0.0, 1.0, self.tab_in);
 
-        let gs = 17.0 * s;
-        place(&self.gear, el + m, top + (hh - gs) / 2.0, gs, gs, H, d * 0.75);
-        let ix = el + m + gs + 10.0 * s;
-        place(&self.icon, ix, top + (hh - icon) / 2.0, icon, icon, H, d);
-        let ring_x = el + pw - m - 18.0 * s;
-        let send_x = ring_x - gap - 4.0 * s - btn;
-        let mic_x = send_x - gap - btn;
-        let cam_x = mic_x - gap - btn;
-        let new_x = cam_x - gap - btn;
-        let show_new = false;
-        let fx = ix + icon + 10.0 * s;
-        let fw = (if show_new { new_x } else { cam_x }) - 8.0 * s - fx;
+        self.layout_tabs(W, H, d, dt);
 
-        unsafe {
-            let want = 15.0 * s;
-            if self.field.font().map(|f| (f.pointSize() - want).abs() > 0.1).unwrap_or(true) {
-                self.field.setFont(Some(&NSFont::systemFontOfSize_weight(want, NSFontWeightMedium)));
-            }
-
-        }
-        place(&self.field, fx, top + (hh - 22.0 * s) / 2.0, fw.max(60.0), 22.0 * s, H, d);
-
-        let attach = self.will_attach();
-        let orange = srgb(ORANGE.0, ORANGE.1, ORANGE.2);
-        let ready = !self.field_text().trim().is_empty() || attach;
-        if self.vis_cache.0 != attach as i8 {
-            self.vis_cache.0 = attach as i8;
-            unsafe {
-                let cam_c = if attach { orange.clone() } else { NSColor::colorWithWhite_alpha(0.42, 1.0) };
-                self.cam.setContentTintColor(Some(&cam_c));
-            }
-            set_symbol(&self.cam, if attach { "camera.viewfinder" } else { "camera.metering.none" });
-        }
-        if self.vis_cache.1 != ready as i8 {
-            self.vis_cache.1 = ready as i8;
-            unsafe {
-                let send_c = if ready { orange } else { NSColor::colorWithWhite_alpha(0.35, 1.0) };
-                self.sendb.setContentTintColor(Some(&send_c));
-            }
-        }
-
-        let by = top + (hh - btn) / 2.0;
-        place(&self.newchat, new_x, by, btn, btn, H, if show_new { d * 0.85 } else { 0.0 });
-        place(&self.cam, cam_x, by, btn, btn, H, d);
-        place(&self.mic, mic_x, by, btn, btn, H, d);
-        place(&self.sendb, send_x, by, btn, btn, H, d);
-
-        // usage wheel
-        let rs = 18.0 * s;
+        // right ear: settings gear, and the Claude usage wheel
+        let gs = 16.0 * s;
+        let gx = el + pw - m - gs;
+        let gy = (self.nh - gs) / 2.0 + 1.0;
+        place(&self.gear, gx, gy, gs, gs, H, d * if self.hover_hit == Some(Hit::Gear) { 1.0 } else { 0.6 });
+        let rs = 16.0 * s;
         self.ring.set_spin(-1.0);
         self.ring.set_pct(self.five);
-        place(&self.ring, ring_x, top + (hh - rs) / 2.0, rs, rs, H, d);
+        let ring_on = tab == AppId::Claude;
+        place(&self.ring, gx - 12.0 * s - rs, (self.nh - rs) / 2.0 + 1.0, rs, rs, H, if ring_on { d } else { 0.0 });
+        if d > 0.5 { self.hits.push((rect(gx - 7.0, gy - 7.0, gs + 14.0, gs + 14.0), Hit::Gear)); }
+        // update badge: a skipped (or ignored) update stays one click away
+        let bx = gx - 12.0 * s - rs - if ring_on { 12.0 * s + rs } else { 0.0 };
+        let by = (self.nh - rs) / 2.0 + 1.0;
+        let busy = self.update_busy();
+        let pending = self.update_pending();
+        let hov = self.hover_hit == Some(Hit::Badge);
+        place(&self.upd.badge, bx, by, rs, rs, H, if pending && busy.is_none() { d * if hov { 1.0 } else { 0.85 } } else { 0.0 });
+        if let Some(f) = busy { self.upd.badge_ring.set_spin(if f < 0.0 { (self.start.elapsed().as_secs_f64() * 300.0) % 360.0 } else { -1.0 }); self.upd.badge_ring.set_pct(f.max(0.02)); }
+        place(&self.upd.badge_ring, bx, by, rs, rs, H, if busy.is_some() { d } else { 0.0 });
+        if pending && busy.is_none() && d > 0.5 { self.hits.push((rect(bx - 6.0, by - 6.0, rs + 12.0, rs + 12.0), Hit::Badge)); }
 
-        let five_txt = if self.five >= 0.0 { format!("{:.0}%", self.five * 100.0) } else { "—".into() };
-        let week_txt = if self.week >= 0.0 { format!("{:.0}%", self.week * 100.0) } else { "—".into() };
-        let reset = if self.five_reset > 0.0 {
-            unsafe { format!(" · resets {}", self.time_fmt.stringFromDate(&NSDate::dateWithTimeIntervalSince1970(self.five_reset))) }
-        } else { String::new() };
-        let usage_line = format!("Usage: 5-hour {five_txt} · weekly {week_txt}{reset}");
-
-        let below = top + hh;
-        if self.has_convo() {
-            self.question.set_size(12.0 * s);
-            let q = format!("You: {}", self.q_text);
-            self.question.set(&q);
-            place(&self.question.v, el + m, below + 10.0 * s, pw - 2.0 * m, 16.0 * s, H, d * 0.9);
-            let ay = below + 10.0 * s + 16.0 * s + 6.0 * s;
-            let ah = self.answer_h();
-            let st = self.status_text.clone();
-            self.status.set_size(13.0 * s);
-            self.status.set(&st);
-            let show_status = self.shown_answer.is_empty() && !st.is_empty();
-            place(&self.status.v, el + m, ay, pw - 2.0 * m, 18.0 * s, H, if show_status { d } else { 0.0 });
-            place(&self.scroll, el + m - 2.0, ay, pw - 2.0 * m + 4.0, ah, H, if show_status { 0.0 } else { d });
-            unsafe {
-                let tw = pw - 2.0 * m;
-                let f = self.text.frame();
-                if (f.size.width - tw).abs() > 0.5 { self.text.setFrame(rect(0.0, 0.0, tw, f.size.height.max(ah))); }
-            }
-            self.usage.set_size(10.5 * s);
-            self.usage.set(&usage_line);
-            place(&self.usage.v, el + m, ay + ah + 8.0 * s, pw - 2.0 * m, 14.0 * s, H, d * 0.8);
-            place(&self.hint.v, 0.0, 0.0, 1.0, 1.0, H, 0.0);
-        } else {
-            let hint = match &self.notice {
-                Some((n, _)) => n.clone(),
-                None => format!("{}  ·  ⏎ sends to Claude  ·  {}",
-                    if attach { "Screen attached" } else { "Text only" }, usage_line.replace("Usage: ", "")),
-            };
-            self.hint.set_size(11.0 * s);
-            self.hint.set(&hint);
-            place(&self.hint.v, fx, below + 6.0 * s, pw - (fx - el) - m, 15.0 * s, H, d * 0.9);
-            place(&self.question.v, 0.0, 0.0, 1.0, 1.0, H, 0.0);
-            place(&self.status.v, 0.0, 0.0, 1.0, 1.0, H, 0.0);
-            place(&self.scroll, 0.0, 0.0, 1.0, 1.0, H, 0.0);
-            place(&self.usage.v, 0.0, 0.0, 1.0, 1.0, H, 0.0);
+        if self.enabled.is_empty() {
+            self.hide_ai(H); self.hide_music(H); self.hide_notifs(H); self.hide_cal(H);
+            self.layout_empty(el, top, pw, H, d, "No apps in your island yet", "Pick the apps you want in Settings.", Some("Open Settings"));
+            return;
         }
 
-        if d > 0.5 {
+        if tab.is_ai() { self.layout_ask(el, top, pw, H, fade); } else { self.hide_ai(H); }
+        if tab == AppId::Music { self.layout_music(el, top, pw, H, fade); } else { self.hide_music(H); }
+        let mut generic = false;
+        if tab == AppId::Notifications { generic = self.layout_notifs(el, top, pw, H, fade); } else { self.hide_notifs(H); }
+        if tab == AppId::Calendar { generic = self.layout_cal(el, top, pw, H, fade); } else { self.hide_cal(H); }
+        if !generic { self.hide_generic(H); }
+    }
+
+    fn layout_ask(&mut self, el: f64, top: f64, pw: f64, H: f64, a: f64) {
+        let s = self.s();
+        let m = 18.0 * s;
+        let tab = self.tab;
+        let hh = 30.0 * s;
+        let icon = 22.0 * s;
+        let btn = 20.0 * s;
+        let gap = 12.0 * s;
+        let ix = el + m;
+        place(&self.ask.icon, ix, top + (hh - icon) / 2.0, icon, icon, H, a);
+        let send_x = el + pw - m - btn;
+        let mic_x = send_x - gap - btn;
+        let cam_x = mic_x - gap - btn;
+        let fx = ix + icon + 10.0 * s;
+        let fw = cam_x - 10.0 * s - fx;
+        unsafe {
+            let want = 15.0 * s;
+            if self.ask.field.font().map(|f| (f.pointSize() - want).abs() > 0.1).unwrap_or(true) {
+                self.ask.field.setFont(Some(&NSFont::systemFontOfSize_weight(want, NSFontWeightMedium)));
+            }
+        }
+        place(&self.ask.field, fx, top + (hh - 22.0 * s) / 2.0, fw.max(60.0), 22.0 * s, H, a);
+        let attach = self.will_attach();
+        let ready = !self.field_text().trim().is_empty() || attach;
+        let accent = srgb(tab.accent());
+        if self.cache[0] != attach as i8 {
+            self.cache[0] = attach as i8;
+            let c = if attach { accent.clone() } else { unsafe { NSColor::colorWithWhite_alpha(0.42, 1.0) } };
+            unsafe { self.ask.cam.setContentTintColor(Some(&c)); }
+            set_symbol(&self.ask.cam, if attach { "camera.viewfinder" } else { "camera.metering.none" });
+        }
+        if self.cache[1] != ready as i8 {
+            self.cache[1] = ready as i8;
+            let c = if ready { accent } else { unsafe { NSColor::colorWithWhite_alpha(0.32, 1.0) } };
+            unsafe { self.ask.sendb.setContentTintColor(Some(&c)); }
+        }
+        let by = top + (hh - btn) / 2.0;
+        place(&self.ask.cam, cam_x, by, btn, btn, H, if tab.takes_images() { a } else { 0.0 });
+        place(&self.ask.mic, mic_x, by, btn, btn, H, a);
+        place(&self.ask.sendb, send_x, by, btn, btn, H, a);
+
+        let hint = match &self.notice {
+            Some((n, _)) => n.clone(),
+            None => {
+                let mut h = if tab.takes_images() { format!("{}  ·  {}", if attach { "Screen attached" } else { "Text only" }, ask::send_target_hint(tab)) } else { ask::send_target_hint(tab).to_string() };
+                if tab == AppId::Claude && self.five >= 0.0 {
+                    h.push_str(&format!("  ·  5-hour {:.0}%", self.five * 100.0));
+                    if self.week >= 0.0 { h.push_str(&format!(" · week {:.0}%", self.week * 100.0)); }
+                }
+                h
+            }
+        };
+        self.ask.hint.set_size(11.0 * s);
+        self.ask.hint.set(&hint);
+        place(&self.ask.hint.v, fx, top + hh + 6.0 * s, pw - (fx - el) - m, 15.0 * s, H, a * 0.9);
+        if a > 0.5 {
             let pad = 6.0 * s;
-            let hb = |x: f64| rect(x - pad, top - pad, btn + 2.0 * pad, hh + 2.0 * pad);
-            if show_new { self.hits.push((hb(new_x), Hit::NewChat)); }
-            self.hits.push((hb(cam_x), Hit::Cam));
+            let hb = |x: f64| rect(x - pad, by - pad, btn + 2.0 * pad, btn + 2.0 * pad);
+            if tab.takes_images() { self.hits.push((hb(cam_x), Hit::Cam)); }
             self.hits.push((hb(mic_x), Hit::Mic));
             self.hits.push((hb(send_x), Hit::Send));
             self.hits.push((rect(fx, top - 4.0, fw, hh + 8.0), Hit::Field));
-            self.hits.push((rect(el + m - pad, top - pad, gs + 2.0 * pad, hh + 2.0 * pad), Hit::Settings));
+        }
+    }
+
+    fn hide_ai(&self, H: f64) {
+        for v in [&*self.ask.icon as &NSView, &self.ask.field, &self.ask.cam, &self.ask.mic, &self.ask.sendb, &self.ask.hint.v] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+    }
+    fn hide_music(&self, H: f64) {
+        let m = &self.music;
+        for v in [&*m.art as &NSView, &m.art_empty, &m.title.v, &m.artist.v, &m.prev, &m.play, &m.next, &m.track, &m.fill, &m.t_el.v, &m.t_rem.v, &m.src] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+    }
+    fn hide_notifs(&self, H: f64) {
+        for r in &self.notif_rows { for v in [&*r.icon as &NSView, &r.head.v, &r.when.v, &r.title.v, &r.body.v] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); } }
+    }
+    fn hide_cal(&self, H: f64) {
+        for r in &self.cal_rows { for v in [&*r.bar as &NSView, &r.title.v, &r.sub.v, &r.when.v] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); } }
+    }
+    fn hide_generic(&self, H: f64) {
+        for v in [&*self.empty.v as &NSView, &self.empty_sub.v, &self.action.bg, &self.action.label.v] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+    }
+
+    /// Empty / permission state: title, subtitle and an optional pill button on the right.
+    fn layout_empty(&mut self, el: f64, top: f64, pw: f64, H: f64, a: f64, title: &str, sub: &str, button: Option<&str>) {
+        let s = self.s();
+        let m = 18.0 * s;
+        self.empty.set_size(13.0 * s);
+        self.empty.set(title);
+        self.empty_sub.set_size(11.5 * s);
+        self.empty_sub.set(sub);
+        let bw = if button.is_some() { 140.0 * s } else { 0.0 };
+        let tw = pw - 2.0 * m - bw - 12.0 * s;
+        let y = top + 6.0 * s;
+        place(&self.empty.v, el + m, y, tw, 18.0 * s, H, a);
+        place(&self.empty_sub.v, el + m, y + 20.0 * s, tw, 16.0 * s, H, a * 0.9);
+        match button {
+            Some(b) => {
+                self.action.label.set_size(12.0 * s);
+                self.action.label.set(b);
+                let bh = 28.0 * s;
+                let (bx, by) = (el + pw - m - bw, y + 4.0 * s);
+                unsafe { if (self.action.bg.cornerRadius() - bh / 2.0).abs() > 0.1 { self.action.bg.setCornerRadius(bh / 2.0); } }
+                let hov = self.hover_hit == Some(Hit::Action);
+                place(&self.action.bg, bx, by, bw, bh, H, a * if hov { 1.0 } else { 0.75 });
+                place(&self.action.label.v, bx, by + (bh - 16.0 * s) / 2.0, bw, 16.0 * s, H, a);
+                if a > 0.5 { self.hits.push((rect(bx, by, bw, bh), Hit::Action)); }
+            }
+            None => { place(&self.action.bg, 0.0, 0.0, 1.0, 1.0, H, 0.0); place(&self.action.label.v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+        }
+    }
+
+    fn layout_music(&mut self, el: f64, top: f64, pw: f64, H: f64, a: f64) {
+        let s = self.s();
+        let m = 18.0 * s;
+        let st = self.media.state().clone();
+        let has = st.source != media::Source::None;
+        let art = 66.0 * s;
+        let ay = top + 2.0 * s;
+        let show_art = has && self.art_img.is_some();
+        unsafe { if let Some(l) = self.music.art.layer() { let want = 12.0 * s; if (l.cornerRadius() - want).abs() > 0.1 { l.setCornerRadius(want); } } }
+        place(&self.music.art, el + m, ay, art, art, H, if show_art { a } else { 0.0 });
+        place(&self.music.art_empty, el + m + art * 0.3, ay + art * 0.3, art * 0.4, art * 0.4, H, if show_art { 0.0 } else { a * 0.5 });
+        if a > 0.5 { self.hits.push((rect(el + m, ay, art, art), Hit::Art)); }
+
+        let cx = el + m + art + 14.0 * s;
+        let cw = el + pw - m - cx;
+        let btn = 22.0 * s;
+        let bgap = 16.0 * s;
+        let ctrl_w = 3.0 * btn + 2.0 * bgap;
+        let tx_w = cw - ctrl_w - 14.0 * s;
+        self.music.title.set_size(14.0 * s);
+        self.music.artist.set_size(12.0 * s);
+        self.music.title.set(if has { &st.title } else { "Not playing" });
+        let sub = if !has { "Play something in Music or Spotify".to_string() }
+            else if st.album.is_empty() || st.album == st.title { st.artist.clone() }
+            else { format!("{} — {}", st.artist, st.album) };
+        self.music.artist.set(&sub);
+        place(&self.music.title.v, cx, ay + 6.0 * s, tx_w, 19.0 * s, H, a);
+        place(&self.music.artist.v, cx, ay + 26.0 * s, tx_w, 16.0 * s, H, a * 0.85);
+
+        // controls
+        let by = ay + 9.0 * s;
+        let bx0 = el + pw - m - ctrl_w;
+        if self.cache[2] != st.playing as i8 {
+            self.cache[2] = st.playing as i8;
+            set_symbol(&self.music.play, if st.playing { "pause.fill" } else { "play.fill" });
+        }
+        let ca = if has { a } else { a * 0.35 };
+        place(&self.music.prev, bx0, by + 3.0 * s, btn, btn - 6.0 * s, H, ca);
+        place(&self.music.play, bx0 + btn + bgap, by, btn, btn, H, a);
+        place(&self.music.next, bx0 + 2.0 * (btn + bgap), by + 3.0 * s, btn, btn - 6.0 * s, H, ca);
+        if a > 0.5 {
+            let pad = 7.0 * s;
+            let hb = |x: f64| rect(x - pad, by - pad, btn + 2.0 * pad, btn + 2.0 * pad);
+            if has { self.hits.push((hb(bx0), Hit::Prev)); }
+            self.hits.push((hb(bx0 + btn + bgap), Hit::PlayPause));
+            if has { self.hits.push((hb(bx0 + 2.0 * (btn + bgap)), Hit::Next)); }
+        }
+
+        // progress
+        let py = ay + 54.0 * s;
+        let tl = 36.0 * s;
+        let dur = st.duration;
+        let pos = (if st.playing { st.position + (now_unix() - st.position_at) } else { st.position }).clamp(0.0, dur.max(0.0));
+        let frac = if dur > 0.0 { pos / dur } else { 0.0 };
+        self.music.t_el.set_size(10.5 * s);
+        self.music.t_rem.set_size(10.5 * s);
+        self.music.t_el.set(&mmss(pos));
+        self.music.t_rem.set(&if dur > 0.0 { format!("-{}", mmss(dur - pos)) } else { String::new() });
+        let show_p = has && dur > 0.0;
+        let pa = if show_p { a } else { 0.0 };
+        let tx = cx + tl + 4.0 * s;
+        let tw = cw - 2.0 * (tl + 4.0 * s);
+        let th = 4.0 * s;
+        place(&self.music.t_el.v, cx, py - 7.0 * s, tl, 14.0 * s, H, pa * 0.75);
+        place(&self.music.t_rem.v, cx + cw - tl, py - 7.0 * s, tl, 14.0 * s, H, pa * 0.75);
+        place(&self.music.track, tx, py - th / 2.0, tw, th, H, pa);
+        place(&self.music.fill, tx, py - th / 2.0, (tw * frac).max(th), th, H, pa);
+        if show_p && a > 0.5 { self.hits.push((rect(tx, py - 8.0 * s, tw, 16.0 * s), Hit::Seek)); }
+
+        // which player, as a little badge on the art
+        let sb = 18.0 * s;
+        let (src_bundle, src_key) = match st.source {
+            media::Source::Spotify => (Some("com.spotify.client"), 2), media::Source::Music => (Some("com.apple.Music"), 1), media::Source::None => (None, 0),
+        };
+        if self.cache[4] != src_key {
+            self.cache[4] = src_key;
+            let img = src_bundle.and_then(|b| self.icon_for_bundle(b));
+            unsafe { self.music.src.setImage(img.as_deref()); }
+        }
+        place(&self.music.src, el + m + art - sb + 5.0 * s, ay + art - sb + 5.0 * s, sb, sb, H, if src_bundle.is_some() { a } else { 0.0 });
+    }
+
+    /// Returns true if it used the shared empty/permission views.
+    fn layout_notifs(&mut self, el: f64, top: f64, pw: f64, H: f64, a: f64) -> bool {
+        let s = self.s();
+        let m = 18.0 * s;
+        match self.notifs.access() {
+            notifs::Access::Ok => {}
+            notifs::Access::NeedsFullDiskAccess => {
+                self.hide_notifs(H);
+                self.layout_empty(el, top, pw, H, a, "Notifications need Full Disk Access", "Turn on Dynamic Island there, then come back.", Some("Grant Access…"));
+                return true;
+            }
+            notifs::Access::Off => {
+                self.hide_notifs(H);
+                self.layout_empty(el, top, pw, H, a, "Starting…", "", None);
+                return true;
+            }
+            notifs::Access::Unavailable => {
+                self.hide_notifs(H);
+                self.layout_empty(el, top, pw, H, a, "Notifications aren't available", "This version of macOS doesn't expose them.", None);
+                return true;
+            }
+        }
+        let recent: Vec<notifs::Notif> = self.notifs.recent().iter().take(NOTIF_ROWS).cloned().collect();
+        if recent.is_empty() {
+            self.hide_notifs(H);
+            self.layout_empty(el, top, pw, H, a, "You're all caught up", "New notifications drop down from the notch.", None);
+            return true;
+        }
+        let row_h = 50.0 * s;
+        let ic = 30.0 * s;
+        for i in 0..NOTIF_ROWS {
+            let y = top + i as f64 * row_h;
+            let n = recent.get(i);
+            let ra = if n.is_some() { a } else { 0.0 };
+            if let Some(n) = n {
+                let img = self.icon_for_bundle(&n.bundle);
+                let r = &mut self.notif_rows[i];
+                unsafe { r.icon.setImage(img.as_deref()); }
+                r.head.set(if n.app_name.is_empty() { &n.bundle } else { &n.app_name });
+                r.when.set(&ago(n.date));
+                let title = if n.subtitle.is_empty() { n.title.clone() } else { format!("{} · {}", n.title, n.subtitle) };
+                r.title.set(&title);
+                r.body.set(&n.body.replace('\n', " "));
+                r.head.set_size(10.5 * s);
+                r.when.set_size(10.5 * s);
+                r.title.set_size(13.0 * s);
+                r.body.set_size(12.0 * s);
+            }
+            let r = &self.notif_rows[i];
+            place(&r.icon, el + m, y + 7.0 * s, ic, ic, H, ra);
+            let tx = el + m + ic + 12.0 * s;
+            let tw = el + pw - m - tx;
+            place(&r.head.v, tx, y + 1.0 * s, tw - 50.0 * s, 14.0 * s, H, ra * 0.7);
+            place(&r.when.v, el + pw - m - 48.0 * s, y + 1.0 * s, 48.0 * s, 14.0 * s, H, ra * 0.6);
+            place(&r.title.v, tx, y + 15.0 * s, tw, 17.0 * s, H, ra);
+            place(&r.body.v, tx, y + 32.0 * s, tw, 16.0 * s, H, ra * 0.75);
+            if n.is_some() && a > 0.5 { self.hits.push((rect(el + m - 8.0 * s, y - 3.0 * s, pw - 2.0 * m + 16.0 * s, row_h - 2.0 * s), Hit::Notif(i))); }
+        }
+        false
+    }
+
+    /// Returns true if it used the shared empty/permission views.
+    fn layout_cal(&mut self, el: f64, top: f64, pw: f64, H: f64, a: f64) -> bool {
+        let s = self.s();
+        let m = 18.0 * s;
+        match self.cal.access() {
+            calendar::Access::Ok => {}
+            calendar::Access::Denied => {
+                self.hide_cal(H);
+                self.layout_empty(el, top, pw, H, a, "Calendar access is off", "Allow Dynamic Island in Privacy & Security.", Some("Open Settings…"));
+                return true;
+            }
+            _ => {
+                self.hide_cal(H);
+                self.layout_empty(el, top, pw, H, a, "See what's next", "Your upcoming events, right in the notch.", Some("Allow Calendar"));
+                return true;
+            }
+        }
+        let events: Vec<calendar::Event> = self.cal.upcoming().iter().take(CAL_ROWS).cloned().collect();
+        if events.is_empty() {
+            self.hide_cal(H);
+            self.layout_empty(el, top, pw, H, a, "Nothing coming up", "Your calendar is clear until the end of tomorrow.", None);
+            return true;
+        }
+        let row_h = 42.0 * s;
+        let now = now_unix();
+        for i in 0..CAL_ROWS {
+            let y = top + i as f64 * row_h;
+            let e = events.get(i);
+            let ra = if e.is_some() { a } else { 0.0 };
+            if let Some(e) = e {
+                let tf = |t: f64| unsafe { self.time_fmt.stringFromDate(&date(t)).to_string() };
+                let today = unsafe { NSCalendar::currentCalendar().isDateInToday(&date(e.start)) };
+                let when = if e.all_day { if today { "Today".to_string() } else { "Tomorrow".into() } }
+                    else if e.start <= now && e.end > now { "Now".into() }
+                    else if e.start - now < 3600.0 { format!("in {} min", ((e.start - now) / 60.0).ceil().max(1.0) as i64) }
+                    else { tf(e.start) };
+                let day = if today { String::new() } else { unsafe { format!("{} · ", self.day_fmt.stringFromDate(&date(e.start))) } };
+                let range = if e.all_day { "All day".to_string() } else { format!("{} – {}", tf(e.start), tf(e.end)) };
+                let sub = if e.location.is_empty() { format!("{day}{range}") } else { format!("{day}{range} · {}", e.location) };
+                let soon = !e.all_day && e.start - now < 900.0 && e.end > now;
+                let color = e.calendar_color;
+                let title = e.title.clone();
+                let r = &mut self.cal_rows[i];
+                r.title.set(&title);
+                r.sub.set(&sub);
+                r.when.set(&when);
+                r.title.set_size(13.0 * s);
+                r.sub.set_size(11.0 * s);
+                r.when.set_size(11.5 * s);
+                if soon { r.when.tint(3.0, &srgb(AppId::Calendar.accent())); } else { r.when.tint(2.0, &white(0.55)); }
+                unsafe { r.bar.setFillColor(&srgb(color)); }
+            }
+            let r = &self.cal_rows[i];
+            let ww = 80.0 * s;
+            let tx = el + m + 14.0 * s;
+            let tw = pw - 2.0 * m - 14.0 * s - ww;
+            place(&r.bar, el + m, y + 6.0 * s, 4.0 * s, 30.0 * s, H, ra);
+            place(&r.title.v, tx, y + 4.0 * s, tw, 17.0 * s, H, ra);
+            place(&r.sub.v, tx, y + 22.0 * s, tw, 15.0 * s, H, ra * 0.7);
+            place(&r.when.v, el + pw - m - ww, y + 12.0 * s, ww, 16.0 * s, H, ra);
+            if e.is_some() && a > 0.5 { self.hits.push((rect(el + m - 8.0 * s, y, pw - 2.0 * m + 16.0 * s, row_h - 2.0 * s), Hit::Cal(i))); }
+        }
+        false
+    }
+
+    /// One soft highlight behind whatever button or row the pointer is over.
+    fn layout_hover(&self, H: f64) {
+        let target = self.hover_hit.filter(|h| !matches!(h, Hit::Field | Hit::Seek | Hit::Tab(_) | Hit::Gear | Hit::Action | Hit::Art | Hit::Badge))
+            .and_then(|h| self.hits.iter().find(|(_, x)| *x == h).map(|(r, _)| *r));
+        match target {
+            Some(r) if self.vis_open > 0.9 => {
+                let rad = (r.size.height / 2.0).min(12.0 * self.s());
+                unsafe { if (self.hover_box.cornerRadius() - rad).abs() > 0.1 { self.hover_box.setCornerRadius(rad); } }
+                place(&self.hover_box, r.origin.x, r.origin.y, r.size.width, r.size.height, H, 1.0);
+            }
+            _ => place(&self.hover_box, 0.0, 0.0, 1.0, 1.0, H, 0.0),
         }
     }
 
@@ -834,48 +1471,195 @@ impl Island {
         let (nh, wing) = (self.nh, self.wing());
         let cw = self.nw + 2.0 * wing;
         let cl = (W - cw) / 2.0;
+        let live = match self.layout { Layout::Compact(l) => Some(l), _ => None };
         let ic = nh - 12.0;
-        let pulse = if self.job.is_some() { 0.7 + 0.3 * (self.start.elapsed().as_secs_f64() * 3.0).sin().abs() } else { 1.0 };
-        place(&self.c_icon, cl + (wing - ic) / 2.0, 6.0, ic, ic, H, vis * pulse);
         let rs = nh * 0.5;
         let rx = cl + cw - wing / 2.0 - rs / 2.0;
+        let lx = cl + (wing - ic) / 2.0;
+        let sending = live == Some(Live::Send);
+        let working = sending && (self.job.is_some() || self.pending_shot.is_some() || self.shot_rx.is_some());
         let warn = self.notice.is_some() as i8;
-        if self.vis_cache.2 != warn {
-            self.vis_cache.2 = warn;
-            if warn == 1 {
-                set_symbol(&self.c_done, "exclamationmark.circle.fill");
-                unsafe { self.c_done.setContentTintColor(Some(&NSColor::systemOrangeColor())); }
-            } else {
-                set_symbol(&self.c_done, "checkmark.circle.fill");
-                unsafe { self.c_done.setContentTintColor(Some(&NSColor::systemGreenColor())); }
+
+        {
+            let c = &self.compact;
+            place(&c.icon, lx, 6.0, ic, ic, H, if sending { vis } else { 0.0 });
+            place(&c.art, lx, 6.0, ic, ic, H, if live == Some(Live::Music) { vis } else { 0.0 });
+            place(&c.dot, lx + ic / 2.0 - 4.0, nh / 2.0 - 4.0, 8.0, 8.0, H, if live == Some(Live::Calendar) { vis } else { 0.0 });
+            let upd = live == Some(Live::Update);
+            if upd || self.vis_prompt <= 0.01 { place(&self.upd.icon, lx, 6.0, ic, ic, H, if upd { vis } else { 0.0 }); }
+            if sending && self.cache[3] != warn {
+                if warn == 1 {
+                    set_symbol(&c.done, "exclamationmark.circle.fill");
+                    unsafe { c.done.setContentTintColor(Some(&NSColor::systemOrangeColor())); }
+                } else {
+                    set_symbol(&c.done, "checkmark.circle.fill");
+                    unsafe { c.done.setContentTintColor(Some(&NSColor::systemGreenColor())); }
+                }
             }
+            let upd_busy = if live == Some(Live::Update) { self.update_busy() } else { None };
+            if working || upd_busy == Some(-1.0) { c.ring.set_spin((self.start.elapsed().as_secs_f64() * 300.0) % 360.0); }
+            else if let Some(f) = upd_busy { c.ring.set_spin(-1.0); c.ring.set_pct(f.max(0.02)); }
+            place(&c.ring, rx, (nh - rs) / 2.0, rs, rs, H, if working || upd_busy.is_some() { vis } else { 0.0 });
+            let tucked = live == Some(Live::Update) && upd_busy.is_none();
+            place(&self.upd.tuck, rx, (nh - rs) / 2.0, rs, rs, H, if tucked { vis } else { 0.0 });
+            place(&c.done, rx, (nh - rs) / 2.0, rs, rs, H, if sending && !working { vis } else { 0.0 });
+
+            // equalizer bars (Core Animation does the bouncing)
+            let show_bars = live == Some(Live::Music) && vis > 0.01;
+            let (bw, bgap) = (3.0, 2.5);
+            let bh = (nh * 0.42).round();
+            let total = BARS as f64 * bw + (BARS - 1) as f64 * bgap;
+            let bx0 = cl + cw - wing / 2.0 - total / 2.0;
+            for (i, b) in c.bars.iter().enumerate() {
+                place(b, bx0 + i as f64 * (bw + bgap), (nh - bh) / 2.0, bw, bh, H, if show_bars { vis } else { 0.0 });
+            }
+            if show_bars != self.bars_on {
+                for (i, b) in c.bars.iter().enumerate() { if show_bars { start_bounce(b, i); } else { stop_bounce(b); } }
+            }
+            self.bars_on = show_bars;
         }
-        if self.job.is_some() || self.pending_shot.is_some() || self.shot_rx.is_some() {
-            self.c_ring.set_spin((self.start.elapsed().as_secs_f64() * 300.0) % 360.0);
-            place(&self.c_ring, rx, (nh - rs) / 2.0, rs, rs, H, vis);
-            place(&self.c_done, rx, (nh - rs) / 2.0, rs, rs, H, 0.0);
-        } else {
-            place(&self.c_ring, rx, (nh - rs) / 2.0, rs, rs, H, 0.0);
-            place(&self.c_done, rx, (nh - rs) / 2.0, rs, rs, H, vis);
+        if sending { self.cache[3] = warn; }
+
+        // calendar countdown
+        let cal_txt = self.cal_live.as_ref().map(|e| {
+            let m = ((e.start - now_unix()) / 60.0).ceil();
+            if m <= 0.0 { "now".to_string() } else { format!("{}m", m as i64) }
+        });
+        if let Some(e) = &self.cal_live { unsafe { self.compact.dot.setFillColor(&srgb(e.calendar_color)); } }
+        let t = &mut self.compact.text;
+        t.set(cal_txt.as_deref().unwrap_or(""));
+        place(&t.v, cl + cw - wing, (nh - 16.0) / 2.0, wing - 8.0, 16.0, H, if live == Some(Live::Calendar) { vis } else { 0.0 });
+    }
+
+    fn layout_banner(&mut self, W: f64, H: f64, p: f64) {
+        let s = self.s();
+        let a = self.vis_banner * smooth(0.5, 1.0, p);
+        let (bw, _, _) = self.size_of(Layout::Banner);
+        let el = (W - bw) / 2.0;
+        let m = 18.0 * s;
+        let top = self.nh + 8.0 * s;
+        let ic = 36.0 * s;
+        if let Some((n, _)) = &self.banner {
+            let head = if n.app_name.is_empty() { n.bundle.clone() } else { n.app_name.clone() };
+            let title = if n.title.is_empty() { head.clone() } else { n.title.clone() };
+            let body = n.body.replace('\n', " ");
+            self.banner_v.head.set(&head);
+            self.banner_v.title.set(&title);
+            self.banner_v.body.set(&body);
+        }
+        self.banner_v.head.set_size(10.5 * s);
+        self.banner_v.title.set_size(13.5 * s);
+        self.banner_v.body.set_size(12.0 * s);
+        let b = &self.banner_v;
+        place(&b.icon, el + m, top + 4.0 * s, ic, ic, H, a);
+        let tx = el + m + ic + 12.0 * s;
+        let tw = el + bw - m - tx;
+        place(&b.head.v, tx, top, tw, 14.0 * s, H, a * 0.65);
+        place(&b.title.v, tx, top + 14.0 * s, tw, 18.0 * s, H, a);
+        place(&b.body.v, tx, top + 32.0 * s, tw, 16.0 * s, H, a * 0.8);
+        if a > 0.5 { self.hits.push((rect(el, 0.0, bw, H), Hit::Banner)); }
+    }
+
+    fn layout_prompt(&mut self, W: f64, H: f64, p: f64) {
+        let s = self.s();
+        let a = self.vis_prompt * smooth(0.5, 1.0, p);
+        let (bw, _, _) = self.size_of(Layout::Prompt);
+        let el = (W - bw) / 2.0;
+        let m = 18.0 * s;
+        let top = self.nh + 9.0 * s;
+        let ic = 36.0 * s;
+        let (skip_w, go_w, bh) = (62.0 * s, 78.0 * s, 28.0 * s);
+        let go_x = el + bw - m - go_w;
+        let skip_x = go_x - 8.0 * s - skip_w;
+        let by = top + (ic - bh) / 2.0;
+        self.upd.title.set_size(13.5 * s);
+        self.upd.sub.set_size(11.5 * s);
+        self.upd.skip.set_size(12.0 * s);
+        self.upd.go.set_size(12.0 * s);
+        let u = &self.upd;
+        // the icon is shared with the compact badge state; only claim it while the prompt shows
+        if a > 0.01 { place(&u.icon, el + m, top, ic, ic, H, a); }
+        let tx = el + m + ic + 12.0 * s;
+        let tw = skip_x - 10.0 * s - tx;
+        place(&u.title.v, tx, top + 1.0 * s, tw, 18.0 * s, H, a);
+        place(&u.sub.v, tx, top + 19.0 * s, tw, 16.0 * s, H, a * 0.8);
+        let hs = self.hover_hit == Some(Hit::Skip);
+        let hg = self.hover_hit == Some(Hit::Update);
+        for (bg, r) in [(&u.skip_bg, bh / 2.0), (&u.go_bg, bh / 2.0)] { unsafe { if (bg.cornerRadius() - r).abs() > 0.1 { bg.setCornerRadius(r); } } }
+        place(&u.skip_bg, skip_x, by, skip_w, bh, H, a * if hs { 1.0 } else { 0.7 });
+        place(&u.skip.v, skip_x, by + (bh - 16.0 * s) / 2.0, skip_w, 16.0 * s, H, a);
+        place(&u.go_bg, go_x, by, go_w, bh, H, a * if hg { 1.0 } else { 0.88 });
+        place(&u.go.v, go_x, by + (bh - 16.0 * s) / 2.0, go_w, 16.0 * s, H, a);
+        if a > 0.5 {
+            self.hits.push((rect(skip_x, by, skip_w, bh), Hit::Skip));
+            self.hits.push((rect(go_x, by, go_w, bh), Hit::Update));
         }
     }
 
-    fn on_click(&mut self, mouse: NSPoint, frame: NSRect) {
-        if !self.open { self.bump.v += 1.6; self.open_panel(); return; }
-        self.pinned = true;
-        let lx = mouse.x - frame.origin.x;
-        let ly = (frame.origin.y + frame.size.height) - mouse.y;
+    fn on_click(&mut self, lx: f64, ly: f64) {
         let hit = self.hits.iter().find(|(r, _)| in_rect(r, lx, ly)).map(|(_, h)| *h);
+        if !self.open {
+            if hit == Some(Hit::Banner) {
+                if let Some((n, _)) = self.banner.take() { notifs::Notifs::open(&n); self.notifs.dismiss(n.id); return; }
+            }
+            match hit {
+                Some(Hit::Update) => { self.start_update(); return; }
+                Some(Hit::Skip) => { self.updater.skip(); self.prompt_at = None; self.prompt_tucked = false; self.tap(); return; }
+                _ => {}
+            }
+            if self.layout == Layout::Prompt { return; } // a click on the prompt's text does nothing
+            if self.layout == Layout::Compact(Live::Update) && self.update_busy().is_none() {
+                self.prompt_tucked = false; self.prompt_at = Some(Instant::now()); self.bump.v += 1.2; return;
+            }
+            self.bump.v += 1.6;
+            self.open_panel();
+            return;
+        }
+        self.pinned = true;
         match hit {
+            Some(Hit::Tab(t)) => { if t != self.tab { self.set_tab(t, true); self.tap(); } }
+            Some(Hit::Gear) => { self.close_panel(); self.open_settings(); }
             Some(Hit::Cam) => { let cur = self.will_attach(); self.screen_override = Some(!cur); self.want_focus = true; }
             Some(Hit::Mic) => unsafe {
-                let _ = self.panel.makeFirstResponder(Some(&self.field));
+                let _ = self.panel.makeFirstResponder(Some(&self.ask.field));
                 NSApplication::sharedApplication(self.mtm).sendAction_to_from(sel!(startDictation:), None, None);
             },
             Some(Hit::Send) => self.submit(),
-            Some(Hit::NewChat) => { self.new_chat(); self.want_focus = true; }
-            Some(Hit::Settings) => { self.close_panel(); self.open_settings(); }
-            Some(Hit::Field) | None => {}
+            Some(Hit::Prev) => self.media.command(media::Cmd::Previous),
+            Some(Hit::Next) => self.media.command(media::Cmd::Next),
+            Some(Hit::PlayPause) => {
+                if self.media.state().source == media::Source::None {
+                    let _ = std::process::Command::new("open").args(["-b", "com.apple.Music"]).spawn();
+                    self.close_panel();
+                } else { self.media.command(media::Cmd::PlayPause); }
+            }
+            Some(Hit::Seek) => {
+                if let Some((r, _)) = self.hits.iter().find(|(_, h)| *h == Hit::Seek) {
+                    let f = ((lx - r.origin.x) / r.size.width).clamp(0.0, 1.0);
+                    let d = self.media.state().duration;
+                    if d > 0.0 { self.media.command(media::Cmd::Seek(f * d)); }
+                }
+            }
+            Some(Hit::Art) => { if self.media.state().source != media::Source::None { self.media.open_player(); self.close_panel(); } }
+            Some(Hit::Notif(i)) => {
+                if let Some(n) = self.notifs.recent().get(i).cloned() { notifs::Notifs::open(&n); self.notifs.dismiss(n.id); self.close_panel(); }
+            }
+            Some(Hit::Cal(_)) => { calendar::Calendar::open_app(); self.close_panel(); }
+            Some(Hit::Action) => {
+                if self.enabled.is_empty() { self.close_panel(); self.open_settings(); }
+                else {
+                    match self.tab {
+                        AppId::Notifications => { notifs::Notifs::open_access_settings(); self.close_panel(); }
+                        AppId::Calendar => {
+                            if self.cal.access() == calendar::Access::Denied { open_calendar_privacy(); self.close_panel(); }
+                            else { self.cal.request_access(); }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            Some(Hit::Badge) => { self.start_update(); self.close_panel(); }
+            Some(Hit::Banner) | Some(Hit::Field) | Some(Hit::Skip) | Some(Hit::Update) | None => {}
         }
     }
 
@@ -884,34 +1668,56 @@ impl Island {
         if self.settings_win.is_none() {
             self.settings_win = Some(settings::SettingsWindow::new(self.mtm, &self.target, &self.settings));
         }
-        if let Some(w) = &self.settings_win { w.show(self.mtm); self.dock_shown = true; }
+        if let Some(w) = &self.settings_win {
+            w.set_update_status(&self.updater.status_line(), self.update_pending());
+            w.show(self.mtm);
+            self.dock_shown = true;
+        }
     }
 
     fn handle_settings(&mut self, actions: Vec<isize>) {
         let Some(win) = &self.settings_win else { return };
         let old = self.settings.clone();
-        let new = win.read(&self.settings);
+        let mut working = self.settings.clone();
+        let mut install = false;
         for tag in actions {
+            if win.apply_action(tag, &mut working) { continue; }
             match tag {
                 settings::TAG_QUIT => { settings::cleanup_socket(); unsafe { NSApplication::sharedApplication(self.mtm).terminate(None); } }
                 settings::TAG_UNINSTALL => {
                     if settings::confirm_uninstall(self.mtm) {
-                        self.runner.cancel();
                         settings::uninstall();
                         unsafe { NSApplication::sharedApplication(self.mtm).terminate(None); }
                     }
                     return;
                 }
+                settings::TAG_NOTIF_ACCESS => notifs::Notifs::open_access_settings(),
+                settings::TAG_CHECK_UPDATES => self.updater.check_now(),
+                settings::TAG_INSTALL_UPDATE => install = true,
+                settings::TAG_CAL_ACCESS => {
+                    if self.cal.access() == calendar::Access::NotAsked { self.cal.request_access(); } else { open_calendar_privacy(); }
+                }
                 _ => {}
             }
         }
+        let new = win.read(&working);
         if new.login != old.login { settings::set_login_item(new.login); }
+        let apps_changed = new.apps != old.apps;
         let changed = new.expanded_scale != old.expanded_scale || new.auto_send != old.auto_send || new.smart_screen != old.smart_screen
-            || new.haptics != old.haptics || new.login != old.login;
+            || new.haptics != old.haptics || new.login != old.login || apps_changed
+            || new.music_live != old.music_live || new.notif_banners != old.notif_banners;
+        let only_size = changed && new.expanded_scale != old.expanded_scale && { let mut a = new.clone(); a.expanded_scale = old.expanded_scale; a.apps == old.apps && a.auto_send == old.auto_send && a.smart_screen == old.smart_screen && a.haptics == old.haptics && a.login == old.login && a.music_live == old.music_live && a.notif_banners == old.notif_banners };
         self.settings = new;
-        if changed { self.settings.save(); }
+        // the size slider fires continuously while dragging: save once it settles
+        if only_size { self.save_at = Some(Instant::now() + Duration::from_millis(400)); } else if changed { self.settings.save(); }
+        if apps_changed { self.refresh_enabled(); }
+        if install { self.start_update(); }
         if let Some(w) = &self.settings_win { w.update_labels(&self.settings); }
     }
+}
+
+fn open_calendar_privacy() {
+    let _ = std::process::Command::new("open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars").spawn();
 }
 
 // ============================================================================
@@ -920,11 +1726,10 @@ impl Island {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).filter(|a| !a.starts_with("-psn")).collect();
-    // Only a plain launch (you opening the app) may show Settings. Anything else — old Claude Code
-    // hooks, login item, stray arguments — must never pop the panel.
+    // Only a plain launch (you opening the app) may show Settings. Anything else (old Claude Code
+    // hooks, login item, stray arguments) must never pop the panel.
     let user_launch = args.is_empty();
     if args.iter().any(|a| a == "hook" || a == "notify") { return; } // leftovers from older versions
-    let background = !user_launch;
 
     if UnixStream::connect(SOCK).is_ok() {
         if user_launch { send(&serde_json::json!({"kind": "settings"})); }
@@ -937,9 +1742,11 @@ fn main() {
     let app = NSApplication::sharedApplication(mtm);
     app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
 
+    let pacer_h = pacer::handle(mtm);
+    PACER.with(|p| *p.borrow_mut() = Some(pacer_h.clone()));
     let settings = Settings::load();
     let (stx, srx) = channel();
-    spawn_socket(listener, stx);
+    spawn_socket(listener, stx, pacer_h.waker());
     let (chat_tx, chat_rx) = channel();
 
     // ---- notch geometry ----
@@ -967,116 +1774,193 @@ fn main() {
     let content = panel.contentView().unwrap();
 
     let black = NSColor::blackColor();
-    let white = NSColor::whiteColor();
+    let wht = NSColor::whiteColor();
     let grey = unsafe { NSColor::colorWithWhite_alpha(0.6, 1.0) };
-    let orange = srgb(ORANGE.0, ORANGE.1, ORANGE.2);
     let green = unsafe { NSColor::systemGreenColor() };
-    let (regular, medium) = unsafe { (NSFontWeightRegular, NSFontWeightMedium) };
+    let (regular, medium, semibold) = unsafe { (NSFontWeightRegular, NSFontWeightMedium, NSFontWeightSemibold) };
 
     let shape = pill(mtm, &black, 9.0);
-    unsafe { content.addSubview(&shape); }
+    unsafe { shape.setHidden(false); content.addSubview(&shape); }
 
-    let claude_icon = unsafe { NSWorkspace::sharedWorkspace().iconForFile(&ns("/Applications/Claude.app")) };
-    let icon = image_view(mtm);
-    let c_icon = image_view(mtm);
-    unsafe { icon.setImage(Some(&claude_icon)); c_icon.setImage(Some(&claude_icon)); }
+    // tabs + ears
+    let tab_sel = pill(mtm, &white(0.13), 9.0);
+    let hover_box = pill(mtm, &white(0.08), 10.0);
+    let tabs: Vec<(AppId, Retained<NSImageView>)> = AppId::ALL.iter().map(|&a| { let iv = image_view(mtm); set_app_icon(&iv, a); (a, iv) }).collect();
+    let gear = symbol_view(mtm, "gearshape.fill", &wht);
+    let ring_v = ring::UsageRing::new(mtm);
 
+    // ask bar
     let field = unsafe {
         let f = NSTextField::textFieldWithString(&ns(""), mtm);
         f.setBezeled(false);
         f.setBordered(false);
         f.setDrawsBackground(false);
         f.setFocusRingType(NSFocusRingType::None);
-        f.setTextColor(Some(&white));
+        f.setTextColor(Some(&wht));
         f.setFont(Some(&NSFont::systemFontOfSize_weight(15.0, medium)));
         f.setPlaceholderString(Some(&ns("Ask Claude…")));
+        f.setHidden(true);
         f
     };
-    let cam = symbol_view(mtm, "camera.viewfinder", &orange);
-    let mic = symbol_view(mtm, "mic.fill", &white);
-    let sendb = symbol_view(mtm, "arrow.up.circle.fill", &orange);
-    let newchat = symbol_view(mtm, "square.and.pencil", &grey);
-    let gear = symbol_view(mtm, "gearshape.fill", &grey);
-    let ring_v = ring::UsageRing::new(mtm);
-    let c_ring = ring::UsageRing::new(mtm);
-    let c_done = symbol_view(mtm, "checkmark.circle.fill", &green);
-    let hint = Label::new(mtm, 11.0, regular, &grey);
-    let question = Label::new(mtm, 12.0, medium, &grey);
-    let status = Label::new(mtm, 13.0, medium, &orange);
-    let usage = Label::new(mtm, 10.5, regular, &grey);
-
-    let (scroll, text) = unsafe {
-        let sv = NSScrollView::initWithFrame(NSScrollView::alloc(mtm), rect(0.0, 0.0, 400.0, 100.0));
-        sv.setHasVerticalScroller(true);
-        sv.setAutohidesScrollers(true);
-        sv.setDrawsBackground(false);
-        sv.setScrollerStyle(NSScrollerStyle::Overlay);
-        sv.setBorderType(NSBorderType::NoBorder);
-        let tv = NSTextView::initWithFrame(NSTextView::alloc(mtm), rect(0.0, 0.0, 400.0, 100.0));
-        tv.setEditable(false);
-        tv.setSelectable(true);
-        tv.setDrawsBackground(false);
-        tv.setRichText(false);
-        tv.setVerticallyResizable(true);
-        tv.setHorizontallyResizable(false);
-        tv.setAutoresizingMask(NSAutoresizingMaskOptions::ViewWidthSizable);
-        tv.setTextContainerInset(NSSize::new(0.0, 0.0));
-        if let Some(tc) = tv.textContainer() { tc.setWidthTracksTextView(true); tc.setLineFragmentPadding(2.0); }
-        tv.setTextColor(Some(&white));
-        tv.setFont(Some(&NSFont::systemFontOfSize(13.5)));
-        sv.setDocumentView(Some(&tv));
-        (sv, tv)
+    let ask_v = AskViews {
+        icon: image_view(mtm), field,
+        cam: symbol_view(mtm, "camera.viewfinder", &grey),
+        mic: symbol_view(mtm, "mic.fill", &wht),
+        sendb: symbol_view(mtm, "arrow.up.circle.fill", &grey),
+        hint: Label::new(mtm, 11.0, regular, &grey),
     };
 
+    // now playing
+    let music_v = MusicViews {
+        art: rounded_image(mtm, 12.0),
+        art_empty: symbol_view(mtm, "music.note", &grey),
+        title: Label::new(mtm, 14.0, semibold, &wht),
+        artist: Label::new(mtm, 12.0, regular, &grey),
+        prev: symbol_view(mtm, "backward.fill", &wht),
+        play: symbol_view(mtm, "play.fill", &wht),
+        next: symbol_view(mtm, "forward.fill", &wht),
+        track: pill(mtm, &white(0.18), 2.0),
+        fill: pill(mtm, &white(0.85), 2.0),
+        t_el: Label::new(mtm, 10.5, medium, &grey),
+        t_rem: Label::new(mtm, 10.5, medium, &grey),
+        src: image_view(mtm),
+    };
+    music_v.t_rem.align(NSTextAlignment::Right);
+
+    let notif_rows: Vec<NotifRow> = (0..NOTIF_ROWS).map(|_| NotifRow {
+        icon: image_view(mtm),
+        head: Label::new(mtm, 10.5, medium, &grey),
+        when: { let l = Label::new(mtm, 10.5, regular, &grey); l.align(NSTextAlignment::Right); l },
+        title: Label::new(mtm, 13.0, semibold, &wht),
+        body: Label::new(mtm, 12.0, regular, &white(0.75)),
+    }).collect();
+    let cal_rows: Vec<CalRow> = (0..CAL_ROWS).map(|_| CalRow {
+        bar: pill(mtm, &wht, 2.0),
+        title: Label::new(mtm, 13.0, semibold, &wht),
+        sub: Label::new(mtm, 11.0, regular, &grey),
+        when: { let l = Label::new(mtm, 11.5, semibold, &grey); l.align(NSTextAlignment::Right); l },
+    }).collect();
+    let empty = Label::new(mtm, 13.0, semibold, &wht);
+    let empty_sub = Label::new(mtm, 11.5, regular, &grey);
+    let action = ActionBtn { bg: pill(mtm, &white(0.16), 14.0), label: Label::new(mtm, 12.0, semibold, &wht) };
+    action.label.align(NSTextAlignment::Center);
+
+    let compact_v = CompactViews {
+        icon: image_view(mtm),
+        art: rounded_image(mtm, 6.0),
+        ring: ring::UsageRing::new(mtm),
+        done: symbol_view(mtm, "checkmark.circle.fill", &green),
+        bars: (0..BARS).map(|_| { let b = bar_view(mtm); set_layer_color(&b, &wht); b }).collect(),
+        text: { let l = Label::new(mtm, 12.0, semibold, &srgb(AppId::Calendar.accent())); l.align(NSTextAlignment::Right); l },
+        dot: pill(mtm, &srgb(AppId::Calendar.accent()), 4.0),
+    };
+    set_app_icon(&compact_v.icon, AppId::Claude);
+    let banner_v = BannerViews {
+        icon: image_view(mtm),
+        title: Label::new(mtm, 13.5, semibold, &wht),
+        body: Label::new(mtm, 12.0, regular, &white(0.8)),
+        head: Label::new(mtm, 10.5, medium, &grey),
+    };
+
+    let app_icon = unsafe { NSApplication::sharedApplication(mtm).applicationIconImage() };
+    let upd_v = UpdateViews {
+        icon: { let iv = image_view(mtm); unsafe { iv.setImage(app_icon.as_deref()); } iv },
+        title: Label::new(mtm, 13.5, semibold, &wht),
+        sub: Label::new(mtm, 11.5, regular, &grey),
+        skip_bg: pill(mtm, &white(0.14), 14.0),
+        skip: { let l = Label::new(mtm, 12.0, semibold, &white(0.85)); l.align(NSTextAlignment::Center); l },
+        go_bg: pill(mtm, &srgb(UPDATE_BLUE), 14.0),
+        go: { let l = Label::new(mtm, 12.0, semibold, &wht); l.align(NSTextAlignment::Center); l },
+        badge: symbol_view(mtm, "arrow.down.circle.fill", &srgb(UPDATE_BLUE)),
+        badge_ring: ring::UsageRing::new(mtm),
+        tuck: symbol_view(mtm, "arrow.down.circle.fill", &srgb(UPDATE_BLUE)),
+    };
+    let mut upd_v = upd_v;
+    upd_v.skip.set("Skip");
+    upd_v.go.set("Update");
+
+    // z-order: highlights first, then content
     unsafe {
-        let views: Vec<&NSView> = vec![&gear, &icon, &field, &cam, &mic, &sendb, &newchat, &ring_v, &hint.v, &question.v,
-            &status.v, &usage.v, &scroll, &c_icon, &c_ring, &c_done];
+        let mut views: Vec<&NSView> = vec![&tab_sel, &hover_box, &gear, &ring_v];
+        for (_, v) in &tabs { views.push(v); }
+        views.extend([&*ask_v.icon as &NSView, &ask_v.field, &ask_v.cam, &ask_v.mic, &ask_v.sendb, &ask_v.hint.v]);
+        views.extend([&*music_v.art as &NSView, &music_v.art_empty, &music_v.title.v, &music_v.artist.v, &music_v.prev, &music_v.play,
+            &music_v.next, &music_v.track, &music_v.fill, &music_v.t_el.v, &music_v.t_rem.v, &music_v.src]);
+        for r in &notif_rows { views.extend([&*r.icon as &NSView, &r.head.v, &r.when.v, &r.title.v, &r.body.v]); }
+        for r in &cal_rows { views.extend([&*r.bar as &NSView, &r.title.v, &r.sub.v, &r.when.v]); }
+        views.extend([&*empty.v as &NSView, &empty_sub.v, &action.bg, &action.label.v]);
+        views.extend([&*compact_v.icon as &NSView, &compact_v.art, &compact_v.ring, &compact_v.done, &compact_v.text.v, &compact_v.dot]);
+        for b in &compact_v.bars { views.push(b); }
+        views.extend([&*banner_v.icon as &NSView, &banner_v.title.v, &banner_v.body.v, &banner_v.head.v]);
+        views.extend([&*upd_v.skip_bg as &NSView, &upd_v.go_bg, &upd_v.icon, &upd_v.title.v, &upd_v.sub.v, &upd_v.skip.v, &upd_v.go.v,
+            &upd_v.badge, &upd_v.badge_ring, &upd_v.tuck]);
         for v in views { v.setHidden(true); content.addSubview(v); }
         panel.orderFrontRegardless();
     }
+    pacer_h.attach_view(&content);
 
     let time_fmt = unsafe { let f = NSDateFormatter::new(); f.setLocalizedDateFormatFromTemplate(&ns("jmm")); f };
-    let key_flag = Rc::new(Cell::new(false));
+    let day_fmt = unsafe { let f = NSDateFormatter::new(); f.setLocalizedDateFormatFromTemplate(&ns("EEE")); f };
     let key_code = Rc::new(Cell::new(0u8));
     let (five, week) = (settings.last_five, settings.last_week);
+    let first_tab = AppId::from_key(&settings.last_app).unwrap_or(AppId::Claude);
 
     let island = Rc::new(RefCell::new(Island {
         mtm, settings, haptics: haptics_init(), target: ActionTarget::new(mtm), settings_rx: srx,
-        settings_win: None, dock_shown: false,
+        settings_win: None, dock_shown: false, pacer: pacer_h.clone(),
+        media: media::Media::new(pacer_h.waker()), notifs: notifs::Notifs::new(pacer_h.waker()), cal: calendar::Calendar::new(pacer_h.waker()),
         panel, shape, screen: sf, nw, nh,
         w: Spring { x: nw, v: 0.0 }, h: Spring { x: nh, v: 0.0 }, r: Spring { x: 9.0, v: 0.0 }, bump: Spring { x: 0.0, v: 0.0 },
-        layout: Layout::Idle, vis_open: 0.0, vis_compact: 0.0, hits: Vec::new(),
-        mouse_was_down: false, right_was_down: false, last_tick: Instant::now(), start: Instant::now(), frame_n: 0, vis_cache: (-1, -1, -1), last_shape: (-1.0, -1.0, -1.0, -1.0),
-        icon, field, cam, mic, sendb, newchat, gear, ring: ring_v, hint, question, status, usage, scroll, text,
-        c_icon, c_ring, c_done,
-        open: false, pinned: false, want_focus: false, hover_in: None, hover_out: None, key_flag: key_flag.clone(), key_code: key_code.clone(), prev_app: None, screen_override: None,
-        runner: chat::Runner::default(), chat_tx, chat_rx, session: None, last_activity: Instant::now(),
-        running: false, unseen: false, q_text: String::new(), answer: String::new(), shown_answer: String::new(),
-        status_text: String::new(), pending_shot: None, shot_rx: None, job: None, sent_at: None, notice: None, last_ping: None, ping_at: Some(Instant::now() + Duration::from_secs(2)), five, week, five_reset: 0.0, time_fmt,
+        layout: Layout::Idle, vis_open: 0.0, vis_compact: 0.0, vis_banner: 0.0, hits: Vec::new(), hover_hit: None,
+        last_tick: Instant::now(), start: Instant::now(), last_shape: (-1.0, -1.0, -1.0, -1.0), cache: [-1; 5],
+        tab: first_tab, tab_in: 1.0, tab_x: Spring { x: 0.0, v: 0.0 }, tabs, tab_sel, hover_box, gear, ring: ring_v, enabled: Vec::new(),
+        ask: ask_v, music: music_v, notif_rows, cal_rows, empty, empty_sub, action, compact: compact_v, banner_v,
+        icon_cache: HashMap::new(), art_version: 0, art_img: None, bars_on: false,
+        open: false, pinned: false, want_focus: false, focus_since: None, hover_in: None, hover_out: None,
+        key_code: key_code.clone(), prev_app: None, screen_override: None,
+        send_target: AppId::Claude, pending_shot: None, shot_rx: None, job: None, sent_at: None, notice: None,
+        banner: None, cal_live: None,
+        updater: updater::Updater::new(pacer_h.waker()), upd: upd_v, vis_prompt: 0.0, prompt_at: None, prompt_tucked: false, save_at: None,
+        chat_tx, chat_rx, last_ping: None, ping_at: Some(Instant::now() + Duration::from_secs(2)), five, week,
+        time_fmt, day_fmt,
     }));
+    {
+        let mut i = island.borrow_mut();
+        i.refresh_enabled();
+        let t = i.tab;
+        i.set_tab(t, false);
+    }
 
-    // Return / Escape while the panel is open
-    let (kf, kc) = (key_flag.clone(), key_code.clone());
+    // keys while the panel is open: Return sends, Esc closes, Tab / ⌘1-9 / arrows switch apps, Space plays/pauses
+    let isl_k = island.clone();
+    let pacer_k = pacer_h.clone();
+    let kc = key_code.clone();
     let key_block = RcBlock::new(move |e: NonNull<NSEvent>| -> *mut NSEvent {
         let ev = unsafe { e.as_ref() };
-        if kf.get() {
-            let code = unsafe { ev.keyCode() };
-            let shift = unsafe { ev.modifierFlags() }.contains(NSEventModifierFlags::Shift);
-            if (code == 36 || code == 76) && !shift { kc.set(1); return std::ptr::null_mut(); }
-            if code == 53 { kc.set(2); return std::ptr::null_mut(); }
-        }
+        let mode = match isl_k.try_borrow() { Ok(i) => if !i.open { 0 } else if i.tab.is_ai() { 1 } else { 2 }, Err(_) => 0 };
+        if mode == 0 { return e.as_ptr(); }
+        let code = unsafe { ev.keyCode() };
+        let flags = unsafe { ev.modifierFlags() };
+        let shift = flags.contains(NSEventModifierFlags::Shift);
+        let cmd = flags.contains(NSEventModifierFlags::Command);
+        const DIGITS: [u16; 9] = [18, 19, 20, 21, 23, 22, 26, 28, 25];
+        let out = if (code == 36 || code == 76) && !shift && mode == 1 { 1 }
+            else if code == 53 { 2 }
+            else if code == 48 { if shift { 4 } else { 3 } }
+            else if cmd && DIGITS.contains(&code) { 10 + DIGITS.iter().position(|d| *d == code).unwrap() as u8 }
+            else if mode == 2 && code == 124 { 3 }
+            else if mode == 2 && code == 123 { 4 }
+            else if mode == 2 && code == 49 { 5 }
+            else { 0 };
+        pacer_k.wake_now(); // typing also changes the camera / send state
+        if out != 0 { kc.set(out); return std::ptr::null_mut(); }
         e.as_ptr()
     });
     let _key_monitor = unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(NSEventMask::KeyDown, &key_block) };
 
-    // 120 Hz render loop
+    // frames: driven by the pacer (display-synced while moving, nothing at all while idle)
     let isl = island.clone();
-    let tick = RcBlock::new(move |_t: NonNull<NSTimer>| { if let Ok(mut i) = isl.try_borrow_mut() { i.tick(); } });
-    let timer = unsafe { NSTimer::timerWithTimeInterval_repeats_block(1.0 / 120.0, true, &tick) };
-    unsafe { NSRunLoop::mainRunLoop().addTimer_forMode(&timer, NSRunLoopCommonModes); }
+    pacer::start(&pacer_h, move || match isl.try_borrow_mut() { Ok(mut i) => i.tick(), Err(_) => Wants::Frame });
 
-    // A fresh start never opens Settings (macOS relaunches look like user launches).
-    // Opening the app again while it's running is what shows Settings.
-    let _ = background;
     app.run();
 }

@@ -1,6 +1,6 @@
 [package]
 name = "notch-island"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 
 [dependencies]
@@ -10,6 +10,10 @@ objc2-app-kit = "0.3"
 block2 = "0.6"
 objc2-screen-capture-kit = "0.3"
 objc2-core-graphics = "0.3"
+objc2-quartz-core = "0.3"
+objc2-event-kit = "0.3"
+rusqlite = { version = "0.32", default-features = false }
+libc = "0.2"
 serde_json = { version = "1", features = ["preserve_order"] }
 
 [profile.release]

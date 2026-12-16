@@ -18,11 +18,17 @@ open ~/Applications/"Dynamic Island.app" --args --background
 
 | File | What |
 |---|---|
-| `main.rs` | Island: `KeyPanel` window, springs, 120 Hz `NSTimer` tick, hover/click (polled, the panel ignores mouse events unless open), layout, focus, settings window wiring |
-| `ask.rs` | `KeyPanel` (borderless panel that can become key), `wants_screen()` heuristic, ScreenCaptureKit `capture_async()`, `SendJob` state machine (claude:// deep link → wait for Claude frontmost → ⌘V screenshot → Return → restore clipboard) |
-| `chat.rs` | Claude Code CLI bridge. Now only `ping_usage()`: a ~600-token Haiku `claude -p` call that reads `rate_limit_event` for the usage wheel. `Runner` (streaming answers) is unused |
-| `ring.rs` | Custom-drawn usage wheel (`define_class!` NSView with `drawRect:`) |
-| `settings.rs` | Settings JSON (`~/Library/Application Support/DynamicIsland/settings.json`), Settings window, login item (LaunchAgent), uninstall |
+| `main.rs` | Island UI: `KeyPanel` window, springs, layouts (Idle / Compact live activity / Banner / update Prompt / Open), app tabs in the left "ear", per-app panels (ask bar, Now Playing, Notifications, Calendar), hit-testing, settings wiring. `tick()` returns `pacer::Wants` |
+| `pacer.rs` | Frame pacing: CADisplayLink while animating, one coalesced NSTimer for `After(d)`, nothing at all when `Idle`. Wakes on mouse near the zone (global/local NSEvent monitors), `Waker::wake()` (any thread), `Handle::wake_now()`. Queues clicks (`take_events`). `NI_PACER_DEBUG=1` prints tick rates |
+| `apps.rs` | `AppId` (Claude, ChatGPT, Perplexity, Siri, Music, Notifications, Calendar): keys, titles, accents, bundles, icons |
+| `ask.rs` | `KeyPanel`, `wants_screen()`, ScreenCaptureKit `capture_async(path, waker)`, `SendJob` per-target plans (deep link / activate + ⌘N + paste / web URL / Siri via Type to Siri), `send_target_hint()` |
+| `media.rs` | Now Playing for Music + Spotify: distributed notifications (push), osascript only on change/commands, artwork to ~/Library/Caches/DynamicIsland |
+| `notifs.rs` | Mirrors notifications from the usernoted SQLite DB (needs Full Disk Access), kqueue-watched, no polling |
+| `calendar.rs` | EventKit upcoming events; refresh on store change (debounced) + next boundary |
+| `updater.rs` | Sparkle-style updater: GitHub releases via curl, Skip persists in updater.json, download → verify → swap bundle → relaunch (`should_quit()`) |
+| `chat.rs` | `ping_usage()`: ~600-token Haiku `claude -p` call for the usage wheel. `Runner` is unused |
+| `ring.rs` | Custom-drawn usage/progress wheel |
+| `settings.rs` | Settings JSON (`apps` order + on/off, `last_app`, `music_live`, `notif_banners`, …), Settings window (app picker, Updates card), login item, uninstall |
 
 objc2 0.6 / objc2-app-kit 0.3. Common compile fixes: import `AllocAnyThread` / `MainThreadOnly` for `::alloc`; methods taking colours/fonts want `&NSColor`, so bind `Retained<…>` to a `let` before passing `Some(&x)`.
 
@@ -30,9 +36,11 @@ objc2 0.6 / objc2-app-kit 0.3. Common compile fixes: import `AllocAnyThread` / `
 
 - **Permissions are tied to the code signature.** `build_app.sh` signs with the local identity **"Dynamic Island Dev"** (self-signed, trusted for code signing in the login keychain; `scripts/make_signing_cert.sh`). With an ad-hoc signature every build gets a new cdhash, and Screen Recording / Accessibility silently stop applying even though System Settings shows them on. Check with `codesign -dr - ~/Applications/"Dynamic Island.app"`: it should say `certificate leaf`, not `cdhash`. Reset with `tccutil reset All com.clayton.dynamicisland`.
 - **Screenshots must stay in-process (ScreenCaptureKit).** The old `screencapture` CLI made the permission prompt vanish because the child process exited.
+- **Idle must cost ~0%.** Nothing polls: backends push and call `Waker::wake()`; `tick()` returns `Idle` unless something moves or is time-based (`After`). New time-based state must feed `soon(..)` in `tick()`, or it will look stuck when idle. Animations that loop forever (equalizer bars) use Core Animation, not frames.
 - **Never redraw every frame.** Setting a view's frame/colour/border/image each tick makes WindowServer repaint 120×/s (this once cost ~25% CPU and lagged the Mac). Only touch views when values change (`place()`, `last_shape`, `vis_cache`), and keep `is_quiet()` idle-throttling working. Check with `top -l 2 -s 3 -stats pid,cpu,command | egrep 'WindowServer|notch-island'`: idle should be ≈1%.
 - **Focus:** a hidden view can't become first responder, so the field is focused via `want_focus` → `apply_focus()` once visible. Don't hide/re-show (`orderOut`/`orderFront`) the panel to drop key status; it flashes.
 - **No Claude Code hooks.** An old version added `notch-island hook` hooks to `~/.claude/settings.json`; they relaunched the app and popped Settings. They've been removed, and the binary ignores a `hook` argument. Don't add hooks back.
+- **Updates replace the bundle with the ad-hoc signed release**, so Screen Recording / Accessibility have to be granted again after an update. Keep `Cargo.toml` `version` and `build_app.sh`'s `CFBundleShortVersionString` in step: the updater compares against `CARGO_PKG_VERSION`.
 - The bundle is still named **Dynamic Island.app** with id `com.clayton.dynamicisland`. Renaming resets permissions. ("Dynamic Island" is Apple's term, so consider renaming before wider sharing.)
 
 ## Releasing

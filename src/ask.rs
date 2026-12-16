@@ -88,7 +88,7 @@ pub fn screen_recording(prompt: bool) -> bool {
 // ---------------------------------------------------------------------------
 
 /// Starts a capture of the main display; the receiver gets `true` once `path` holds a PNG.
-pub fn capture_async(path: String) -> std::sync::mpsc::Receiver<bool> {
+pub fn capture_async(path: String, waker: crate::pacer::Waker) -> std::sync::mpsc::Receiver<bool> {
     use block2::RcBlock;
     use objc2_screen_capture_kit::*;
     let (tx, rx) = std::sync::mpsc::channel::<bool>();
@@ -96,11 +96,12 @@ pub fn capture_async(path: String) -> std::sync::mpsc::Receiver<bool> {
     let main_id = unsafe { objc2_core_graphics::CGMainDisplayID() };
     let handler = RcBlock::new(move |content: *mut SCShareableContent, _err: *mut NSError| {
         let tx = tx.clone();
-        let Some(content) = (unsafe { content.as_ref() }) else { let _ = tx.send(false); return };
+        let waker = waker.clone();
+        let Some(content) = (unsafe { content.as_ref() }) else { let _ = tx.send(false); waker.wake(); return };
         unsafe {
             let displays = content.displays();
             let display = displays.iter().find(|d| d.displayID() == main_id).or_else(|| displays.iter().next());
-            let Some(display) = display else { let _ = tx.send(false); return };
+            let Some(display) = display else { let _ = tx.send(false); waker.wake(); return };
             // leave Dynamic Island's own windows out of the shot
             let ours: Vec<Retained<SCWindow>> = content.windows().iter()
                 .filter(|w| w.owningApplication().map(|a| a.processID() == my_pid).unwrap_or(false))
@@ -124,6 +125,7 @@ pub fn capture_async(path: String) -> std::sync::mpsc::Receiver<bool> {
                     Some(data.writeToFile_atomically(&NSString::from_str(&path), true))
                 })().unwrap_or(false);
                 let _ = tx.send(ok);
+                waker.wake();
             });
             SCScreenshotManager::captureImageWithFilter_configuration_completionHandler(&filter, &config, Some(&done));
         }
@@ -139,7 +141,7 @@ pub fn capture_async(path: String) -> std::sync::mpsc::Receiver<bool> {
 use std::ffi::c_void;
 use std::time::{Duration, Instant};
 
-const CLAUDE_BUNDLE: &str = "com.anthropic.claudefordesktop";
+const OWN_BUNDLE: &str = "com.clayton.dynamicisland";
 
 #[link(name = "ApplicationServices", kind = "framework")]
 extern "C" {
@@ -153,6 +155,7 @@ extern "C" {
 extern "C" { fn CFRelease(p: *const c_void); }
 
 const KEY_V: u16 = 9;
+const KEY_N: u16 = 45;
 const KEY_RETURN: u16 = 36;
 const FLAG_CMD: u64 = 0x0010_0000;
 
@@ -221,80 +224,235 @@ fn url_encode(s: &str) -> String {
     out
 }
 
-enum Step { Open, WaitFront(Instant), Paste, Send, Restore, Done }
+use std::collections::VecDeque;
+use crate::apps::{self, AppId};
 
-/// Advanced every frame — never blocks the UI.
+/// One scripted action after the target app is in front. Each carries the pause that follows it.
+#[derive(Clone, Copy, PartialEq)]
+enum Act { NewChat, PasteText, PasteShot, Return, Restore }
+
+/// What to wait for after opening.
+enum Wait { Bundle(&'static str), Browser { was: String }, Until(Instant) }
+
+/// Per-target plan, decided once when the job starts.
+struct Plan {
+    /// Command-line args for `open` (a URL, or `-b <bundle>`).
+    open: Vec<String>,
+    wait: Option<Wait>,
+    /// Settle time once the app is in front.
+    settle: u64,
+    /// Actions to run (text/new-chat acts only when the route needs them).
+    acts: Vec<(Act, u64)>,
+    /// Without Accessibility: what to put on the clipboard and tell the user.
+    manual_hint: &'static str,
+}
+
+fn is_native(t: AppId) -> bool { apps::installed_path(t).is_some() }
+
+fn web_base(t: AppId) -> &'static str {
+    match t { AppId::ChatGpt => "https://chatgpt.com/", AppId::Perplexity => "https://www.perplexity.ai/", _ => "https://claude.ai/new" }
+}
+
+/// URL that opens a web chat with the text pre-filled.
+fn web_url(t: AppId, text: &str) -> String {
+    if text.is_empty() { return web_base(t).to_string(); }
+    let q = url_encode(text);
+    match t {
+        AppId::ChatGpt => format!("https://chatgpt.com/?q={q}"),
+        AppId::Perplexity => format!("https://www.perplexity.ai/search?q={q}"),
+        _ => format!("https://claude.ai/new?q={q}"),
+    }
+}
+
+fn plan(t: AppId, text: &str, has_shot: bool, auto_send: bool) -> Plan {
+    let native = is_native(t);
+    let has_text = !text.is_empty();
+    let ret = |v: &mut Vec<(Act, u64)>| { if auto_send { v.push((Act::Return, 1500)); } };
+    let mut acts: Vec<(Act, u64)> = Vec::new();
+    let bundle = t.bundles().first().copied().unwrap_or("");
+    match (t, native) {
+        // Claude app: the deep link carries the text, we only paste the screenshot.
+        (AppId::Claude, true) => {
+            if has_shot { acts.push((Act::PasteShot, 1500)); }
+            ret(&mut acts); acts.push((Act::Restore, 0));
+            let url = if has_text { format!("claude://claude.ai/new?q={}", url_encode(text)) } else { "claude://claude.ai/new".into() };
+            Plan { open: vec![url], wait: Some(Wait::Bundle(bundle)), settle: 850, acts,
+                   manual_hint: "Press ⌘V in Claude to paste the screenshot" }
+        }
+        // Native ChatGPT / Perplexity: activate, new chat, paste text, paste screenshot.
+        (_, true) => {
+            acts.push((Act::NewChat, 450));
+            if has_text { acts.push((Act::PasteText, 400)); }
+            if has_shot { acts.push((Act::PasteShot, 1500)); }
+            ret(&mut acts); acts.push((Act::Restore, 0));
+            Plan { open: vec!["-b".into(), bundle.into()], wait: Some(Wait::Bundle(bundle)), settle: 500, acts,
+                   manual_hint: "Press ⌘V to paste" }
+        }
+        // Siri: summon it, then type into Type to Siri's box and press Return (Siri always needs the Return).
+        // Siri's panel isn't a normal frontmost app, so wait a fixed beat instead of watching for it.
+        (AppId::Siri, _) => {
+            if has_text { acts.push((Act::PasteText, 250)); }
+            acts.push((Act::Return, 1200));
+            acts.push((Act::Restore, 0));
+            Plan { open: vec!["-b".into(), bundle.into()], wait: Some(Wait::Until(Instant::now() + Duration::from_millis(900))), settle: 0, acts,
+                   manual_hint: "Your question is copied. Press ⌘V in Siri's box" }
+        }
+        // ChatGPT web + screenshot: image first, then the text, then Return.
+        (AppId::ChatGpt, false) if has_shot => {
+            acts.push((Act::PasteShot, 1500));
+            if has_text { acts.push((Act::PasteText, 400)); }
+            ret(&mut acts); acts.push((Act::Restore, 0));
+            Plan { open: vec![web_base(t).into()], wait: Some(Wait::Browser { was: frontmost_bundle() }), settle: 2500, acts,
+                   manual_hint: "Press ⌘V in the browser to paste" }
+        }
+        // Everything else on the web: the URL carries the text. A screenshot can only ride the clipboard.
+        _ => Plan { open: vec![web_url(t, text)], wait: None, settle: 0, acts: vec![],
+                    manual_hint: "Screenshot copied. Press ⌘V in the page to paste it" },
+    }
+}
+
+enum Step { Open, WaitFront(Instant), Run, Done }
+
+/// Advanced every frame, never blocks the UI.
 pub struct SendJob {
+    target: AppId,
     text: String,
     shot: Option<String>,
     auto_send: bool,
     step: Step,
     at: Instant,
+    plan: Option<Plan>,
+    queue: VecDeque<(Act, u64)>,
     saved_clip: Option<String>,
+    clip_saved: bool,
     ax: bool,
     pub notice: Option<String>,
 }
 
+fn name(t: AppId) -> &'static str { t.title() }
+
 impl SendJob {
-    pub fn new(text: String, shot: Option<String>, auto_send: bool) -> SendJob {
-        SendJob { text, shot, auto_send, step: Step::Open, at: Instant::now(), saved_clip: None,
+    pub fn new(target: AppId, text: String, shot: Option<String>, auto_send: bool) -> SendJob {
+        SendJob { target, text: text.trim().to_string(), shot, auto_send, step: Step::Open, at: Instant::now(),
+                  plan: None, queue: VecDeque::new(), saved_clip: None, clip_saved: false,
                   ax: accessibility(false), notice: None }
     }
 
     pub fn done(&self) -> bool { matches!(self.step, Step::Done) }
+    /// When `advance()` next has work to do (None once done). Lets the pacer sleep between steps.
+    pub fn next_at(&self) -> Option<Instant> { (!self.done()).then_some(self.at) }
+
+    fn save_clip(&mut self) {
+        if !self.clip_saved { self.saved_clip = clipboard_text(); self.clip_saved = true; }
+    }
+
+    fn finish(&mut self) {
+        if let Some(s) = self.saved_clip.take() { set_clipboard_text(&s); }
+        if let Some(p) = &self.shot { let _ = std::fs::remove_file(p); }
+        self.step = Step::Done;
+    }
 
     pub fn advance(&mut self) {
         let now = Instant::now();
         if now < self.at { return; }
         match self.step {
             Step::Open => {
-                let t = self.text.trim();
-                let url = if t.is_empty() { "claude://claude.ai/new".to_string() } else { format!("claude://claude.ai/new?q={}", url_encode(t)) };
-                let _ = Command::new("open").arg(&url).status();
+                let has_shot = self.shot.is_some();
+                let p = plan(self.target, &self.text, has_shot, self.auto_send);
+                // `open` waits on LaunchServices (0.3-2 s for a cold app): never block the UI thread on it.
+                // WaitFront below polls for the app coming forward anyway.
+                let args = p.open.clone();
+                std::thread::spawn(move || { let _ = Command::new("/usr/bin/open").args(&args).status(); });
+                if p.wait.is_none() {
+                    // web route where the URL carries the text; a screenshot can only ride the clipboard
+                    if let Some(path) = self.shot.clone() {
+                        set_clipboard_png(&path);
+                        self.notice = Some(format!("{}.", p.manual_hint));
+                        // keep the file around briefly is unnecessary: the clipboard holds the image
+                        let _ = std::fs::remove_file(&path);
+                    }
+                    self.step = Step::Done;
+                    return;
+                }
                 self.step = Step::WaitFront(now + Duration::from_secs(8));
                 self.at = now + Duration::from_millis(80);
+                self.plan = Some(p);
             }
             Step::WaitFront(deadline) => {
-                if frontmost_bundle() == CLAUDE_BUNDLE {
-                    self.step = Step::Paste;
-                    self.at = now + Duration::from_millis(850); // let the new chat's box take focus
+                let front = frontmost_bundle();
+                let ready = match &self.plan.as_ref().unwrap().wait {
+                    Some(Wait::Bundle(b)) => front == *b,
+                    Some(Wait::Browser { was }) => front != OWN_BUNDLE && !front.is_empty() && (front != *was || now + Duration::from_secs(6) > deadline),
+                    Some(Wait::Until(t)) => now >= *t,
+                    None => true,
+                };
+                if ready {
+                    let p = self.plan.as_ref().unwrap();
+                    self.at = now + Duration::from_millis(p.settle);
+                    let acts = p.acts.clone();
+                    if !self.ax && !acts.is_empty() && acts.iter().any(|a| a.0 != Act::Restore) {
+                        // no Accessibility: leave things on the clipboard and say what to press
+                        let hint = if self.shot.is_none() && self.text.is_empty() || (self.shot.is_none() && self.target == AppId::Claude) {
+                            "Press Enter to send".to_string()
+                        } else { p.manual_hint.to_string() };
+                        accessibility(true);
+                        if let Some(path) = self.shot.clone() { set_clipboard_png(&path); }
+                        else if !self.text.is_empty() && self.target != AppId::Claude { set_clipboard_text(&self.text); }
+                        self.notice = Some(format!("{hint}. Allow Accessibility for Dynamic Island to automate this."));
+                        self.step = Step::Done;
+                        return;
+                    }
+                    self.queue = acts.into();
+                    self.step = Step::Run;
                 } else if now > deadline {
-                    self.notice = Some("Couldn't open the Claude app.".into());
+                    self.notice = Some(format!("Couldn't open {}.", name(self.target)));
                     self.step = Step::Done;
                 } else { self.at = now + Duration::from_millis(80); }
             }
-            Step::Paste => {
-                if let Some(path) = self.shot.clone() {
-                    self.saved_clip = clipboard_text();
-                    set_clipboard_png(&path);
-                    if self.ax {
-                        press(KEY_V, true);
-                        self.step = Step::Send;
-                        self.at = now + Duration::from_millis(1500); // image upload
-                    } else {
-                        accessibility(true);
-                        self.notice = Some("Screenshot copied — press ⌘V in Claude. Allow Accessibility for Dynamic Island to automate this.".into());
-                        self.step = Step::Done;
+            Step::Run => {
+                let Some((act, pause)) = self.queue.pop_front() else { self.finish(); return };
+                match act {
+                    Act::NewChat => press(KEY_N, true),
+                    Act::PasteText => { self.save_clip(); set_clipboard_text(&self.text.clone()); press(KEY_V, true); }
+                    Act::PasteShot => {
+                        if let Some(path) = self.shot.clone() { self.save_clip(); if set_clipboard_png(&path) { press(KEY_V, true); } }
                     }
-                } else {
-                    self.step = Step::Send;
-                    self.at = now + Duration::from_millis(120);
+                    Act::Return => press(KEY_RETURN, false),
+                    Act::Restore => { self.finish(); return; }
                 }
-            }
-            Step::Send => {
-                if self.auto_send {
-                    if self.ax { press(KEY_RETURN, false); }
-                    else { accessibility(true); self.notice = Some("Press Enter in Claude to send. Allow Accessibility for Dynamic Island to send automatically.".into()); }
-                }
-                self.step = Step::Restore;
-                self.at = now + Duration::from_millis(1500);
-            }
-            Step::Restore => {
-                if let Some(s) = self.saved_clip.take() { set_clipboard_text(&s); }
-                if let Some(p) = &self.shot { let _ = std::fs::remove_file(p); }
-                self.step = Step::Done;
+                self.at = now + Duration::from_millis(pause.max(40));
+                if self.queue.is_empty() { self.queue.push_back((Act::Restore, 0)); }
             }
             Step::Done => {}
         }
     }
+}
+
+/// Short phrase for the ask bar's hint line.
+pub fn send_target_hint(target: AppId) -> &'static str {
+    if !target.is_ai() { return ""; }
+    let native = is_native_cached(target);
+    match (target, native) {
+        (AppId::Claude, true) => "⏎ opens a new Claude chat",
+        (AppId::Claude, false) => "⏎ asks Claude on the web",
+        (AppId::ChatGpt, true) => "⏎ opens a new ChatGPT chat",
+        (AppId::ChatGpt, false) => "⏎ asks ChatGPT on the web",
+        (AppId::Siri, _) => "⏎ types to Siri (turn on Type to Siri)",
+        (_, true) => "⏎ searches in Perplexity",
+        _ => "⏎ searches Perplexity on the web",
+    }
+}
+
+/// Launch Services lookups are cheap but the hint may be asked for every frame; refresh every 20 s.
+fn is_native_cached(t: AppId) -> bool {
+    thread_local! { static C: std::cell::RefCell<Option<(Instant, [bool; 3])>> = const { std::cell::RefCell::new(None) }; }
+    if t == AppId::Siri { return true; }
+    let idx = match t { AppId::Claude => 0, AppId::ChatGpt => 1, _ => 2 };
+    C.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.as_ref().map(|(at, _)| at.elapsed() > Duration::from_secs(20)).unwrap_or(true) {
+            *c = Some((Instant::now(), [is_native(AppId::Claude), is_native(AppId::ChatGpt), is_native(AppId::Perplexity)]));
+        }
+        c.as_ref().unwrap().1[idx]
+    })
 }

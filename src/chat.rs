@@ -155,7 +155,7 @@ impl Runner {
 }
 
 /// Cheapest possible request (~600 tokens on Haiku, no tools) just to read current usage limits.
-pub fn ping_usage(txg: Sender<(u64, ChatEv)>) {
+pub fn ping_usage(txg: Sender<(u64, ChatEv)>, waker: crate::pacer::Waker) {
     let Some(bin) = claude_bin() else { return };
     thread::spawn(move || {
         let path = format!("{}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", home().display());
@@ -172,6 +172,7 @@ pub fn ping_usage(txg: Sender<(u64, ChatEv)>) {
                     week: w["seven_day"]["utilization"].as_f64().unwrap_or(-1.0),
                     five_reset: w["five_hour"]["resetsAt"].as_f64().unwrap_or(0.0),
                 }));
+                waker.wake();
             }
         }
     });
