@@ -247,7 +247,7 @@ fn tidy(s: &str) -> String {
 enum Layout { Idle, Compact, Open }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Hit { Cam, Mic, Send, NewChat, Field }
+enum Hit { Cam, Mic, Send, NewChat, Field, Settings }
 
 struct Island {
     mtm: MainThreadMarker,
@@ -272,6 +272,9 @@ struct Island {
     right_was_down: bool,
     last_tick: Instant,
     start: Instant,
+    frame_n: u64,
+    vis_cache: (i8, i8, i8),
+    last_shape: (f64, f64, f64, f64),
 
     // open panel
     icon: Retained<NSImageView>,
@@ -280,6 +283,7 @@ struct Island {
     mic: Retained<NSImageView>,
     sendb: Retained<NSImageView>,
     newchat: Retained<NSImageView>,
+    gear: Retained<NSImageView>,
     ring: Retained<ring::UsageRing>,
     hint: Label,
     question: Label,
@@ -475,6 +479,8 @@ impl Island {
 
     fn start_chat(&mut self, _text: String, _image: Option<String>) {}
 
+    fn chat_rx_pending(&self) -> bool { false } // usage pings are drained on the next full frame
+
     fn drain_chat(&mut self) {
         let current = self.runner.current();
         while let Ok((gen, ev)) = self.chat_rx.try_recv() {
@@ -513,7 +519,27 @@ impl Island {
     }
 
     // ---------------- frame ----------------
+    /// Nothing moving and nothing to show: no need to run the full frame 120 times a second.
+    fn is_quiet(&self) -> bool {
+        !self.open && self.layout == Layout::Idle && self.job.is_none() && self.pending_shot.is_none()
+            && self.shot_rx.is_none() && self.notice.is_none() && self.sent_at.is_none() && !self.dock_shown
+            && self.w.v == 0.0 && self.h.v == 0.0 && self.r.v == 0.0 && self.bump.v == 0.0
+            && self.vis_open == 0.0 && self.vis_compact == 0.0 && self.key_code.get() == 0
+    }
+
     fn tick(&mut self) {
+        self.frame_n = self.frame_n.wrapping_add(1);
+        // idle: check the mouse ~20x a second instead of 120 (keeps hover snappy, costs ~nothing)
+        if self.is_quiet() && self.frame_n % 6 != 0 && self.hover_in.is_none() {
+            let m = unsafe { NSEvent::mouseLocation() };
+            let z = self.frame_at(self.nw, self.nh);
+            let near = m.x >= z.origin.x - 2.0 && m.x <= z.origin.x + z.size.width + 2.0 && m.y >= z.origin.y - 2.0;
+            let pressed = unsafe { NSEvent::pressedMouseButtons() } != 0;
+            if !near && !pressed && ACTIONS.with(|a| a.borrow().is_empty()) && self.chat_rx_pending() == false {
+                self.last_tick = Instant::now();
+                return;
+            }
+        }
         let now = Instant::now();
         let dt = now.duration_since(self.last_tick).as_secs_f64().clamp(0.001, 0.05);
         self.last_tick = now;
@@ -633,11 +659,15 @@ impl Island {
             if cur.size.width != f.size.width || cur.size.height != f.size.height || cur.origin.x != f.origin.x || cur.origin.y != f.origin.y {
                 self.panel.setFrame_display(f, true);
             }
-            self.shape.setFrame(rect(0.0, 0.0, W, H + R));
-            if (self.shape.cornerRadius() - R).abs() > 0.1 { self.shape.setCornerRadius(R); }
-            let key = if self.layout == Layout::Open { 0.14 * smooth(0.3, 1.0, p) } else { 0.0 };
-            self.shape.setBorderWidth(if key > 0.01 { 1.0 } else { 0.0 });
-            self.shape.setBorderColor(&NSColor::colorWithWhite_alpha(1.0, key));
+            let key = if self.layout == Layout::Open { (0.14 * smooth(0.3, 1.0, p) * 100.0).round() / 100.0 } else { 0.0 };
+            let shape_now = (W, H, (R * 2.0).round() / 2.0, key);
+            if shape_now != self.last_shape {
+                self.last_shape = shape_now;
+                self.shape.setFrame(rect(0.0, 0.0, W, H + R));
+                if (self.shape.cornerRadius() - R).abs() > 0.1 { self.shape.setCornerRadius(R); }
+                self.shape.setBorderWidth(if key > 0.01 { 1.0 } else { 0.0 });
+                if key > 0.01 { self.shape.setBorderColor(&NSColor::colorWithWhite_alpha(1.0, key)); }
+            }
         }
 
         let k = 1.0 - (-dt * 16.0).exp();
@@ -679,14 +709,17 @@ impl Island {
         let btn = 20.0 * s;
         let gap = 10.0 * s;
 
-        place(&self.icon, el + m, top + (hh - icon) / 2.0, icon, icon, H, d);
+        let gs = 17.0 * s;
+        place(&self.gear, el + m, top + (hh - gs) / 2.0, gs, gs, H, d * 0.75);
+        let ix = el + m + gs + 10.0 * s;
+        place(&self.icon, ix, top + (hh - icon) / 2.0, icon, icon, H, d);
         let ring_x = el + pw - m - 18.0 * s;
         let send_x = ring_x - gap - 4.0 * s - btn;
         let mic_x = send_x - gap - btn;
         let cam_x = mic_x - gap - btn;
         let new_x = cam_x - gap - btn;
         let show_new = false;
-        let fx = el + m + icon + 10.0 * s;
+        let fx = ix + icon + 10.0 * s;
         let fw = (if show_new { new_x } else { cam_x }) - 8.0 * s - fx;
 
         unsafe {
@@ -694,20 +727,28 @@ impl Island {
             if self.field.font().map(|f| (f.pointSize() - want).abs() > 0.1).unwrap_or(true) {
                 self.field.setFont(Some(&NSFont::systemFontOfSize_weight(want, NSFontWeightMedium)));
             }
-            self.field.setPlaceholderString(Some(&ns(if self.has_convo() { "Ask a follow-up…" } else { "Ask Claude…" })));
+
         }
         place(&self.field, fx, top + (hh - 22.0 * s) / 2.0, fw.max(60.0), 22.0 * s, H, d);
 
         let attach = self.will_attach();
         let orange = srgb(ORANGE.0, ORANGE.1, ORANGE.2);
-        unsafe {
-            let cam_c = if attach { orange.clone() } else { NSColor::colorWithWhite_alpha(0.42, 1.0) };
-            self.cam.setContentTintColor(Some(&cam_c));
-            let ready = !self.field_text().trim().is_empty() || attach;
-            let send_c = if ready { orange } else { NSColor::colorWithWhite_alpha(0.35, 1.0) };
-            self.sendb.setContentTintColor(Some(&send_c));
+        let ready = !self.field_text().trim().is_empty() || attach;
+        if self.vis_cache.0 != attach as i8 {
+            self.vis_cache.0 = attach as i8;
+            unsafe {
+                let cam_c = if attach { orange.clone() } else { NSColor::colorWithWhite_alpha(0.42, 1.0) };
+                self.cam.setContentTintColor(Some(&cam_c));
+            }
+            set_symbol(&self.cam, if attach { "camera.viewfinder" } else { "camera.metering.none" });
         }
-        set_symbol(&self.cam, if attach { "camera.viewfinder" } else { "camera.metering.none" });
+        if self.vis_cache.1 != ready as i8 {
+            self.vis_cache.1 = ready as i8;
+            unsafe {
+                let send_c = if ready { orange } else { NSColor::colorWithWhite_alpha(0.35, 1.0) };
+                self.sendb.setContentTintColor(Some(&send_c));
+            }
+        }
 
         let by = top + (hh - btn) / 2.0;
         place(&self.newchat, new_x, by, btn, btn, H, if show_new { d * 0.85 } else { 0.0 });
@@ -774,6 +815,7 @@ impl Island {
             self.hits.push((hb(mic_x), Hit::Mic));
             self.hits.push((hb(send_x), Hit::Send));
             self.hits.push((rect(fx, top - 4.0, fw, hh + 8.0), Hit::Field));
+            self.hits.push((rect(el + m - pad, top - pad, gs + 2.0 * pad, hh + 2.0 * pad), Hit::Settings));
         }
     }
 
@@ -787,12 +829,16 @@ impl Island {
         place(&self.c_icon, cl + (wing - ic) / 2.0, 6.0, ic, ic, H, vis * pulse);
         let rs = nh * 0.5;
         let rx = cl + cw - wing / 2.0 - rs / 2.0;
-        if self.notice.is_some() {
-            set_symbol(&self.c_done, "exclamationmark.circle.fill");
-            unsafe { self.c_done.setContentTintColor(Some(&NSColor::systemOrangeColor())); }
-        } else {
-            set_symbol(&self.c_done, "checkmark.circle.fill");
-            unsafe { self.c_done.setContentTintColor(Some(&NSColor::systemGreenColor())); }
+        let warn = self.notice.is_some() as i8;
+        if self.vis_cache.2 != warn {
+            self.vis_cache.2 = warn;
+            if warn == 1 {
+                set_symbol(&self.c_done, "exclamationmark.circle.fill");
+                unsafe { self.c_done.setContentTintColor(Some(&NSColor::systemOrangeColor())); }
+            } else {
+                set_symbol(&self.c_done, "checkmark.circle.fill");
+                unsafe { self.c_done.setContentTintColor(Some(&NSColor::systemGreenColor())); }
+            }
         }
         if self.job.is_some() || self.pending_shot.is_some() || self.shot_rx.is_some() {
             self.c_ring.set_spin((self.start.elapsed().as_secs_f64() * 300.0) % 360.0);
@@ -818,6 +864,7 @@ impl Island {
             },
             Some(Hit::Send) => self.submit(),
             Some(Hit::NewChat) => { self.new_chat(); self.want_focus = true; }
+            Some(Hit::Settings) => { self.close_panel(); self.open_settings(); }
             Some(Hit::Field) | None => {}
         }
     }
@@ -939,6 +986,7 @@ fn main() {
     let mic = symbol_view(mtm, "mic.fill", &white);
     let sendb = symbol_view(mtm, "arrow.up.circle.fill", &orange);
     let newchat = symbol_view(mtm, "square.and.pencil", &grey);
+    let gear = symbol_view(mtm, "gearshape.fill", &grey);
     let ring_v = ring::UsageRing::new(mtm);
     let c_ring = ring::UsageRing::new(mtm);
     let c_done = symbol_view(mtm, "checkmark.circle.fill", &green);
@@ -971,7 +1019,7 @@ fn main() {
     };
 
     unsafe {
-        let views: Vec<&NSView> = vec![&icon, &field, &cam, &mic, &sendb, &newchat, &ring_v, &hint.v, &question.v,
+        let views: Vec<&NSView> = vec![&gear, &icon, &field, &cam, &mic, &sendb, &newchat, &ring_v, &hint.v, &question.v,
             &status.v, &usage.v, &scroll, &c_icon, &c_ring, &c_done];
         for v in views { v.setHidden(true); content.addSubview(v); }
         panel.orderFrontRegardless();
@@ -988,8 +1036,8 @@ fn main() {
         panel, shape, screen: sf, nw, nh,
         w: Spring { x: nw, v: 0.0 }, h: Spring { x: nh, v: 0.0 }, r: Spring { x: 9.0, v: 0.0 }, bump: Spring { x: 0.0, v: 0.0 },
         layout: Layout::Idle, vis_open: 0.0, vis_compact: 0.0, hits: Vec::new(),
-        mouse_was_down: false, right_was_down: false, last_tick: Instant::now(), start: Instant::now(),
-        icon, field, cam, mic, sendb, newchat, ring: ring_v, hint, question, status, usage, scroll, text,
+        mouse_was_down: false, right_was_down: false, last_tick: Instant::now(), start: Instant::now(), frame_n: 0, vis_cache: (-1, -1, -1), last_shape: (-1.0, -1.0, -1.0, -1.0),
+        icon, field, cam, mic, sendb, newchat, gear, ring: ring_v, hint, question, status, usage, scroll, text,
         c_icon, c_ring, c_done,
         open: false, pinned: false, want_focus: false, hover_in: None, hover_out: None, key_flag: key_flag.clone(), key_code: key_code.clone(), prev_app: None, screen_override: None,
         runner: chat::Runner::default(), chat_tx, chat_rx, session: None, last_activity: Instant::now(),
