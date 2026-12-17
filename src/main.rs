@@ -727,7 +727,7 @@ impl Island {
 
     fn maybe_ping(&mut self) {
         if !self.enabled.contains(&AppId::Claude) { return; }
-        if self.last_ping.map(|t| t.elapsed() > Duration::from_secs(240)).unwrap_or(true) {
+        if self.last_ping.map(|t| t.elapsed() > Duration::from_secs(600)).unwrap_or(true) {
             self.last_ping = Some(Instant::now());
             chat::ping_usage(self.chat_tx.clone(), self.pacer.waker());
         }
@@ -813,8 +813,16 @@ impl Island {
             self.panel.setIgnoresMouseEvents(true);
             self.panel.makeFirstResponder(None);
             // give focus back without hiding the window (hiding + re-showing caused a one-frame jump)
-            // keep it (don't take): a quick reopen happens while we're still frontmost and must hand back to the same app
-            if let Some(a) = &self.prev_app { a.activateWithOptions(NSApplicationActivationOptions::empty()); }
+            // keep it (don't take): a quick reopen happens while we're still frontmost and must hand back to the same app.
+            // Only when we actually have focus: a hover-only open never took it, and handing "back" then would
+            // pull up whichever app we last took focus from (e.g. Safari from an hour ago).
+            if NSApplication::sharedApplication(self.mtm).isActive() {
+                // hand back to the app whose window is on top right now (what the user sees under the island);
+                // the remembered app is only a fallback, it can be stale after quick reopens / tab switches
+                let top = packs::front_other_app().and_then(|pid| NSRunningApplication::runningApplicationWithProcessIdentifier(pid));
+                let target = top.or_else(|| self.prev_app.clone().filter(|a| !a.isTerminated()));
+                if let Some(a) = target { a.activateWithOptions(NSApplicationActivationOptions::empty()); }
+            }
         }
     }
 
@@ -1220,6 +1228,8 @@ impl Island {
             self.sel = None;
             if let Some(t) = want { self.pk.on_open(t); }
         }
+        // command search: read the app's whole menu bar only once the user types (cached by packs)
+        if want.is_some() && !self.field_text().is_empty() && self.custom_view().field == FieldMode::Commands { self.pk.need_commands(self.tab); }
         // a field that appears while the panel is open (the app turned out to be running) gets focus
         let has_f = self.open && self.tab_field();
         if has_f && !self.field_was { self.want_focus = true; }

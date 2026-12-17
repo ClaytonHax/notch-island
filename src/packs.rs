@@ -22,6 +22,7 @@ use std::time::{Duration, Instant};
 
 const DEFAULT_BASE: &str = "https://raw.githubusercontent.com/ClaytonHax/notch-island/main/apps";
 /// Where packs come from. `NI_PACKS_BASE=file:///path/to/repo/apps` tests unpublished packs (curl reads file:// too).
+const CMDS_TTL: Duration = Duration::from_secs(120);
 fn base_url() -> String { std::env::var("NI_PACKS_BASE").unwrap_or_else(|_| DEFAULT_BASE.into()) }
 const TIMEOUT: Duration = Duration::from_secs(4);
 pub const MAX_ROWS: usize = 4;
@@ -34,6 +35,7 @@ pub type Fields = HashMap<String, String>;
 
 pub enum Ev {
     Generic { key: String, data: Generic },
+    Commands { key: String, pid: i32, cmds: Vec<Cmd> },
     Source { key: String, name: String, res: Result<Vec<Fields>, String> },
     /// Pack files for `key` were installed or updated.
     Installed { key: String },
@@ -341,17 +343,25 @@ fn run_cmd(mut cmd: Command, timeout: Duration) -> Result<String, String> {
     let (so, se) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
     let rd = |mut r: Box<dyn Read + Send>| std::thread::spawn(move || { let mut v = Vec::new(); let _ = (&mut r).take(1 << 20).read_to_end(&mut v); v });
     let (t1, t2) = (rd(Box::new(so)), rd(Box::new(se)));
-    let start = Instant::now();
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(s)) => break s,
-            Ok(None) => {
-                if start.elapsed() > timeout { let _ = child.kill(); let _ = child.wait(); return Err("Timed out".into()); }
-                std::thread::sleep(Duration::from_millis(15));
-            }
-            Err(e) => return Err(e.to_string()),
+    // block in wait() (no polling); a parked watchdog kills the child only if it overruns
+    let pid = child.id() as i32;
+    let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let killed = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let (d, k) = (done.clone(), killed.clone());
+    let dog = std::thread::spawn(move || {
+        let end = Instant::now() + timeout;
+        while !d.load(std::sync::atomic::Ordering::SeqCst) {
+            let now = Instant::now();
+            if now >= end { k.store(true, std::sync::atomic::Ordering::SeqCst); unsafe { libc::kill(pid, libc::SIGKILL); } return; }
+            std::thread::park_timeout(end - now);
         }
-    };
+    });
+    let status = child.wait();
+    done.store(true, std::sync::atomic::Ordering::SeqCst);
+    dog.thread().unpark();
+    let _ = dog.join();
+    if killed.load(std::sync::atomic::Ordering::SeqCst) { return Err("Timed out".into()); }
+    let status = status.map_err(|e| e.to_string())?;
     let out = String::from_utf8_lossy(&t1.join().unwrap_or_default()).to_string();
     let err = String::from_utf8_lossy(&t2.join().unwrap_or_default()).to_string();
     if status.success() { Ok(out) } else { Err(match first_line(&err) { e if e.is_empty() => "Script failed".into(), e => e }) }
@@ -519,7 +529,9 @@ fn walk_menu(items: Vec<Cf>, path: &[String], out: &mut Vec<Cmd>, skip: &HashSet
     }
 }
 
-fn menu_commands(app: &Cf, win_titles: &HashSet<String>) -> Vec<Cmd> {
+/// Every menu command (`only` = None), or just one top-level menu's. Each AX call is served by the
+/// app's own main thread, so the full walk is done only when the user actually searches commands.
+fn menu_commands(app: &Cf, win_titles: &HashSet<String>, only: Option<&str>) -> Vec<Cmd> {
     let mut out = Vec::new();
     let Some(bar) = ax_attr(app, "AXMenuBar") else { return out };
     let deadline = Instant::now() + Duration::from_millis(2500);
@@ -527,6 +539,7 @@ fn menu_commands(app: &Cf, win_titles: &HashSet<String>) -> Vec<Cmd> {
         let t = ax_str(&top, "AXTitle").unwrap_or_default();
         if i == 0 && (t == "Apple" || t.is_empty()) { continue; }
         if t.is_empty() { continue; }
+        if only.map(|o| o != t).unwrap_or(false) { continue; }
         if let Some(menu) = ax_list(&top, "AXChildren").first() {
             walk_menu(ax_list(menu, "AXChildren"), &[t], &mut out, win_titles, 1, deadline);
         }
@@ -575,6 +588,29 @@ fn windows_ax(app: &Cf) -> Vec<Win> {
 }
 
 /// On-screen windows of a process via CGWindowList (no titles unless Screen Recording is on).
+/// The app owning the topmost normal window on screen that isn't ours: the app the user was in
+/// before clicking into the island. (CGWindowList is ordered front to back; no Screen Recording needed for owner/layer.)
+pub fn front_other_app() -> Option<i32> {
+    let me = std::process::id() as i32;
+    unsafe {
+        let raw = CGWindowListCopyWindowInfo(1 | 16, 0);
+        if raw.is_null() { return None; }
+        let arr: Retained<NSArray<AnyObject>> = Retained::from_raw(raw as *mut NSArray<AnyObject>)?;
+        for d in arr.iter() {
+            let is_dict: bool = msg_send![&*d, isKindOfClass: class!(NSDictionary)];
+            if !is_dict { continue; }
+            let get = |k: &str| -> Option<Retained<AnyObject>> { msg_send![&*d, objectForKey: &*NSString::from_str(k)] };
+            let Some(p) = get("kCGWindowOwnerPID") else { continue };
+            let p: i32 = msg_send![&*p, intValue];
+            let layer: i32 = get("kCGWindowLayer").map(|l| msg_send![&*l, intValue]).unwrap_or(-1);
+            let alpha: f64 = get("kCGWindowAlpha").map(|a| msg_send![&*a, doubleValue]).unwrap_or(1.0);
+            if p == me || layer != 0 || alpha <= 0.0 { continue; }
+            return Some(p);
+        }
+    }
+    None
+}
+
 fn windows_cg(pid: i32) -> Vec<Win> {
     let mut out = Vec::new();
     unsafe {
@@ -596,6 +632,7 @@ fn windows_cg(pid: i32) -> Vec<Win> {
     out
 }
 
+/// What opening the panel reads: windows, the File menu (for "New") and recent documents. Cheap.
 fn gather(bundle: &str, pid: Option<i32>) -> Generic {
     let mut g = Generic::default();
     if let Some(pid) = pid {
@@ -604,7 +641,7 @@ fn gather(bundle: &str, pid: Option<i32>) -> Generic {
             if let Some(app) = ax_app(pid) {
                 g.windows = windows_ax(&app);
                 let titles: HashSet<String> = g.windows.iter().map(|w| w.title.clone()).collect();
-                g.commands = menu_commands(&app, &titles);
+                g.commands = menu_commands(&app, &titles, Some("File"));
                 g.new_item = g.commands.iter().find(|c| c.path.first().map(|f| f == "File").unwrap_or(false) && c.title.starts_with("New")).map(|c| c.path.clone());
             }
         }
@@ -614,12 +651,31 @@ fn gather(bundle: &str, pid: Option<i32>) -> Generic {
     g
 }
 
+/// The full command list, for command search.
+fn all_commands(pid: i32) -> Vec<Cmd> {
+    if !trusted() { return Vec::new(); }
+    let Some(app) = ax_app(pid) else { return Vec::new() };
+    let titles: HashSet<String> = windows_ax(&app).into_iter().map(|w| w.title).collect();
+    menu_commands(&app, &titles, None)
+}
+
 /// Recent documents from the shared-file-list archive for this app.
 fn recent_docs(bundle: &str) -> Vec<Doc> {
     let home = std::env::var("HOME").unwrap_or_default();
     let base = PathBuf::from(home).join("Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments");
     let lower = bundle.to_lowercase();
-    let Some(bytes) = ["sfl4", "sfl3"].iter().find_map(|e| std::fs::read(base.join(format!("{lower}.{e}"))).ok()) else { return Vec::new() };
+    let Some(file) = ["sfl4", "sfl3"].iter().map(|e| base.join(format!("{lower}.{e}"))).find(|f| f.exists()) else { return Vec::new() };
+    // unarchiving + resolving bookmarks isn't free: redo it only when the list file changed
+    let mtime = std::fs::metadata(&file).and_then(|m| m.modified()).ok();
+    static DOCS: Mutex<Option<HashMap<PathBuf, (Option<std::time::SystemTime>, Vec<Doc>)>>> = Mutex::new(None);
+    if let Some((t, d)) = DOCS.lock().unwrap().get_or_insert_with(HashMap::new).get(&file) { if *t == mtime { return d.clone(); } }
+    let docs = read_recent(&file);
+    DOCS.lock().unwrap().get_or_insert_with(HashMap::new).insert(file, (mtime, docs.clone()));
+    docs
+}
+
+fn read_recent(file: &Path) -> Vec<Doc> {
+    let Ok(bytes) = std::fs::read(file) else { return Vec::new() };
     // archives that name custom classes (old formats) would make the legacy unarchiver throw: skip them
     let has = |needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
     if has(b"SFLListItem") || !has(b"NSDictionary") { return Vec::new(); }
@@ -694,6 +750,9 @@ pub struct Panel {
     pub loaded: bool,
     generic_at: Option<Instant>,
     generic_busy: bool,
+    /// Full menu-command list: when it was read and from which process.
+    cmds_full: Option<(Instant, i32)>,
+    cmds_busy: bool,
     sources: HashMap<String, SrcData>,
     busy: HashSet<String>,
 }
@@ -742,9 +801,17 @@ impl Packs {
         if evs.is_empty() { return false; }
         for e in evs {
             match e {
-                Ev::Generic { key, data } => {
+                Ev::Generic { key, mut data } => {
                     let p = self.panels.entry(key).or_default();
+                    // keep a full command list read recently (the light refresh only reads the File menu)
+                    if p.cmds_full.is_some() { data.commands = std::mem::take(&mut p.generic.commands); }
                     p.generic = data; p.generic_busy = false; p.generic_at = Some(Instant::now()); p.loaded = true;
+                }
+                Ev::Commands { key, pid, cmds } => {
+                    let p = self.panels.entry(key).or_default();
+                    p.cmds_busy = false;
+                    p.cmds_full = Some((Instant::now(), pid));
+                    p.generic.commands = cmds;
                 }
                 Ev::Source { key, name, res } => {
                     let p = self.panels.entry(key).or_default();
@@ -796,6 +863,8 @@ impl Packs {
         let p = self.panels.entry(key.clone()).or_default();
         let was = p.running;
         p.running = pid.is_some();
+        // menus change with the app's state: a command list older than 2 minutes, or from another process, is reread on the next search
+        if p.cmds_full.map(|(t, q)| t.elapsed() > CMDS_TTL || Some(q) != pid).unwrap_or(false) { p.cmds_full = None; }
         if was != p.running { self.gen += 1; }
         if let Some(b) = bundle {
             if !p.generic_busy && p.generic_at.map(|t| t.elapsed() > Duration::from_secs(2)).unwrap_or(true) {
@@ -816,6 +885,17 @@ impl Packs {
             let (m, k) = (m.clone(), key.clone());
             std::thread::Builder::new().name("packs-source".into()).spawn(move || { let res = run_source(&m, &name); emit(Ev::Source { key: k, name, res }); }).ok();
         }
+    }
+
+    /// The user is searching this app's commands: read its whole menu bar once (cached for `CMDS_TTL`).
+    pub fn need_commands(&mut self, app: AppId) {
+        let key = app.key();
+        let Some(p) = self.panels.get_mut(key) else { return };
+        if p.cmds_busy || p.cmds_full.is_some() || !p.running { return; }
+        let Some(pid) = app.bundle().and_then(running_pid) else { return };
+        p.cmds_busy = true;
+        let k = key.to_string();
+        std::thread::Builder::new().name("packs-menus".into()).spawn(move || { let cmds = all_commands(pid); emit(Ev::Commands { key: k, pid, cmds }); }).ok();
     }
 
     /// Does this pack action leave the panel open (a script whose result the list shows)?
@@ -913,6 +993,18 @@ fn exec(app: AppId, m: &Manifest, spec: &ActionSpec, q: &str, fields: &Fields, p
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn run_cmd_output_and_timeout() {
+        let mut c = Command::new("/bin/echo"); c.arg("hi");
+        assert_eq!(run_cmd(c, Duration::from_secs(2)).unwrap().trim(), "hi");
+        let t = Instant::now();
+        let mut c = Command::new("/bin/sleep"); c.arg("5");
+        assert_eq!(run_cmd(c, Duration::from_millis(300)).unwrap_err(), "Timed out");
+        assert!(t.elapsed() < Duration::from_secs(2));
+        let c = Command::new("/usr/bin/false");
+        assert!(run_cmd(c, Duration::from_secs(2)).is_err());
+    }
 
     #[test]
     fn sha() {
