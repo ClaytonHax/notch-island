@@ -453,9 +453,10 @@ const UPDATE_BLUE: (f64, f64, f64) = (0.22, 0.52, 1.0);
 
 /// How far outside the open island the pointer may stray before it counts as leaving.
 const HOVER_PAD: f64 = 12.0;
-const NOTIF_ROWS: usize = 3;
-const CAL_ROWS: usize = 3;
-const CROWS: usize = packs::MAX_ROWS;
+// view pools hold the most rows any list can show (Settings → Layout → List length)
+const NOTIF_ROWS: usize = settings::LayoutPrefs::MAX_ROWS;
+const CAL_ROWS: usize = settings::LayoutPrefs::MAX_ROWS;
+const CROWS: usize = settings::LayoutPrefs::MAX_ROWS;
 const BARS: usize = 4;
 
 struct Island {
@@ -542,6 +543,8 @@ struct Island {
     hover_out: Option<Instant>,
     key_code: Rc<Cell<u8>>,
     prev_app: Option<Retained<NSRunningApplication>>,
+    /// Settings → Layout preview: the island is shown open (without taking focus) until then.
+    preview_until: Option<Instant>,
     screen_override: Option<bool>,
 
     send_target: AppId,
@@ -575,17 +578,21 @@ struct Island {
 impl Island {
     fn s(&self) -> f64 { self.settings.expanded_scale }
     fn wing(&self) -> f64 { self.nh + 8.0 }
-    fn pw(&self) -> f64 { 500.0 * self.s() }
+    fn pw(&self) -> f64 { self.settings.layout.base_width() * self.s() }
+    /// Rows notifications / events show (standard 3), and app lists (standard 4).
+    fn list_rows(&self) -> usize { self.settings.layout.rows(3) }
+    fn app_rows(&self) -> usize { self.settings.layout.rows(packs::MAX_ROWS) }
     fn tab_step(&self) -> f64 {
         let full = 30.0 * self.s();
         if self.tabs_in_ear() { full } else { full.min((self.pw() - 36.0 * self.s()) / self.enabled.len().max(1) as f64) }
     }
     /// Tabs sit in the "ear" left of the notch when they fit; otherwise in a row below it.
     fn tabs_in_ear(&self) -> bool {
+        if self.settings.layout.tabs != 0 { return false; }
         let ear = (self.pw() - self.nw) / 2.0 - 18.0 * self.s() - 10.0;
         self.enabled.len() as f64 * 30.0 * self.s() <= ear
     }
-    fn show_tabs(&self) -> bool { self.enabled.len() > 1 }
+    fn show_tabs(&self) -> bool { self.enabled.len() > 1 && self.settings.layout.tabs != 2 }
     fn content_top(&self) -> f64 {
         let s = self.s();
         self.nh + 10.0 * s + if self.show_tabs() && !self.tabs_in_ear() { 36.0 * s } else { 0.0 }
@@ -604,12 +611,12 @@ impl Island {
             AppId::Music => 66.0 * s + 16.0 * s,
             AppId::Notifications => {
                 if self.notifs.access() != notifs::Access::Ok { return 64.0 * s; }
-                let n = self.notifs.recent().len().min(NOTIF_ROWS);
+                let n = self.notifs.recent().len().min(self.list_rows());
                 if n == 0 { 64.0 * s } else { n as f64 * 50.0 * s + 8.0 * s }
             }
             AppId::Calendar => {
                 if self.cal.access() != calendar::Access::Ok { return 64.0 * s; }
-                let n = self.cal.upcoming().len().min(CAL_ROWS);
+                let n = self.cal.upcoming().len().min(self.list_rows());
                 if n == 0 { 64.0 * s } else { n as f64 * 42.0 * s + 10.0 * s }
             }
             _ => 64.0 * s,
@@ -620,16 +627,16 @@ impl Island {
     fn custom_notifs(&self) -> Vec<notifs::Notif> {
         let Some(b) = self.tab.bundle() else { return Vec::new() };
         if self.notifs.access() != notifs::Access::Ok { return Vec::new(); }
-        self.notifs.recent().iter().filter(|n| n.bundle.eq_ignore_ascii_case(b)).take(NOTIF_ROWS).cloned().collect()
+        self.notifs.recent().iter().filter(|n| n.bundle.eq_ignore_ascii_case(b)).take(self.app_rows()).cloned().collect()
     }
 
     fn size_of(&self, l: Layout) -> (f64, f64, f64) {
         match l {
             Layout::Idle => (self.nw, self.nh, 9.0),
             Layout::Compact(_) => (self.nw + 2.0 * self.wing(), self.nh, self.nh / 2.0),
-            Layout::Banner => ((420.0 * self.s()).min(self.pw()), self.nh + 62.0 * self.s(), 24.0 * self.s()),
-            Layout::Prompt => ((440.0 * self.s()).min(self.pw()), self.nh + 60.0 * self.s(), 24.0 * self.s()),
-            Layout::Open => (self.pw(), self.content_top() + self.content_h(), 30.0 * self.s()),
+            Layout::Banner => ((420.0 * self.s()).min(self.pw()), self.nh + 62.0 * self.s(), 24.0 * self.s() * self.settings.layout.corner_k()),
+            Layout::Prompt => ((440.0 * self.s()).min(self.pw()), self.nh + 60.0 * self.s(), 24.0 * self.s() * self.settings.layout.corner_k()),
+            Layout::Open => (self.pw(), self.content_top() + self.content_h(), 30.0 * self.s() * self.settings.layout.corner_k()),
         }
     }
 
@@ -799,8 +806,27 @@ impl Island {
         }
     }
 
-    fn close_panel(&mut self) {
+    fn close_panel(&mut self) { self.close_panel_with(true); }
+
+    /// Settings → Layout changed: show the island open so the change is visible, without taking
+    /// focus from the Settings window. Each change extends it; it folds away a few seconds later.
+    fn preview_layout(&mut self) {
+        if !self.open {
+            if let Some(t) = self.contextual_tab() { self.set_tab(t, false); }
+            self.open = true;
+            self.banner = None;
+            self.screen_override = None;
+        } else if self.preview_until.is_none() {
+            return; // the user opened it themselves: it already shows the change
+        }
+        self.pinned = true;
+        self.preview_until = Some(Instant::now() + Duration::from_millis(2600));
+        self.pacer.wake_now();
+    }
+
+    fn close_panel_with(&mut self, restore_focus: bool) {
         if !self.open { return; }
+        self.preview_until = None;
         let draft = self.field_text();
         self.remember(&draft);
         self.hist_pos = None;
@@ -816,7 +842,7 @@ impl Island {
             // keep it (don't take): a quick reopen happens while we're still frontmost and must hand back to the same app.
             // Only when we actually have focus: a hover-only open never took it, and handing "back" then would
             // pull up whichever app we last took focus from (e.g. Safari from an hour ago).
-            if NSApplication::sharedApplication(self.mtm).isActive() {
+            if restore_focus && NSApplication::sharedApplication(self.mtm).isActive() {
                 // hand back to the app whose window is on top right now (what the user sees under the island);
                 // the remembered app is only a fallback, it can be stale after quick reopens / tab switches
                 let top = packs::front_other_app().and_then(|pid| NSRunningApplication::runningApplicationWithProcessIdentifier(pid));
@@ -927,7 +953,8 @@ impl Island {
     }
 
     fn build_custom(&self, q: &str, notes: &[notifs::Notif]) -> CustomView {
-        use packs::{fill, MAX_ROWS};
+        use packs::fill;
+        let max_rows = self.app_rows();
         let tab = self.tab;
         let key = tab.key();
         let man = self.pk.manifest_cached(key);
@@ -964,7 +991,7 @@ impl Island {
         if field == FieldMode::Commands && !q.trim().is_empty() {
             let mut m: Vec<(u32, usize)> = g.commands.iter().enumerate().filter_map(|(i, c)| packs::score(q, &c.title).map(|sc| (sc, i))).collect();
             m.sort_by(|a, b| b.0.cmp(&a.0).then(g.commands[a.1].title.len().cmp(&g.commands[b.1].title.len())).then(a.1.cmp(&b.1)));
-            for (_, i) in m.into_iter().take(MAX_ROWS) {
+            for (_, i) in m.into_iter().take(max_rows) {
                 let c = &g.commands[i];
                 rows.push(UiRow { title: c.title.clone(), sub: c.path[..c.path.len() - 1].join(" › "), detail: String::new(), icon: RowIcon::Symbol("command".into()), act: RowAct::Command(c.path.clone()) });
             }
@@ -972,7 +999,7 @@ impl Island {
         } else if let Some(l) = man.as_ref().and_then(|m| m.list.as_ref()) {
             match self.pk.source(key, &l.source) {
                 Some(d) => {
-                    for f in d.rows.iter().take(MAX_ROWS) {
+                    for f in d.rows.iter().take(max_rows) {
                         let icon = if l.icon.is_empty() { RowIcon::App } else { RowIcon::Symbol(fill(&l.icon, f)) };
                         rows.push(UiRow { title: fill(&l.title, f), sub: fill(&l.subtitle, f), detail: fill(&l.detail, f), icon,
                             act: if l.on_click.is_empty() { RowAct::OpenApp } else { RowAct::Pack(l.on_click.clone(), f.clone()) } });
@@ -983,7 +1010,7 @@ impl Island {
         }
         if rows.is_empty() && !pending {
             // the generic mix: notifications, recent documents, windows
-            let mut left = MAX_ROWS;
+            let mut left = max_rows;
             for n in notes.iter().take(2) {
                 let title = if n.subtitle.is_empty() { n.title.clone() } else { format!("{} · {}", n.title, n.subtitle) };
                 rows.push(UiRow { title, sub: n.body.replace('\n', " "), detail: ago(n.date), icon: RowIcon::Bundle(n.bundle.clone()), act: RowAct::OpenApp });
@@ -1276,6 +1303,18 @@ impl Island {
             if now >= t { self.ping_at = None; self.last_ping = None; self.maybe_ping(); } else { soon(t.duration_since(now).as_secs_f64()); }
         }
         if let Some(t) = self.update_cal_live() { soon(t.max(1.0)); }
+        if let Some(t) = self.preview_until {
+            if now >= t {
+                self.preview_until = None;
+                self.pinned = false;
+                // fold away unless the pointer is on it (then it behaves like a normal hover)
+                let (zw, zh, _) = self.size_of(Layout::Open);
+                let z = self.frame_at(zw, zh);
+                let m = unsafe { NSEvent::mouseLocation() };
+                let over = m.x >= z.origin.x && m.x <= z.origin.x + z.size.width && m.y >= z.origin.y;
+                if !over { self.close_panel_with(false); }
+            } else { soon(t.duration_since(now).as_secs_f64()); }
+        }
 
         // hover: peek out, slide away when the mouse leaves (unless pinned by a click)
         let mouse = unsafe { NSEvent::mouseLocation() };
@@ -1731,7 +1770,7 @@ impl Island {
                 return true;
             }
         }
-        let recent: Vec<notifs::Notif> = self.notifs.recent().iter().take(NOTIF_ROWS).cloned().collect();
+        let recent: Vec<notifs::Notif> = self.notifs.recent().iter().take(self.list_rows()).cloned().collect();
         if recent.is_empty() {
             self.hide_notifs(H);
             self.layout_empty(el, top, pw, H, a, "You're all caught up", "New notifications drop down from the notch.", None);
@@ -1899,7 +1938,7 @@ impl Island {
                 return true;
             }
         }
-        let events: Vec<calendar::Event> = self.cal.upcoming().iter().take(CAL_ROWS).cloned().collect();
+        let events: Vec<calendar::Event> = self.cal.upcoming().iter().take(self.list_rows()).cloned().collect();
         if events.is_empty() {
             self.hide_cal(H);
             self.layout_empty(el, top, pw, H, a, "Nothing coming up", "Your calendar is clear until the end of tomorrow.", None);
@@ -2244,8 +2283,10 @@ impl Island {
         let apps_changed = new.apps != old.apps;
         let changed = new.expanded_scale != old.expanded_scale || new.auto_send != old.auto_send || new.smart_screen != old.smart_screen
             || new.haptics != old.haptics || new.login != old.login || apps_changed
-            || new.music_live != old.music_live || new.notif_banners != old.notif_banners || new.sticky != old.sticky;
-        let only_size = changed && new.expanded_scale != old.expanded_scale && { let mut a = new.clone(); a.expanded_scale = old.expanded_scale; a.apps == old.apps && a.auto_send == old.auto_send && a.smart_screen == old.smart_screen && a.haptics == old.haptics && a.login == old.login && a.music_live == old.music_live && a.notif_banners == old.notif_banners };
+            || new.music_live != old.music_live || new.notif_banners != old.notif_banners || new.sticky != old.sticky
+            || new.layout != old.layout;
+        let layout_changed = new.expanded_scale != old.expanded_scale || new.layout != old.layout;
+        let only_size = changed && new.expanded_scale != old.expanded_scale && new.layout == old.layout && { let mut a = new.clone(); a.expanded_scale = old.expanded_scale; a.apps == old.apps && a.auto_send == old.auto_send && a.smart_screen == old.smart_screen && a.haptics == old.haptics && a.login == old.login && a.music_live == old.music_live && a.notif_banners == old.notif_banners };
         self.settings = new;
         // the size slider fires continuously while dragging: save once it settles
         if only_size { self.save_at = Some(Instant::now() + Duration::from_millis(400)); } else if changed { self.settings.save(); }
@@ -2257,6 +2298,7 @@ impl Island {
             let keys = self.added_keys();
             if let Some(l) = &self.library { l.set_added(keys); }
         }
+        if layout_changed { self.preview_layout(); }
         if install { self.start_update(); }
         if add_lib { self.open_library(); }
         if let Some(w) = &self.settings_win { w.update_labels(&self.settings); }
@@ -2499,7 +2541,7 @@ fn main() {
         ask: ask_v, music: music_v, notif_rows, cal_rows, empty, empty_sub, action, compact: compact_v, banner_v,
         icon_cache: HashMap::new(), art_version: 0, art_img: None, bars_on: false,
         open: false, pinned: false, want_focus: false, focus_since: None, history: load_history(), hist_pos: None, hover_in: None, hover_out: None,
-        key_code: key_code.clone(), prev_app: None, screen_override: None,
+        key_code: key_code.clone(), prev_app: None, preview_until: None, screen_override: None,
         send_target: AppId::Claude, pending_shot: None, shot_rx: None, job: None, sent_at: None, notice: None,
         banner: None, cal_live: None,
         updater: updater::Updater::new(pacer_h.waker()), upd: upd_v, vis_prompt: 0.0, prompt_at: None, prompt_tucked: false, save_at: None,

@@ -710,7 +710,7 @@ fn read_recent(file: &Path) -> Vec<Doc> {
         }
     }
     docs.sort_by(|a, b| b.0.cmp(&a.0));
-    docs.into_iter().map(|d| d.1).take(MAX_ROWS).collect()
+    docs.into_iter().map(|d| d.1).take(crate::settings::LayoutPrefs::MAX_ROWS).collect()
 }
 
 pub fn running_pid(bundle: &str) -> Option<i32> {

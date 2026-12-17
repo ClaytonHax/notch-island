@@ -46,6 +46,35 @@ pub struct Settings {
     /// Apps that stay open after you click in them (until Esc or a click elsewhere).
     /// Apps not listed close as soon as the pointer leaves, even after a click.
     pub sticky: Vec<AppId>,
+    /// Layout: panel width, tab placement, list length, corner shape.
+    pub layout: LayoutPrefs,
+}
+
+/// How the open island is laid out (Settings → Layout).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct LayoutPrefs {
+    /// 0 narrow, 1 regular, 2 wide, 3 extra wide.
+    pub width: u8,
+    /// 0 automatic (beside the notch when they fit, else below), 1 always below, 2 hidden.
+    pub tabs: u8,
+    /// List rows: 0 = standard (3 notifications / events, 4 app rows), else that many (2…6).
+    pub rows: u8,
+    /// 0 round, 1 soft, 2 square.
+    pub corners: u8,
+}
+
+impl Default for LayoutPrefs { fn default() -> Self { LayoutPrefs { width: 1, tabs: 0, rows: 0, corners: 0 } } }
+
+impl LayoutPrefs {
+    pub const WIDTHS: [(&'static str, f64); 4] = [("Narrow", 420.0), ("Regular", 500.0), ("Wide", 580.0), ("Extra wide", 680.0)];
+    pub const TABS: [&'static str; 3] = ["Automatic", "Below the notch", "Hidden (Tab or ⌘1–9)"];
+    pub const ROWS: [(&'static str, u8); 4] = [("Short · 2 rows", 2), ("Standard", 0), ("Long · 5 rows", 5), ("Extra long · 6 rows", 6)];
+    pub const CORNERS: [(&'static str, f64); 3] = [("Round", 1.0), ("Soft", 0.6), ("Square", 0.3)];
+    pub const MAX_ROWS: usize = 6;
+    pub fn base_width(&self) -> f64 { Self::WIDTHS[(self.width as usize).min(3)].1 }
+    pub fn corner_k(&self) -> f64 { Self::CORNERS[(self.corners as usize).min(2)].1 }
+    /// Rows a list shows, given its standard length.
+    pub fn rows(&self, standard: usize) -> usize { if self.rows == 0 { standard } else { (self.rows as usize).clamp(2, Self::MAX_ROWS) } }
 }
 
 /// How an app's panel closes.
@@ -69,7 +98,7 @@ impl Default for Settings {
         Settings { expanded_scale: 1.0, model: "sonnet".into(), smart_screen: true, haptics: true, login: false,
                    last_five: -1.0, last_week: -1.0, auto_send: true,
                    apps: default_apps(), last_app: "claude".into(), music_live: true, notif_banners: true,
-                   sticky: default_sticky() }
+                   sticky: default_sticky(), layout: LayoutPrefs::default() }
     }
 }
 
@@ -90,6 +119,10 @@ impl Settings {
                 s.auto_send = b("auto_send", true);
                 s.music_live = b("music_live", true);
                 s.notif_banners = b("notif_banners", true);
+                let l = &v["layout"];
+                let u = |k: &str, d: u8, max: u8| l[k].as_u64().map(|x| (x as u8).min(max)).unwrap_or(d);
+                s.layout = LayoutPrefs { width: u("width", 1, 3), tabs: u("tabs", 0, 2), rows: u("rows", 0, 6), corners: u("corners", 0, 2) };
+                if s.layout.rows == 1 { s.layout.rows = 2; }
                 if let Some(arr) = v["sticky"].as_array() {
                     s.sticky = arr.iter().filter_map(|k| AppId::from_key(k.as_str()?)).collect();
                 }
@@ -139,6 +172,7 @@ impl Settings {
             "haptics": self.haptics, "login": self.login, "last_five": self.last_five, "last_week": self.last_week, "auto_send": self.auto_send,
             "music_live": self.music_live, "notif_banners": self.notif_banners, "last_app": self.last_app,
             "sticky": self.sticky.iter().map(|a| a.key()).collect::<Vec<_>>(),
+            "layout": {"width": self.layout.width, "tabs": self.layout.tabs, "rows": self.layout.rows, "corners": self.layout.corners},
             "apps": self.apps.iter().map(|(a, on)| json!({"id": a.key(), "on": on})).collect::<Vec<_>>(),
         });
         let _ = std::fs::write(support_dir().join("settings.json"), serde_json::to_string_pretty(&v).unwrap());
@@ -153,6 +187,7 @@ impl Settings {
 pub const TAG_CHECK_UPDATES: isize = 120;
 pub const TAG_INSTALL_UPDATE: isize = 121;
 pub const TAG_ADD_APPS: isize = 130;
+pub const TAG_LAYOUT: isize = 140;
 /// Most apps the island can hold (slot tags are base + 0..99).
 pub const MAX_APPS: usize = 90;
 pub const TAG_NOTIF_ACCESS: isize = 110;
@@ -277,6 +312,8 @@ pub struct SettingsWindow {
     window: Retained<NSWindow>,
     size: Retained<NSSlider>,
     size_val: Retained<NSTextField>,
+    /// Layout pop-ups: width, tabs, rows, corners.
+    layout_pops: [Retained<NSPopUpButton>; 4],
     rows: Vec<AppRow>,
     /// Slot order of the app rows.
     order: std::cell::RefCell<Vec<AppId>>,
@@ -302,9 +339,9 @@ impl SettingsWindow {
             let content = fresh.window.contentView();
             fresh.window.setContentView(None);
             self.window.setContentView(content.as_deref());
-            let SettingsWindow { size, size_val, rows, order, checks, close_pops, upd_status, upd_install, scroll, .. } = fresh;
+            let SettingsWindow { size, size_val, layout_pops, rows, order, checks, close_pops, upd_status, upd_install, scroll, .. } = fresh;
             let cache = self.upd_cache.borrow().clone();
-            self.size = size; self.size_val = size_val; self.rows = rows; self.order = order; self.checks = checks;
+            self.size = size; self.size_val = size_val; self.layout_pops = layout_pops; self.rows = rows; self.order = order; self.checks = checks;
             self.close_pops = close_pops; self.upd_status = upd_status; self.upd_install = upd_install; self.scroll = scroll;
             // push the last update status into the new views
             *self.upd_cache.borrow_mut() = (String::new(), false);
@@ -327,7 +364,8 @@ impl SettingsWindow {
         let closing: Vec<AppId> = s.apps.iter().filter(|a| a.1).map(|a| a.0).collect();
         let close_label_y = apps_y + apps_h + 40.0; let close_y = close_label_y + 20.0; let close_h = ROW * closing.len() as f64;
         let live_label_y = if closing.is_empty() { close_label_y } else { close_y + close_h + 40.0 }; let live_y = live_label_y + 20.0; let live_h = ROW * 2.0;
-        let ask_label_y = live_y + live_h + 20.0; let ask_y = ask_label_y + 20.0; let ask_h = ROW * 4.0 + SLIDER_ROW;
+        let lay_label_y = live_y + live_h + 20.0; let lay_y = lay_label_y + 20.0; let lay_h = SLIDER_ROW + ROW * 4.0;
+        let ask_label_y = lay_y + lay_h + 48.0; let ask_y = ask_label_y + 20.0; let ask_h = ROW * 4.0;
         let upd_label_y = ask_y + ask_h + 48.0; let upd_y = upd_label_y + 20.0; let upd_h = ROW;
         let dh = upd_y + upd_h + 28.0;
         unsafe {
@@ -462,24 +500,58 @@ impl SettingsWindow {
             checks.push(("notif_banners", opt_row(&lcv, live_h, 1, "Notification banners", "New notifications drop down from the notch", s.notif_banners)));
             doc.addSubview(&live);
 
+            // ---- layout card: size slider on top, then four pop-ups ----
+            doc.addSubview(&section("Layout", lay_label_y));
+            let lay = card(mtm, lay_y, lay_h, dh);
+            let ycv = lay.contentView().unwrap();
+            for i in 0..4 { ycv.addSubview(&hairline(mtm, 16.0, ROW * (i as f64 + 1.0), CW - 32.0)); }
+            let sy = lay_h - SLIDER_ROW;
+            ycv.addSubview(&label(mtm, "Size", 13.0, false, false, r(16.0, sy + (SLIDER_ROW - 17.0) / 2.0, 90.0, 17.0)));
+            let size = NSSlider::sliderWithValue_minValue_maxValue_target_action(s.expanded_scale, 0.7, 1.3, Some(t), act, mtm);
+            size.setFrame(r(110.0, sy + (SLIDER_ROW - 24.0) / 2.0, CW - 110.0 - 70.0, 24.0));
+            size.setTag(1); size.setContinuous(true);
+            ycv.addSubview(&size);
+            let size_val = label(mtm, "", 11.0, false, true, r(CW - 16.0 - 44.0, sy + (SLIDER_ROW - 15.0) / 2.0, 44.0, 15.0));
+            size_val.setAlignment(NSTextAlignment::Right);
+            ycv.addSubview(&size_val);
+            let lp = s.layout;
+            let rows_sel = LayoutPrefs::ROWS.iter().position(|r| r.1 == lp.rows).unwrap_or(1);
+            let specs: [(&str, &str, Vec<&str>, usize); 4] = [
+                ("Width", "How wide the open island is", LayoutPrefs::WIDTHS.iter().map(|w| w.0).collect(), lp.width as usize),
+                ("Tabs", "Where the app icons sit", LayoutPrefs::TABS.to_vec(), lp.tabs as usize),
+                ("List length", "Rows in notifications, calendar and app lists", LayoutPrefs::ROWS.iter().map(|r| r.0).collect(), rows_sel),
+                ("Corners", "Shape of the open island", LayoutPrefs::CORNERS.iter().map(|c| c.0).collect(), lp.corners as usize),
+            ];
+            let mut pops: Vec<Retained<NSPopUpButton>> = Vec::new();
+            for (i, (title, sub, items, sel)) in specs.into_iter().enumerate() {
+                let y0 = lay_h - SLIDER_ROW - ROW * (i as f64 + 1.0);
+                ycv.addSubview(&label(mtm, title, 13.0, false, false, r(16.0, y0 + 26.0, 200.0, 17.0)));
+                ycv.addSubview(&label(mtm, sub, 11.0, false, true, r(16.0, y0 + 9.0, 280.0, 15.0)));
+                let pw = 170.0;
+                let pop = NSPopUpButton::initWithFrame_pullsDown(NSPopUpButton::alloc(mtm), r(CW - 16.0 - pw, y0 + (ROW - 22.0) / 2.0, pw, 22.0), false);
+                pop.setControlSize(NSControlSize::Small);
+                pop.setFont(Some(&NSFont::systemFontOfSize(11.0)));
+                for it in items { pop.addItemWithTitle(&ns(it)); }
+                pop.selectItemAtIndex(sel as isize);
+                pop.setTag(TAG_LAYOUT);
+                pop.setTarget(Some(t));
+                pop.setAction(act);
+                ycv.addSubview(&pop);
+                pops.push(pop);
+            }
+            let layout_pops: [Retained<NSPopUpButton>; 4] = pops.try_into().ok().unwrap();
+            doc.addSubview(&lay);
+            doc.addSubview(&label(mtm, "The island opens while you change these, so you can see them.", 11.0, false, true, r(M + 4.0, top(lay_y + lay_h + 8.0, 14.0), CW, 14.0)));
+
             // ---- ask options card ----
             doc.addSubview(&section("Ask bar", ask_label_y));
             let ask = card(mtm, ask_y, ask_h, dh);
             let kcv = ask.contentView().unwrap();
             for i in 1..4 { kcv.addSubview(&hairline(mtm, 16.0, ask_h - ROW * i as f64, CW - 32.0)); }
-            kcv.addSubview(&hairline(mtm, 16.0, SLIDER_ROW, CW - 32.0));
             checks.push(("auto_send", opt_row(&kcv, ask_h, 0, "Send automatically", "Otherwise just fill in the message", s.auto_send)));
             checks.push(("smart_screen", opt_row(&kcv, ask_h, 1, "Smart screenshots", "Only attach your screen when the question needs it", s.smart_screen)));
             checks.push(("haptics", opt_row(&kcv, ask_h, 2, "Haptics", "A trackpad tap when something finishes", s.haptics)));
             checks.push(("login", opt_row(&kcv, ask_h, 3, "Start at login", "Launch Dynamic Island when you log in", s.login)));
-            kcv.addSubview(&label(mtm, "Panel size", 13.0, false, false, r(16.0, SLIDER_ROW - 22.0, 90.0, 17.0)));
-            let size = NSSlider::sliderWithValue_minValue_maxValue_target_action(s.expanded_scale, 0.7, 1.3, Some(t), act, mtm);
-            size.setFrame(r(110.0, SLIDER_ROW - 26.0, CW - 110.0 - 70.0, 24.0));
-            size.setTag(1); size.setContinuous(true);
-            kcv.addSubview(&size);
-            let size_val = label(mtm, "", 11.0, false, true, r(CW - 16.0 - 44.0, SLIDER_ROW - 22.0, 44.0, 15.0));
-            size_val.setAlignment(NSTextAlignment::Right);
-            kcv.addSubview(&size_val);
             doc.addSubview(&ask);
             doc.addSubview(&label(mtm, "Screenshots need Screen Recording; pasting and sending need Accessibility. macOS asks the first time.", 11.0, false, true, r(M + 4.0, top(ask_y + ask_h + 8.0, 28.0), CW - 8.0, 28.0)));
 
@@ -515,7 +587,7 @@ impl SettingsWindow {
             fx.addSubview(&q); fx.addSubview(&un);
 
             let order = std::cell::RefCell::new(s.apps.iter().map(|a| a.0).collect::<Vec<_>>());
-            let w = SettingsWindow { window, size, size_val, rows, order, checks, close_pops, upd_status, upd_install, upd_cache: std::cell::RefCell::new((initial, false)), scroll: sv };
+            let w = SettingsWindow { window, size, size_val, layout_pops, rows, order, checks, close_pops, upd_status, upd_install, upd_cache: std::cell::RefCell::new((initial, false)), scroll: sv };
             w.layout();
             w.update_labels(s);
             w
@@ -600,6 +672,9 @@ impl SettingsWindow {
         unsafe {
             let mut s = old.clone();
             s.expanded_scale = (self.size.doubleValue() * 100.0).round() / 100.0;
+            let sel = |i: usize| self.layout_pops[i].indexOfSelectedItem().max(0) as usize;
+            s.layout = LayoutPrefs { width: sel(0).min(3) as u8, tabs: sel(1).min(2) as u8,
+                rows: LayoutPrefs::ROWS[sel(2).min(3)].1, corners: sel(3).min(2) as u8 };
             s.apps = self.apps_state();
             for (k, b) in &self.checks {
                 let on = b.state() == 1;
