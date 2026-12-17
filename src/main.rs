@@ -1378,7 +1378,9 @@ impl Island {
         }
 
         let (tw, th, tr) = self.size_of(self.layout);
-        let closing = th < self.h.x - 0.5;
+        // fold-away (content fades first, then the shape tucks in) is only for actually closing; an open
+        // panel that gets smaller (size slider, shorter tab) resizes right away, content and shape together
+        let closing = th < self.h.x - 0.5 && self.layout != Layout::Open;
         if closing {
             // content fades first (see vis_open below), then the shape tucks back with a soft bounce
             if self.vis_open <= 0.35 && self.vis_banner <= 0.35 && self.vis_prompt <= 0.35 {
@@ -2271,6 +2273,7 @@ impl Island {
                 settings::TAG_NOTIF_ACCESS => notifs::Notifs::open_access_settings(),
                 settings::TAG_CHECK_UPDATES => self.updater.check_now(),
                 settings::TAG_ADD_APPS => add_lib = true,
+                settings::TAG_LAYOUT_RESET => { working.expanded_scale = 1.0; working.layout = settings::LayoutPrefs::default(); win.show_layout(&working); }
                 settings::TAG_INSTALL_UPDATE => install = true,
                 settings::TAG_CAL_ACCESS => {
                     if self.cal.access() == calendar::Access::NotAsked { self.cal.request_access(); } else { open_calendar_privacy(); }

@@ -188,6 +188,7 @@ pub const TAG_CHECK_UPDATES: isize = 120;
 pub const TAG_INSTALL_UPDATE: isize = 121;
 pub const TAG_ADD_APPS: isize = 130;
 pub const TAG_LAYOUT: isize = 140;
+pub const TAG_LAYOUT_RESET: isize = 141;
 /// Most apps the island can hold (slot tags are base + 0..99).
 pub const MAX_APPS: usize = 90;
 pub const TAG_NOTIF_ACCESS: isize = 110;
@@ -364,7 +365,7 @@ impl SettingsWindow {
         let closing: Vec<AppId> = s.apps.iter().filter(|a| a.1).map(|a| a.0).collect();
         let close_label_y = apps_y + apps_h + 40.0; let close_y = close_label_y + 20.0; let close_h = ROW * closing.len() as f64;
         let live_label_y = if closing.is_empty() { close_label_y } else { close_y + close_h + 40.0 }; let live_y = live_label_y + 20.0; let live_h = ROW * 2.0;
-        let lay_label_y = live_y + live_h + 20.0; let lay_y = lay_label_y + 20.0; let lay_h = SLIDER_ROW + ROW * 4.0;
+        let lay_label_y = live_y + live_h + 20.0; let lay_y = lay_label_y + 20.0; let lay_h = SLIDER_ROW + ROW * 5.0;
         let ask_label_y = lay_y + lay_h + 48.0; let ask_y = ask_label_y + 20.0; let ask_h = ROW * 4.0;
         let upd_label_y = ask_y + ask_h + 48.0; let upd_y = upd_label_y + 20.0; let upd_h = ROW;
         let dh = upd_y + upd_h + 28.0;
@@ -504,7 +505,7 @@ impl SettingsWindow {
             doc.addSubview(&section("Layout", lay_label_y));
             let lay = card(mtm, lay_y, lay_h, dh);
             let ycv = lay.contentView().unwrap();
-            for i in 0..4 { ycv.addSubview(&hairline(mtm, 16.0, ROW * (i as f64 + 1.0), CW - 32.0)); }
+            for i in 0..5 { ycv.addSubview(&hairline(mtm, 16.0, ROW * (i as f64 + 1.0), CW - 32.0)); }
             let sy = lay_h - SLIDER_ROW;
             ycv.addSubview(&label(mtm, "Size", 13.0, false, false, r(16.0, sy + (SLIDER_ROW - 17.0) / 2.0, 90.0, 17.0)));
             let size = NSSlider::sliderWithValue_minValue_maxValue_target_action(s.expanded_scale, 0.7, 1.3, Some(t), act, mtm);
@@ -540,6 +541,10 @@ impl SettingsWindow {
                 pops.push(pop);
             }
             let layout_pops: [Retained<NSPopUpButton>; 4] = pops.try_into().ok().unwrap();
+            // last row: back to the standard layout (100%, regular width, automatic tabs, standard lists, round)
+            ycv.addSubview(&label(mtm, "Restore defaults", 13.0, false, false, r(16.0, 26.0, 200.0, 17.0)));
+            ycv.addSubview(&label(mtm, "100% size, regular width, standard lists, round corners", 11.0, false, true, r(16.0, 9.0, 300.0, 15.0)));
+            ycv.addSubview(&small_button(mtm, t, "Restore Defaults", TAG_LAYOUT_RESET, r(CW - 16.0 - 124.0, (ROW - 22.0) / 2.0, 124.0, 22.0)));
             doc.addSubview(&lay);
             doc.addSubview(&label(mtm, "The island opens while you change these, so you can see them.", 11.0, false, true, r(M + 4.0, top(lay_y + lay_h + 8.0, 14.0), CW, 14.0)));
 
@@ -698,6 +703,18 @@ impl SettingsWindow {
         unsafe {
             if c.0 != line { self.upd_status.setStringValue(&ns(line)); c.0 = line.to_string(); }
             if c.1 != can_install { self.upd_install.setHidden(!can_install); c.1 = can_install; }
+        }
+    }
+
+    /// Puts these values into the Layout controls (after Restore Defaults; `read` then picks them up).
+    pub fn show_layout(&self, s: &Settings) {
+        unsafe {
+            self.size.setDoubleValue(s.expanded_scale);
+            let l = s.layout;
+            self.layout_pops[0].selectItemAtIndex(l.width as isize);
+            self.layout_pops[1].selectItemAtIndex(l.tabs as isize);
+            self.layout_pops[2].selectItemAtIndex(LayoutPrefs::ROWS.iter().position(|r| r.1 == l.rows).unwrap_or(1) as isize);
+            self.layout_pops[3].selectItemAtIndex(l.corners as isize);
         }
     }
 
