@@ -2273,7 +2273,7 @@ impl Island {
                 settings::TAG_NOTIF_ACCESS => notifs::Notifs::open_access_settings(),
                 settings::TAG_CHECK_UPDATES => self.updater.check_now(),
                 settings::TAG_ADD_APPS => add_lib = true,
-                settings::TAG_LAYOUT_RESET => { working.expanded_scale = 1.0; working.layout = settings::LayoutPrefs::default(); win.show_layout(&working); }
+                settings::TAG_LAYOUT_RESET => { working.expanded_scale = settings::DEFAULT_SCALE; working.layout = settings::LayoutPrefs::default(); win.show_layout(&working); }
                 settings::TAG_INSTALL_UPDATE => install = true,
                 settings::TAG_CAL_ACCESS => {
                     if self.cal.access() == calendar::Access::NotAsked { self.cal.request_access(); } else { open_calendar_privacy(); }

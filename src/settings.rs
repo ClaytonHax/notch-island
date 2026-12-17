@@ -95,7 +95,7 @@ pub fn default_apps() -> Vec<(AppId, bool)> {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { expanded_scale: 1.0, model: "sonnet".into(), smart_screen: true, haptics: true, login: false,
+        Settings { expanded_scale: DEFAULT_SCALE, model: "sonnet".into(), smart_screen: true, haptics: true, login: false,
                    last_five: -1.0, last_week: -1.0, auto_send: true,
                    apps: default_apps(), last_app: "claude".into(), music_live: true, notif_banners: true,
                    sticky: default_sticky(), layout: LayoutPrefs::default() }
@@ -189,6 +189,9 @@ pub const TAG_INSTALL_UPDATE: isize = 121;
 pub const TAG_ADD_APPS: isize = 130;
 pub const TAG_LAYOUT: isize = 140;
 pub const TAG_LAYOUT_RESET: isize = 141;
+/// Recommended size: at 90% the app tabs fit beside the notch (no extra row), so the open island is
+/// shorter and tighter while text stays readable. 100% felt large; below ~80% the hint line gets cramped.
+pub const DEFAULT_SCALE: f64 = 0.9;
 /// Most apps the island can hold (slot tags are base + 0..99).
 pub const MAX_APPS: usize = 90;
 pub const TAG_NOTIF_ACCESS: isize = 110;
@@ -543,7 +546,7 @@ impl SettingsWindow {
             let layout_pops: [Retained<NSPopUpButton>; 4] = pops.try_into().ok().unwrap();
             // last row: back to the standard layout (100%, regular width, automatic tabs, standard lists, round)
             ycv.addSubview(&label(mtm, "Restore defaults", 13.0, false, false, r(16.0, 26.0, 200.0, 17.0)));
-            ycv.addSubview(&label(mtm, "100% size, regular width, standard lists, round corners", 11.0, false, true, r(16.0, 9.0, 300.0, 15.0)));
+            ycv.addSubview(&label(mtm, "90% size, regular width, standard lists, round corners", 11.0, false, true, r(16.0, 9.0, 300.0, 15.0)));
             ycv.addSubview(&small_button(mtm, t, "Restore Defaults", TAG_LAYOUT_RESET, r(CW - 16.0 - 124.0, (ROW - 22.0) / 2.0, 124.0, 22.0)));
             doc.addSubview(&lay);
             doc.addSubview(&label(mtm, "The island opens while you change these, so you can see them.", 11.0, false, true, r(M + 4.0, top(lay_y + lay_h + 8.0, 14.0), CW, 14.0)));
