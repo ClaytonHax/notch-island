@@ -340,6 +340,32 @@ fn art_tint(img: &NSImage) -> (f64, f64, f64) {
     }
 }
 
+/// A 2×2 copy of the artwork: scaled up with smoothing it reads as a soft blur of its colours.
+/// Made once per track; the view then just shows a static image.
+#[allow(deprecated)]
+fn glow_image(img: &NSImage) -> Option<Retained<NSImage>> {
+    unsafe {
+        let small = NSImage::initWithSize(NSImage::alloc(), NSSize::new(2.0, 2.0));
+        small.lockFocus();
+        img.drawInRect_fromRect_operation_fraction(rect(0.0, 0.0, 2.0, 2.0), NSRect::ZERO, NSCompositingOperation::Copy, 1.0);
+        small.unlockFocus();
+        Some(small)
+    }
+}
+
+/// "Song - Single", "Song - EP" or just "Song": the album adds nothing next to the title.
+fn album_is_title(album: &str, title: &str) -> bool {
+    let a = album.trim();
+    if a.is_empty() { return true; }
+    let base = a.trim_end_matches(" - Single").trim_end_matches(" - EP").trim();
+    base.eq_ignore_ascii_case(title.trim())
+}
+
+/// Is an app with this bundle id installed?
+fn has_app(bundle: &str) -> bool {
+    unsafe { NSWorkspace::sharedWorkspace().URLForApplicationWithBundleIdentifier(&ns(bundle)).is_some() }
+}
+
 #[derive(Clone, Copy)]
 struct Spring { x: f64, v: f64 }
 
@@ -372,7 +398,7 @@ enum Live { Send, Music, Calendar, Update }
 enum Layout { Idle, Compact(Live), Banner, Prompt, Open }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Hit { Tab(AppId), Gear, Cam, Mic, Send, Field, Prev, PlayPause, Next, Seek, Art, Notif(usize), CRow(usize), CBtn(usize), Action, Cal(usize), Banner, Skip, Update, Badge }
+enum Hit { Tab(AppId), Gear, Cam, Mic, Send, Field, Prev, PlayPause, Next, Seek, Art, Shuffle, Repeat, OpenPlayer(usize), Notif(usize), CRow(usize), CBtn(usize), Action, Cal(usize), Banner, Skip, Update, Badge }
 
 struct ActionBtn { bg: Retained<NSBox>, label: Label }
 
@@ -405,6 +431,16 @@ struct AskViews {
 }
 
 struct MusicViews {
+    /// Soft wash of the artwork's colours behind the whole tab (a 6×6 copy of the art, scaled up).
+    glow: Retained<NSImageView>,
+    art_bg: Retained<NSBox>,
+    shuffle: Retained<NSImageView>,
+    repeat: Retained<NSImageView>,
+    play_bg: Retained<NSBox>,
+    /// Equalizer beside the title while playing (Core Animation bounce, no frames of ours).
+    eq: Vec<Retained<NSView>>,
+    /// "Open Music" / "Open Spotify" when nothing is playing.
+    open_btns: Vec<ActionBtn>,
     art: Retained<NSImageView>,
     art_empty: Retained<NSImageView>,
     title: Label,
@@ -453,6 +489,10 @@ const UPDATE_BLUE: (f64, f64, f64) = (0.22, 0.52, 1.0);
 
 /// How far outside the open island the pointer may stray before it counts as leaving.
 const HOVER_PAD: f64 = 12.0;
+// Now Playing grid (points at 100%): everything aligns to the art's top/bottom edges and to two columns
+const MUSIC_ART: f64 = 72.0;
+const MUSIC_PAD_TOP: f64 = 6.0;
+const MUSIC_PAD_BOTTOM: f64 = 18.0; // card padding (10) + the same 8 pt gap the card keeps from the sides
 // view pools hold the most rows any list can show (Settings → Layout → List length)
 const NOTIF_ROWS: usize = settings::LayoutPrefs::MAX_ROWS;
 const CAL_ROWS: usize = settings::LayoutPrefs::MAX_ROWS;
@@ -529,6 +569,12 @@ struct Island {
 
     art_version: u64,
     art_img: Option<Retained<NSImage>>,
+    /// Artwork tint (sRGB) for active shuffle/repeat; key of the last mode/tint styling applied.
+    music_tint: (f64, f64, f64),
+    music_key: i64,
+    mbars_on: bool,
+    /// Which players can be opened from the empty Now Playing tab (Music, Spotify), checked once.
+    players: Vec<(&'static str, &'static str)>,
     bars_on: bool,
 
     open: bool,
@@ -608,7 +654,7 @@ impl Island {
                 let n = v.rows.len();
                 40.0 * s + if v.field != FieldMode::None { 36.0 * s } else { 0.0 } + n as f64 * 38.0 * s + if n > 0 { 8.0 * s } else { 4.0 * s }
             }
-            AppId::Music => 66.0 * s + 16.0 * s,
+            AppId::Music => MUSIC_PAD_TOP * s + MUSIC_ART * s + MUSIC_PAD_BOTTOM * s,
             AppId::Notifications => {
                 if self.notifs.access() != notifs::Access::Ok { return 64.0 * s; }
                 let n = self.notifs.recent().len().min(self.list_rows());
@@ -721,6 +767,7 @@ impl Island {
         if self.open && t == AppId::Calendar && self.cal.access() == calendar::Access::NotAsked { self.cal.request_access(); }
         if self.settings.last_app != t.key() { self.settings.last_app = t.key().into(); self.settings.save(); }
         if self.open && t == AppId::Claude { self.maybe_ping(); }
+        if self.open && t == AppId::Music { self.media.refresh_modes(); }
     }
 
     fn cycle_tab(&mut self, dir: i32) {
@@ -764,6 +811,7 @@ impl Island {
         self.banner = None;
         self.take_focus();
         if self.tab == AppId::Claude { self.maybe_ping(); }
+        if self.tab == AppId::Music { self.media.refresh_modes(); }
         if self.tab == AppId::Calendar && self.cal.access() == calendar::Access::NotAsked { self.cal.request_access(); }
     }
 
@@ -1144,11 +1192,16 @@ impl Island {
                 self.art_version = ver;
                 self.art_img = path.and_then(|p| unsafe { NSImage::initWithContentsOfFile(NSImage::alloc(), &ns(&p)) });
                 let tint = self.art_img.as_ref().map(|i| art_tint(i)).unwrap_or((1.0, 1.0, 1.0));
+                let glow = self.art_img.as_ref().and_then(|i| glow_image(i));
                 unsafe {
                     self.music.art.setImage(self.art_img.as_deref());
                     self.compact.art.setImage(self.art_img.as_deref());
+                    self.music.glow.setImage(glow.as_deref());
                 }
+                self.music_tint = tint;
+                self.music_key = -1;
                 let c = srgb(tint);
+                for b in &self.music.eq { set_layer_color(b, &c); }
                 for b in &self.compact.bars { set_layer_color(b, &c); }
             }
         }
@@ -1627,7 +1680,9 @@ impl Island {
     }
     fn hide_music(&self, H: f64) {
         let m = &self.music;
-        for v in [&*m.art as &NSView, &m.art_empty, &m.title.v, &m.artist.v, &m.prev, &m.play, &m.next, &m.track, &m.fill, &m.t_el.v, &m.t_rem.v, &m.src] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+        for v in [&*m.glow as &NSView, &m.art_bg, &m.shuffle, &m.repeat, &m.play_bg, &*m.art, &m.art_empty, &m.title.v, &m.artist.v, &m.prev, &m.play, &m.next, &m.track, &m.fill, &m.t_el.v, &m.t_rem.v, &m.src] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+        for b in &m.eq { place(b, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+        for b in &m.open_btns { place(&b.bg, 0.0, 0.0, 1.0, 1.0, H, 0.0); place(&b.label.v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
     }
     fn hide_notifs(&self, H: f64) {
         for r in &self.notif_rows { for v in [&*r.icon as &NSView, &r.head.v, &r.when.v, &r.title.v, &r.body.v] { place(v, 0.0, 0.0, 1.0, 1.0, H, 0.0); } }
@@ -1668,57 +1723,130 @@ impl Island {
         }
     }
 
+    /// Now Playing, on one grid:
+    ///   | art |  title ………………………………  [shuffle prev (PLAY) next repeat] |
+    ///   |     |  artist ……………………………                                       |
+    ///   |     |  0:42 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -2:10        |
+    /// Left column edge = art's left; text column edge = title/time left; right edge = margin.
+    /// Title row tops the art, the progress row bottoms it; the card has equal padding all round.
     fn layout_music(&mut self, el: f64, top: f64, pw: f64, H: f64, a: f64) {
         let s = self.s();
         let m = 18.0 * s;
         let st = self.media.state().clone();
         let has = st.source != media::Source::None;
-        let art = 66.0 * s;
-        let ay = top + 2.0 * s;
+        let art = MUSIC_ART * s;
+        let ay = top + MUSIC_PAD_TOP * s;
         let show_art = has && self.art_img.is_some();
-        unsafe { if let Some(l) = self.music.art.layer() { let want = 12.0 * s; if (l.cornerRadius() - want).abs() > 0.1 { l.setCornerRadius(want); } } }
+        let right = el + pw - m;
+
+        // card behind the content: 10 pt padding on every side of the art/text block
+        let pad = 10.0 * s;
+        let gr = 18.0 * s * self.settings.layout.corner_k();
+        unsafe {
+            if let Some(l) = self.music.glow.layer() { if (l.cornerRadius() - gr).abs() > 0.1 { l.setCornerRadius(gr); } }
+            let want = 12.0 * s;
+            if let Some(l) = self.music.art.layer() { if (l.cornerRadius() - want).abs() > 0.1 { l.setCornerRadius(want); } }
+            if (self.music.art_bg.cornerRadius() - want).abs() > 0.1 { self.music.art_bg.setCornerRadius(want); }
+        }
+        place(&self.music.glow, el + m - pad, ay - pad, pw - 2.0 * m + 2.0 * pad, art + 2.0 * pad, H, if show_art { a * 0.26 } else { 0.0 });
+
+        // art (or placeholder tile) with the player's badge inside its corner
         place(&self.music.art, el + m, ay, art, art, H, if show_art { a } else { 0.0 });
-        place(&self.music.art_empty, el + m + art * 0.3, ay + art * 0.3, art * 0.4, art * 0.4, H, if show_art { 0.0 } else { a * 0.5 });
-        if a > 0.5 { self.hits.push((rect(el + m, ay, art, art), Hit::Art)); }
+        place(&self.music.art_bg, el + m, ay, art, art, H, if show_art { 0.0 } else { a });
+        place(&self.music.art_empty, el + m + art * 0.3, ay + art * 0.3, art * 0.4, art * 0.4, H, if show_art { 0.0 } else { a * 0.6 });
+        if has && a > 0.5 { self.hits.push((rect(el + m, ay, art, art), Hit::Art)); }
+        let sb = 16.0 * s;
+        let (src_bundle, src_key) = match st.source {
+            media::Source::Spotify => (Some("com.spotify.client"), 2), media::Source::Music => (Some("com.apple.Music"), 1), media::Source::None => (None, 0),
+        };
+        if self.cache[4] != src_key {
+            self.cache[4] = src_key;
+            let img = src_bundle.and_then(|b| self.icon_for_bundle(b));
+            unsafe { self.music.src.setImage(img.as_deref()); }
+        }
+        place(&self.music.src, el + m + art - sb - 4.0 * s, ay + art - sb - 4.0 * s, sb, sb, H, if src_bundle.is_some() { a } else { 0.0 });
+        for b in &self.music.eq { place(b, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+        if self.mbars_on { for b in &self.music.eq { stop_bounce(b); } self.mbars_on = false; }
 
+        // controls block, right-aligned, centred on the title+artist pair
         let cx = el + m + art + 14.0 * s;
-        let cw = el + pw - m - cx;
-        let btn = 22.0 * s;
-        let bgap = 16.0 * s;
-        let ctrl_w = 3.0 * btn + 2.0 * bgap;
-        let tx_w = cw - ctrl_w - 14.0 * s;
-        self.music.title.set_size(14.0 * s);
-        self.music.artist.set_size(12.0 * s);
-        self.music.title.set(if has { &st.title } else { "Not playing" });
-        let sub = if !has { "Play something in Music or Spotify".to_string() }
-            else if st.album.is_empty() || st.album == st.title { st.artist.clone() }
-            else { format!("{} — {}", st.artist, st.album) };
-        self.music.artist.set(&sub);
-        place(&self.music.title.v, cx, ay + 6.0 * s, tx_w, 19.0 * s, H, a);
-        place(&self.music.artist.v, cx, ay + 26.0 * s, tx_w, 16.0 * s, H, a * 0.85);
+        let (sm, md, big, gap) = (15.0 * s, 18.0 * s, 30.0 * s, 13.0 * s);
+        let ctl_w = 2.0 * sm + 2.0 * md + big + 4.0 * gap;
+        let text_mid = ay + 20.0 * s;
+        let x0 = right - ctl_w;
+        let xs = [x0, x0 + sm + gap, x0 + sm + md + 2.0 * gap, x0 + sm + md + big + 3.0 * gap, x0 + sm + 2.0 * md + big + 4.0 * gap];
 
-        // controls
-        let by = ay + 9.0 * s;
-        let bx0 = el + pw - m - ctrl_w;
+        // title / artist: from the text column to just before the controls
+        let tw = (if has { x0 - 14.0 * s } else { right }) - cx;
+        self.music.title.set_size(15.0 * s);
+        self.music.artist.set_size(12.5 * s);
+        self.music.title.set(if has { &st.title } else { "Nothing playing" });
+        let sub = if !has { "Pick something to play".to_string() }
+            else if album_is_title(&st.album, &st.title) { st.artist.clone() }
+            else { format!("{} · {}", st.artist, st.album) };
+        self.music.artist.set(&sub);
+        place(&self.music.title.v, cx, ay + 1.0 * s, tw, 20.0 * s, H, a);
+        place(&self.music.artist.v, cx, ay + 22.0 * s, tw, 17.0 * s, H, a * 0.85);
+
         if self.cache[2] != st.playing as i8 {
             self.cache[2] = st.playing as i8;
             set_symbol(&self.music.play, if st.playing { "pause.fill" } else { "play.fill" });
         }
-        let ca = if has { a } else { a * 0.35 };
-        place(&self.music.prev, bx0, by + 3.0 * s, btn, btn - 6.0 * s, H, ca);
-        place(&self.music.play, bx0 + btn + bgap, by, btn, btn, H, a);
-        place(&self.music.next, bx0 + 2.0 * (btn + bgap), by + 3.0 * s, btn, btn - 6.0 * s, H, ca);
-        if a > 0.5 {
-            let pad = 7.0 * s;
-            let hb = |x: f64| rect(x - pad, by - pad, btn + 2.0 * pad, btn + 2.0 * pad);
-            if has { self.hits.push((hb(bx0), Hit::Prev)); }
-            self.hits.push((hb(bx0 + btn + bgap), Hit::PlayPause));
-            if has { self.hits.push((hb(bx0 + 2.0 * (btn + bgap)), Hit::Next)); }
+        let key = (st.shuffle as i64) | ((st.repeat as i64) << 1) | ((st.modes_known as i64) << 3) | ((self.art_version as i64) << 4);
+        if key != self.music_key {
+            self.music_key = key;
+            let on = srgb(self.music_tint);
+            let off = white(0.5);
+            unsafe {
+                self.music.shuffle.setContentTintColor(Some(if st.shuffle { &on } else { &off }));
+                self.music.repeat.setContentTintColor(Some(if st.repeat > 0 { &on } else { &off }));
+            }
+            set_symbol(&self.music.repeat, if st.repeat == 2 { "repeat.1" } else { "repeat" });
+        }
+        let ctl = if has { a } else { 0.0 };
+        let modes = if has && st.modes_known { a } else { 0.0 };
+        place(&self.music.shuffle, xs[0], text_mid - sm / 2.0, sm, sm, H, modes);
+        place(&self.music.prev, xs[1], text_mid - md * 0.36, md, md * 0.72, H, ctl);
+        let hov_play = self.hover_hit == Some(Hit::PlayPause);
+        unsafe { if (self.music.play_bg.cornerRadius() - big / 2.0).abs() > 0.1 { self.music.play_bg.setCornerRadius(big / 2.0); } }
+        place(&self.music.play_bg, xs[2], text_mid - big / 2.0, big, big, H, ctl * if hov_play { 1.0 } else { 0.92 });
+        let pi = big * 0.42;
+        place(&self.music.play, xs[2] + (big - pi) / 2.0 + if st.playing { 0.0 } else { 1.0 * s }, text_mid - pi / 2.0, pi, pi, H, ctl);
+        place(&self.music.next, xs[3], text_mid - md * 0.36, md, md * 0.72, H, ctl);
+        place(&self.music.repeat, xs[4], text_mid - sm / 2.0, sm, sm, H, modes);
+        if has && a > 0.5 {
+            let hp = 6.0 * s;
+            let hb = |x: f64, w: f64| rect(x - hp, text_mid - w / 2.0 - hp, w + 2.0 * hp, w + 2.0 * hp);
+            if st.modes_known { self.hits.push((hb(xs[0], sm), Hit::Shuffle)); self.hits.push((hb(xs[4], sm), Hit::Repeat)); }
+            self.hits.push((hb(xs[1], md), Hit::Prev));
+            self.hits.push((rect(xs[2], text_mid - big / 2.0, big, big), Hit::PlayPause));
+            self.hits.push((hb(xs[3], md), Hit::Next));
         }
 
-        // progress
-        let py = ay + 54.0 * s;
-        let tl = 36.0 * s;
+        // bottom row (bottoms the art): progress with inline times, or the open-a-player buttons
+        let row_c = ay + art - 8.0 * s;
+        let mut bx = cx;
+        for i in 0..self.music.open_btns.len() {
+            let label = self.players.get(i).map(|p| p.0);
+            let b = &mut self.music.open_btns[i];
+            match (label, has) {
+                (Some(label), false) => {
+                    let bh = 26.0 * s;
+                    let bw = (label.chars().count() as f64 * 7.0 + 28.0) * s;
+                    let by = ay + art - bh;
+                    let hov = self.hover_hit == Some(Hit::OpenPlayer(i));
+                    b.label.set_size(12.0 * s);
+                    b.label.set(label);
+                    unsafe { if (b.bg.cornerRadius() - bh / 2.0).abs() > 0.1 { b.bg.setCornerRadius(bh / 2.0); } }
+                    place(&b.bg, bx, by, bw, bh, H, a * if hov { 1.0 } else { 0.75 });
+                    place(&b.label.v, bx, by + (bh - 16.0 * s) / 2.0, bw, 16.0 * s, H, a);
+                    if a > 0.5 { self.hits.push((rect(bx, by, bw, bh), Hit::OpenPlayer(i))); }
+                    bx += bw + 8.0 * s;
+                }
+                _ => { place(&b.bg, 0.0, 0.0, 1.0, 1.0, H, 0.0); place(&b.label.v, 0.0, 0.0, 1.0, 1.0, H, 0.0); }
+            }
+        }
+        let tl = 34.0 * s;
         let dur = st.duration;
         let pos = (if st.playing { st.position + (now_unix() - st.position_at) } else { st.position }).clamp(0.0, dur.max(0.0));
         let frac = if dur > 0.0 { pos / dur } else { 0.0 };
@@ -1728,26 +1856,15 @@ impl Island {
         self.music.t_rem.set(&if dur > 0.0 { format!("-{}", mmss(dur - pos)) } else { String::new() });
         let show_p = has && dur > 0.0;
         let pa = if show_p { a } else { 0.0 };
-        let tx = cx + tl + 4.0 * s;
-        let tw = cw - 2.0 * (tl + 4.0 * s);
-        let th = 4.0 * s;
-        place(&self.music.t_el.v, cx, py - 7.0 * s, tl, 14.0 * s, H, pa * 0.75);
-        place(&self.music.t_rem.v, cx + cw - tl, py - 7.0 * s, tl, 14.0 * s, H, pa * 0.75);
-        place(&self.music.track, tx, py - th / 2.0, tw, th, H, pa);
-        place(&self.music.fill, tx, py - th / 2.0, (tw * frac).max(th), th, H, pa);
-        if show_p && a > 0.5 { self.hits.push((rect(tx, py - 8.0 * s, tw, 16.0 * s), Hit::Seek)); }
-
-        // which player, as a little badge on the art
-        let sb = 18.0 * s;
-        let (src_bundle, src_key) = match st.source {
-            media::Source::Spotify => (Some("com.spotify.client"), 2), media::Source::Music => (Some("com.apple.Music"), 1), media::Source::None => (None, 0),
-        };
-        if self.cache[4] != src_key {
-            self.cache[4] = src_key;
-            let img = src_bundle.and_then(|b| self.icon_for_bundle(b));
-            unsafe { self.music.src.setImage(img.as_deref()); }
-        }
-        place(&self.music.src, el + m + art - sb + 5.0 * s, ay + art - sb + 5.0 * s, sb, sb, H, if src_bundle.is_some() { a } else { 0.0 });
+        let th = if self.hover_hit == Some(Hit::Seek) { 6.0 * s } else { 4.0 * s };
+        let bar_x = cx + tl + 6.0 * s;
+        let bar_w = right - cx - 2.0 * (tl + 6.0 * s);
+        place(&self.music.t_el.v, cx, row_c - 7.0 * s, tl, 14.0 * s, H, pa * 0.75);
+        place(&self.music.t_rem.v, right - tl, row_c - 7.0 * s, tl, 14.0 * s, H, pa * 0.75);
+        unsafe { for b in [&self.music.track, &self.music.fill] { if (b.cornerRadius() - th / 2.0).abs() > 0.1 { b.setCornerRadius(th / 2.0); } } }
+        place(&self.music.track, bar_x, row_c - th / 2.0, bar_w, th, H, pa);
+        place(&self.music.fill, bar_x, row_c - th / 2.0, (bar_w * frac).max(th), th, H, pa);
+        if show_p && a > 0.5 { self.hits.push((rect(bar_x, row_c - 9.0 * s, bar_w, 18.0 * s), Hit::Seek)); }
     }
 
     /// Returns true if it used the shared empty/permission views.
@@ -1991,7 +2108,7 @@ impl Island {
     /// One soft highlight behind whatever button or row the pointer is over.
     fn layout_hover(&self, H: f64) {
         let hh = self.hover_hit.or_else(|| if self.tab.is_custom() { self.sel.map(Hit::CRow) } else { None });
-        let target = hh.filter(|h| !matches!(h, Hit::Field | Hit::Seek | Hit::Tab(_) | Hit::Gear | Hit::Action | Hit::CBtn(_) | Hit::Art | Hit::Badge))
+        let target = hh.filter(|h| !matches!(h, Hit::Field | Hit::Seek | Hit::Tab(_) | Hit::Gear | Hit::Action | Hit::CBtn(_) | Hit::Art | Hit::Badge | Hit::PlayPause | Hit::OpenPlayer(_)))
             .and_then(|h| self.hits.iter().find(|(_, x)| *x == h).map(|(r, _)| *r));
         match target {
             Some(r) if self.vis_open > 0.9 => {
@@ -2174,6 +2291,15 @@ impl Island {
                     let f = ((lx - r.origin.x) / r.size.width).clamp(0.0, 1.0);
                     let d = self.media.state().duration;
                     if d > 0.0 { self.media.command(media::Cmd::Seek(f * d)); }
+                }
+            }
+            Some(Hit::Shuffle) => self.media.command(media::Cmd::Shuffle),
+            Some(Hit::Repeat) => self.media.command(media::Cmd::Repeat),
+            Some(Hit::OpenPlayer(i)) => {
+                if let Some(&(_, b)) = self.players.get(i) {
+                    let b = b.to_string();
+                    std::thread::spawn(move || { let _ = std::process::Command::new("/usr/bin/open").args(["-b", &b]).status(); });
+                    self.close_panel();
                 }
             }
             Some(Hit::Art) => { if self.media.state().source != media::Source::None { self.media.open_player(); self.close_panel(); } }
@@ -2420,12 +2546,19 @@ fn main() {
 
     // now playing
     let music_v = MusicViews {
+        glow: { let g = rounded_image(mtm, 22.0); g },
+        art_bg: pill(mtm, &white(0.08), 14.0),
+        shuffle: symbol_view(mtm, "shuffle", &white(0.5)),
+        repeat: symbol_view(mtm, "repeat", &white(0.5)),
+        play_bg: pill(mtm, &wht, 18.0),
+        eq: (0..4).map(|_| { let b = bar_view(mtm); set_layer_color(&b, &wht); b }).collect(),
+        open_btns: (0..2).map(|_| { let b = ActionBtn { bg: pill(mtm, &white(0.16), 14.0), label: Label::new(mtm, 12.0, semibold, &wht) }; b.label.align(NSTextAlignment::Center); b }).collect(),
         art: rounded_image(mtm, 12.0),
         art_empty: symbol_view(mtm, "music.note", &grey),
         title: Label::new(mtm, 14.0, semibold, &wht),
         artist: Label::new(mtm, 12.0, regular, &grey),
         prev: symbol_view(mtm, "backward.fill", &wht),
-        play: symbol_view(mtm, "play.fill", &wht),
+        play: symbol_view(mtm, "play.fill", &NSColor::blackColor()),
         next: symbol_view(mtm, "forward.fill", &wht),
         track: pill(mtm, &white(0.18), 2.0),
         fill: pill(mtm, &white(0.85), 2.0),
@@ -2508,6 +2641,9 @@ fn main() {
         let mut views: Vec<&NSView> = vec![&tab_sel, &hover_box, &gear, &ring_v, &custom_icon];
         for (_, v) in &tabs { views.push(v); }
         views.extend([&*ask_v.icon as &NSView, &ask_v.field, &ask_v.cam, &ask_v.mic, &ask_v.sendb, &ask_v.hint.v]);
+        views.extend([&*music_v.glow as &NSView, &music_v.art_bg, &music_v.shuffle, &music_v.repeat, &music_v.play_bg]);
+        for b in &music_v.eq { views.push(b); }
+        for b in &music_v.open_btns { views.push(&b.bg); views.push(&b.label.v); }
         views.extend([&*music_v.art as &NSView, &music_v.art_empty, &music_v.title.v, &music_v.artist.v, &music_v.prev, &music_v.play,
             &music_v.next, &music_v.track, &music_v.fill, &music_v.t_el.v, &music_v.t_rem.v, &music_v.src]);
         for r in &notif_rows { views.extend([&*r.icon as &NSView, &r.head.v, &r.when.v, &r.title.v, &r.body.v]); }
@@ -2543,6 +2679,8 @@ fn main() {
         tab: first_tab, tab_in: 1.0, tab_x: Spring { x: 0.0, v: 0.0 }, tabs, tab_sel, hover_box, gear, ring: ring_v, enabled: Vec::new(),
         ask: ask_v, music: music_v, notif_rows, cal_rows, empty, empty_sub, action, compact: compact_v, banner_v,
         icon_cache: HashMap::new(), art_version: 0, art_img: None, bars_on: false,
+        music_tint: (1.0, 1.0, 1.0), music_key: -1, mbars_on: false,
+        players: [("Open Music", "com.apple.Music"), ("Open Spotify", "com.spotify.client")].into_iter().filter(|p| has_app(p.1)).collect(),
         open: false, pinned: false, want_focus: false, focus_since: None, history: load_history(), hist_pos: None, hover_in: None, hover_out: None,
         key_code: key_code.clone(), prev_app: None, preview_until: None, screen_override: None,
         send_target: AppId::Claude, pending_shot: None, shot_rx: None, job: None, sent_at: None, notice: None,

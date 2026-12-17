@@ -39,10 +39,14 @@ pub struct NowPlaying {
     /// PNG/JPEG on disk; bump of `art_version` means reload it.
     pub art_path: Option<String>,
     pub art_version: u64,
+    /// Shuffle on, repeat 0 off / 1 all / 2 one. Valid once `modes_known` (read on track change and on toggle).
+    pub shuffle: bool,
+    pub repeat: u8,
+    pub modes_known: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
-pub enum Cmd { PlayPause, Next, Previous, Seek(f64) }
+pub enum Cmd { PlayPause, Next, Previous, Seek(f64), Shuffle, Repeat }
 
 const MUSIC_ID: &str = "com.apple.Music";
 const SPOTIFY_ID: &str = "com.spotify.client";
@@ -68,12 +72,13 @@ pub struct Media {
     rx: Option<Receiver<NowPlaying>>,
     /// (is_workspace_center, token)
     observers: Vec<(bool, Token)>,
+    modes_at: Option<Instant>,
 }
 
 impl Media {
     /// Main thread. Event-driven: no polling while nothing plays. Nothing runs until `set_enabled(true)`.
     pub fn new(waker: Waker) -> Media {
-        Media { waker, enabled: false, state: NowPlaying::default(), dirty: false, tx: None, rx: None, observers: Vec::new() }
+        Media { waker, enabled: false, state: NowPlaying::default(), dirty: false, tx: None, rx: None, observers: Vec::new(), modes_at: None }
     }
 
     /// Drain background results; true if `state()` changed.
@@ -108,9 +113,26 @@ impl Media {
                 self.state.position_at = now;
                 self.dirty = true;
             }
+            Cmd::Shuffle => { self.state.shuffle = !self.state.shuffle; self.dirty = true; }
+            Cmd::Repeat => {
+                // Spotify only has on/off; Music cycles off -> all -> one
+                self.state.repeat = match (src, self.state.repeat) { (Source::Spotify, 0) => 1, (Source::Spotify, _) => 0, (_, r) => (r + 1) % 3 };
+                self.dirty = true;
+            }
             _ => {}
         }
         if let Some(tx) = &self.tx { let _ = tx.send(Work::Cmd(c, src)); }
+    }
+
+    /// The Now Playing tab was opened: reread shuffle/repeat (they can change inside the player),
+    /// at most every 30 s. One short osascript, only if the player is running.
+    pub fn refresh_modes(&mut self) {
+        let src = self.state.source;
+        if src == Source::None { return; }
+        let now = Instant::now();
+        if self.modes_at.map(|t| now.duration_since(t) < Duration::from_secs(30)).unwrap_or(false) { return; }
+        self.modes_at = Some(now);
+        if let Some(tx) = &self.tx { let _ = tx.send(Work::Modes(src)); }
     }
 
     /// Bring the player app forward.
@@ -241,6 +263,7 @@ fn parse_info(n: &NSNotification) -> Info {
 enum Work {
     Info(Source, Info),
     Cmd(Cmd, Source),
+    Modes(Source),
     Quit(Source),
     Initial,
     Stop,
@@ -248,6 +271,9 @@ enum Work {
 
 #[derive(Default, Clone)]
 struct Src {
+    shuffle: bool,
+    repeat: u8,
+    modes_known: bool,
     playing: bool,
     /// has a track and isn't stopped
     active: bool,
@@ -306,6 +332,7 @@ impl Worker {
                 w.emit();
             }
             Work::Cmd(c, s) => w.handle_cmd(c, s),
+            Work::Modes(s) => { w.read_modes(s); w.emit(); }
         }
         false
     }
@@ -350,6 +377,7 @@ impl Worker {
             playing, active: true, title: info.title, artist: info.artist, album: info.album,
             duration: info.duration, position: pos, position_at: now, key: key.clone(),
             art: if changed { None } else { prev.art.clone() }, art_gen: prev.art_gen, seq,
+            shuffle: prev.shuffle, repeat: prev.repeat, modes_known: prev.modes_known,
         };
         // Same artwork source for the same track: if the art was lost (fetch failed), don't retry per notification.
         self.srcs.insert(idx(s), src);
@@ -362,8 +390,15 @@ impl Worker {
                     cur.art_gen += 1;
                 }
             }
+            self.read_modes(s);
             self.emit();
         }
+    }
+
+    fn read_modes(&mut self, s: Source) {
+        if !running(s) { return; }
+        let Some((sh, rp)) = query_modes(s) else { return };
+        if let Some(cur) = self.srcs.get_mut(&idx(s)) { cur.shuffle = sh; cur.repeat = rp; cur.modes_known = true; }
     }
 
     fn handle_cmd(&mut self, c: Cmd, s: Source) {
@@ -375,6 +410,10 @@ impl Worker {
             Cmd::Next => format!("tell application id \"{app}\" to next track"),
             Cmd::Previous => format!("tell application id \"{app}\" to previous track"),
             Cmd::Seek(p) => format!("tell application id \"{app}\" to set player position to {:.2}", p.max(0.0)),
+            Cmd::Shuffle if s == Source::Spotify => format!("tell application id \"{app}\" to set shuffling to not shuffling"),
+            Cmd::Shuffle => format!("tell application id \"{app}\" to set shuffle enabled to not shuffle enabled"),
+            Cmd::Repeat if s == Source::Spotify => format!("tell application id \"{app}\" to set repeating to not repeating"),
+            Cmd::Repeat => format!("tell application id \"{app}\"\nif song repeat is off then\nset song repeat to all\nelse if song repeat is all then\nset song repeat to one\nelse\nset song repeat to off\nend if\nend tell"),
         };
         match c {
             Cmd::PlayPause => if let Some(src) = self.srcs.get_mut(&idx(s)) {
@@ -386,6 +425,9 @@ impl Worker {
             _ => {}
         }
         run_osa(&script);
+        // Music reports the old value for a moment after a change: read back after it settles,
+        // or the readback would undo the (correct) optimistic flip in the UI
+        if matches!(c, Cmd::Shuffle | Cmd::Repeat) { std::thread::sleep(Duration::from_millis(500)); self.read_modes(s); }
         self.emit();
     }
 
@@ -412,6 +454,7 @@ impl Worker {
                     source: s, playing: src.playing, title: src.title.clone(), artist: src.artist.clone(),
                     album: src.album.clone(), duration: src.duration, position: src.position,
                     position_at: src.position_at, art_path: src.art.clone(), art_version: self.art_ver,
+                    shuffle: src.shuffle, repeat: src.repeat, modes_known: src.modes_known,
                 }
             }
         };
@@ -495,6 +538,20 @@ fn initial_query(s: Source) -> Option<Info> {
         pos: parse_f(parts[5]),
         track_id: String::new(),
     })
+}
+
+/// (shuffle, repeat 0 off / 1 all / 2 one). Spotify's repeat is on/off (-> all).
+fn query_modes(s: Source) -> Option<(bool, u8)> {
+    let app = bundle_of(s)?;
+    let script = if s == Source::Spotify {
+        format!("tell application id \"{app}\" to return (shuffling as text) & \",\" & (repeating as text)")
+    } else {
+        format!("tell application id \"{app}\" to return (shuffle enabled as text) & \",\" & (song repeat as text)")
+    };
+    let out = run_osa(&script)?;
+    let (a, b) = out.split_once(',')?;
+    let rp = match b.trim() { "all" | "true" => 1, "one" => 2, _ => 0 };
+    Some((a.trim() == "true", rp))
 }
 
 /// Writes the current track's artwork to disk and returns its path. Only called on track change.
