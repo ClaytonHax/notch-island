@@ -335,6 +335,7 @@ pub static CURATED: &[Entry] = &[
     e!("Simulator", "com.apple.iphonesimulator", "", Dev, NO, 0x8E8E93),
     e!("Instruments", "com.apple.dt.Instruments", "", Dev, NO, 0xFF9F0A),
     e!("Terminal", "com.apple.Terminal", "", Dev, NO, 0x8E8E93),
+    e!("ARTEX", "", "http://localhost:8787", Dev, NO, 0x6B34DB),
     e!("Visual Studio Code", "com.microsoft.VSCode", "https://code.visualstudio.com", Dev, NO, 0x2F80ED),
     e!("Zed", "dev.zed.Zed", "https://zed.dev", Dev, NO, 0x2F9BFF),
     e!("Sublime Text", "com.sublimetext.4", "https://www.sublimetext.com", Dev, NO, 0xFF9800),

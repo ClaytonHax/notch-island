@@ -416,7 +416,7 @@ struct UiRow { title: String, sub: String, detail: String, icon: RowIcon, act: R
 impl UiRow {
     fn note(t: &str) -> UiRow { UiRow { title: t.to_string(), sub: String::new(), detail: String::new(), icon: RowIcon::Symbol("info.circle".into()), act: RowAct::Note } }
 }
-enum BtnAct { Pack(String), Open, Press(Vec<String>) }
+enum BtnAct { Pack(String), Open, Press(Vec<String>), Shell(String, String) }
 /// Everything a custom app's panel shows, rebuilt only when its inputs change.
 struct CustomView { field: FieldMode, placeholder: String, status: String, rows: Vec<UiRow>, buttons: Vec<(String, BtnAct)> }
 type CustomSig = (AppId, u64, String, u64, bool);
@@ -624,19 +624,31 @@ struct Island {
 impl Island {
     fn s(&self) -> f64 { self.settings.expanded_scale }
     fn wing(&self) -> f64 { self.nh + 8.0 }
-    fn pw(&self) -> f64 { self.settings.layout.base_width() * self.s() }
+    /// Open island width. With tabs forced left of the notch it widens until they all fit there
+    /// (both sides equally, the island stays centred on the notch), up to the screen width.
+    fn pw(&self) -> f64 {
+        let w = self.settings.layout.base_width() * self.s();
+        if self.settings.layout.tabs != settings::LayoutPrefs::TABS_LEFT || self.enabled.len() < 2 { return w; }
+        let ear = self.enabled.len() as f64 * 30.0 * self.s() + 18.0 * self.s() + 10.0;
+        w.max(self.nw + 2.0 * ear).min(self.screen.size.width - 16.0)
+    }
     /// Rows notifications / events show (standard 3), and app lists (standard 4).
     fn list_rows(&self) -> usize { self.settings.layout.rows(3) }
     fn app_rows(&self) -> usize { self.settings.layout.rows(packs::MAX_ROWS) }
     fn tab_step(&self) -> f64 {
         let full = 30.0 * self.s();
-        if self.tabs_in_ear() { full } else { full.min((self.pw() - 36.0 * self.s()) / self.enabled.len().max(1) as f64) }
+        // the room they have: one ear (shrinks only if the screen itself is too narrow) or the whole row
+        let room = if self.tabs_in_ear() { self.ear_room() } else { self.pw() - 36.0 * self.s() };
+        full.min(room / self.enabled.len().max(1) as f64)
     }
-    /// Tabs sit in the "ear" left of the notch when they fit; otherwise in a row below it.
+    /// Width tabs can use in the "ear" left of the notch.
+    fn ear_room(&self) -> f64 { (self.pw() - self.nw) / 2.0 - 18.0 * self.s() - 10.0 }
+    /// Tabs sit in the left ear when asked to, or (automatic) when they fit; otherwise in a row below it.
     fn tabs_in_ear(&self) -> bool {
-        if self.settings.layout.tabs != 0 { return false; }
-        let ear = (self.pw() - self.nw) / 2.0 - 18.0 * self.s() - 10.0;
-        self.enabled.len() as f64 * 30.0 * self.s() <= ear
+        match self.settings.layout.tabs {
+            0 => self.enabled.len() as f64 * 30.0 * self.s() <= self.ear_room(),
+            t => t == settings::LayoutPrefs::TABS_LEFT,
+        }
     }
     fn show_tabs(&self) -> bool { self.enabled.len() > 1 && self.settings.layout.tabs != 2 }
     fn content_top(&self) -> f64 {
@@ -962,6 +974,8 @@ impl Island {
             BtnAct::Pack(a) => self.pk.run(tab, a, "", &packs::Fields::new(), false),
             BtnAct::Open => apps::open_app(tab),
             BtnAct::Press(p) => self.pk.press(tab, p.clone()),
+            // stays open so you can see how it went
+            BtnAct::Shell(label, run) => { self.pk.run_command(tab.key(), label, run); return; }
         }
         self.prev_app = None;
         self.close_panel();
@@ -1031,6 +1045,7 @@ impl Island {
             };
             if let Some(t) = text.filter(|t| !t.trim().is_empty()) { status = t; }
         }
+        if let Some(t) = self.pk.command_status(key) { status = t.to_string(); }
         if !notes.is_empty() { status.push_str(&format!(" · {} notification{}", notes.len(), if notes.len() == 1 { "" } else { "s" })); }
 
         // rows
@@ -1083,7 +1098,8 @@ impl Island {
         // buttons
         let mut buttons: Vec<(String, BtnAct)> = Vec::new();
         let open_label = if running || tab.bundle().is_none() || !self.custom_installed { "Open" } else { "Launch" };
-        match man.as_ref().filter(|m| !m.buttons.is_empty()) {
+        let own = self.settings.commands_for(key);
+        match man.as_ref().filter(|m| !m.buttons.is_empty() && own.is_empty()) {
             Some(m) => {
                 for b in m.buttons.iter().take(3) { buttons.push((b.label.clone(), BtnAct::Pack(b.action.clone()))); }
                 let has_open = m.buttons.iter().any(|b| matches!(m.actions.get(&b.action), Some(packs::ActionSpec::Open)));
@@ -1093,6 +1109,11 @@ impl Island {
                 if let Some(p) = &g.new_item { buttons.push(("New".into(), BtnAct::Press(p.clone()))); }
                 buttons.push((open_label.into(), BtnAct::Open));
             }
+        }
+        // your own commands replace the pack's / generic pills; "Open" stays if there is room
+        if !own.is_empty() {
+            buttons = own.into_iter().map(|(l, r)| (l.clone(), BtnAct::Shell(l, r))).collect();
+            if buttons.len() < 3 { buttons.push((open_label.into(), BtnAct::Open)); }
         }
         CustomView { field, placeholder, status, rows, buttons }
     }
@@ -1374,14 +1395,17 @@ impl Island {
         {
             let (zw, zh, _) = self.size_of(if self.open { Layout::Open } else { self.layout });
             let z = self.frame_at(zw, zh);
-            let pad = if self.open { HOVER_PAD } else { 2.0 };
-            let over = mouse.x >= z.origin.x - pad && mouse.x <= z.origin.x + z.size.width + pad
-                && mouse.y >= z.origin.y - pad && mouse.y <= z.origin.y + z.size.height + 1.0;
+            // Settings → Layout → Open / Close sensitivity; drop-downs keep a fixed margin
+            let (pad_x, pad_y) = if self.open { let p = self.settings.layout.leave_pad(); (p, p) }
+                else if matches!(self.layout, Layout::Idle | Layout::Compact(_)) { self.settings.layout.hover_pad(zw, zh) }
+                else { (2.0, 2.0) };
+            let over = mouse.x >= z.origin.x - pad_x && mouse.x <= z.origin.x + z.size.width + pad_x
+                && mouse.y >= z.origin.y - pad_y && mouse.y <= z.origin.y + z.size.height + 1.0;
             if over {
                 self.hover_out = None;
                 let since = *self.hover_in.get_or_insert(now);
                 if !self.open {
-                    let left = 0.13 - since.elapsed().as_secs_f64();
+                    let left = self.settings.layout.hover_delays().0 - since.elapsed().as_secs_f64();
                     if left <= 0.0 { self.peek(); } else { soon(left); }
                 }
             } else {
@@ -1390,7 +1414,7 @@ impl Island {
                 if self.open && !self.pinned && self.tab_field() && self.sticky() && !self.field_text().trim().is_empty() { self.pinned = true; }
                 if self.open && !self.pinned {
                     let since = *self.hover_out.get_or_insert(now);
-                    let left = 0.22 - since.elapsed().as_secs_f64();
+                    let left = self.settings.layout.hover_delays().1 - since.elapsed().as_secs_f64();
                     if left <= 0.0 { self.close_panel(); } else { soon(left); }
                 }
             }
@@ -1424,8 +1448,8 @@ impl Island {
         {
             let (zw, zh, _) = self.size_of(self.layout);
             let z = self.frame_at(zw.max(self.w.x), zh.max(self.h.x));
-            // must cover the hover test's padding (12 pt while open), or leaving slowly never wakes us to close
-            let pad = HOVER_PAD + 2.0;
+            // must cover the hover test's padding (Close sensitivity while open), or leaving slowly never wakes us to close
+            let pad = HOVER_PAD.max(self.settings.layout.leave_pad()) + 2.0;
             self.pacer.set_zone(rect(z.origin.x - pad, z.origin.y - pad, z.size.width + 2.0 * pad, z.size.height + pad));
             self.pacer.set_zone_click_outside(self.open);
         }
@@ -1434,17 +1458,19 @@ impl Island {
         // fold-away (content fades first, then the shape tucks in) is only for actually closing; an open
         // panel that gets smaller (size slider, shorter tab) resizes right away, content and shape together
         let closing = th < self.h.x - 0.5 && self.layout != Layout::Open;
+        // Settings → Layout → Animation speed: scales time for the shape springs and content fades
+        let adt = (dt * self.settings.layout.speed_k()).min(0.06);
         if closing {
             // content fades first (see vis_open below), then the shape tucks back with a soft bounce
             if self.vis_open <= 0.35 && self.vis_banner <= 0.35 && self.vis_prompt <= 0.35 {
-                self.w.step(tw, dt, 0.36, 0.74);
-                self.h.step(th, dt, 0.34, 0.80);
-                self.r.step(tr, dt, 0.34, 0.95);
+                self.w.step(tw, adt, 0.36, 0.74);
+                self.h.step(th, adt, 0.34, 0.80);
+                self.r.step(tr, adt, 0.34, 0.95);
             }
         } else {
-            self.w.step(tw, dt, 0.42, 0.84);
-            self.h.step(th, dt, 0.40, 0.88);
-            self.r.step(tr, dt, 0.42, 1.0);
+            self.w.step(tw, adt, 0.42, 0.84);
+            self.h.step(th, adt, 0.40, 0.88);
+            self.r.step(tr, adt, 0.42, 1.0);
         }
         self.bump.step(0.0, dt, 0.22, 0.7);
         let W = px((self.w.x + self.bump.x * 8.0).max(10.0));
@@ -1470,16 +1496,16 @@ impl Island {
             }
         }
 
-        let fast = 1.0 - (-dt * 26.0).exp();
-        let k_open = if self.layout == Layout::Open { 1.0 - (-dt * 16.0).exp() } else { fast };
-        let k_ban = if self.layout == Layout::Banner { 1.0 - (-dt * 14.0).exp() } else { fast };
+        let fast = 1.0 - (-adt * 26.0).exp();
+        let k_open = if self.layout == Layout::Open { 1.0 - (-adt * 16.0).exp() } else { fast };
+        let k_ban = if self.layout == Layout::Banner { 1.0 - (-adt * 14.0).exp() } else { fast };
         approach(&mut self.vis_open, (self.layout == Layout::Open) as i32 as f64, k_open);
         approach(&mut self.vis_compact, matches!(self.layout, Layout::Compact(_)) as i32 as f64, fast);
         // drop-downs wait for the open panel's content to fade first, so the two never overlap
         let clear = self.vis_open < 0.12;
         approach(&mut self.vis_banner, (self.layout == Layout::Banner && clear) as i32 as f64, k_ban);
         approach(&mut self.tab_in, 1.0, 1.0 - (-dt * 18.0).exp());
-        let k_pr = if self.layout == Layout::Prompt { 1.0 - (-dt * 14.0).exp() } else { fast };
+        let k_pr = if self.layout == Layout::Prompt { 1.0 - (-adt * 14.0).exp() } else { fast };
         approach(&mut self.vis_prompt, (self.layout == Layout::Prompt && clear) as i32 as f64, k_pr);
 
         self.hits.clear();
@@ -2414,7 +2440,9 @@ impl Island {
             || new.haptics != old.haptics || new.login != old.login || apps_changed
             || new.music_live != old.music_live || new.notif_banners != old.notif_banners || new.sticky != old.sticky
             || new.layout != old.layout;
-        let layout_changed = new.expanded_scale != old.expanded_scale || new.layout != old.layout;
+        // (the sensitivities are left out: previewing it open would get in the way of trying it)
+        let layout_changed = new.expanded_scale != old.expanded_scale
+            || new.layout != settings::LayoutPrefs { hover: new.layout.hover, leave: new.layout.leave, ..old.layout };
         let only_size = changed && new.expanded_scale != old.expanded_scale && new.layout == old.layout && { let mut a = new.clone(); a.expanded_scale = old.expanded_scale; a.apps == old.apps && a.auto_send == old.auto_send && a.smart_screen == old.smart_screen && a.haptics == old.haptics && a.login == old.login && a.music_live == old.music_live && a.notif_banners == old.notif_banners };
         self.settings = new;
         // the size slider fires continuously while dragging: save once it settles

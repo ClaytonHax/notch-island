@@ -42,6 +42,8 @@ pub enum Ev {
     /// The cached index changed.
     Index,
     Notice(String),
+    /// One of your own tab commands finished.
+    Ran { key: String, status: String },
 }
 
 static EVENTS: Mutex<Vec<Ev>> = Mutex::new(Vec::new());
@@ -365,6 +367,14 @@ fn run_cmd(mut cmd: Command, timeout: Duration) -> Result<String, String> {
     let out = String::from_utf8_lossy(&t1.join().unwrap_or_default()).to_string();
     let err = String::from_utf8_lossy(&t2.join().unwrap_or_default()).to_string();
     if status.success() { Ok(out) } else { Err(match first_line(&err) { e if e.is_empty() => "Script failed".into(), e => e }) }
+}
+
+fn shell_to_log(run: &str, log: &Path) -> std::io::Result<bool> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let out = std::fs::OpenOptions::new().create(true).write(true).truncate(true).mode(0o600).open(log)?;
+    let path = format!("/opt/homebrew/bin:/usr/local/bin:{}", std::env::var("PATH").unwrap_or_else(|_| "/usr/bin:/bin:/usr/sbin:/sbin".into()));
+    Ok(Command::new("/bin/zsh").args(["-lc", run]).env("PATH", path).stdin(Stdio::null())
+        .stdout(out.try_clone()?).stderr(out).status()?.success())
 }
 
 fn script_cmd(dir: &Path, kind: ScriptKind, file: &str, args: &[String]) -> Command {
@@ -766,13 +776,15 @@ pub struct Packs {
     present: HashSet<String>,
     synced: HashSet<String>,
     notice: Option<String>,
+    /// Your own tab commands: key -> (status line, still running).
+    ran: HashMap<String, (String, bool)>,
 }
 
 impl Packs {
     pub fn new(waker: Waker) -> Packs {
         let _ = WAKER.set(waker);
         load_cached_index();
-        Packs { manifests: HashMap::new(), panels: HashMap::new(), gen: 1, tried: HashMap::new(), present: HashSet::new(), synced: HashSet::new(), notice: None }
+        Packs { manifests: HashMap::new(), panels: HashMap::new(), gen: 1, tried: HashMap::new(), present: HashSet::new(), synced: HashSet::new(), notice: None, ran: HashMap::new() }
     }
 
     /// The custom apps that are in the island now (all of them, on or off) and the ones that are on.
@@ -822,10 +834,33 @@ impl Packs {
                 Ev::Installed { key } => { self.manifests.remove(&key); self.tried.remove(&key); }
                 Ev::Index => {}
                 Ev::Notice(n) => self.notice = Some(n),
+                Ev::Ran { key, status } => { self.ran.insert(key, (status, false)); }
             }
         }
         self.gen += 1;
         true
+    }
+
+    pub fn command_status(&self, key: &str) -> Option<&str> { self.ran.get(key).map(|r| r.0.as_str()) }
+
+    /// Runs one of your own tab commands as your terminal would. Ignored while one is still running
+    /// for the same app. No timeout: starting a VM or containers can take a while.
+    pub fn run_command(&mut self, key: &str, label: &str, run: &str) {
+        if self.ran.get(key).map(|r| r.1).unwrap_or(false) { return; }
+        self.ran.insert(key.to_string(), (format!("{label}…"), true));
+        self.gen += 1;
+        let (key, label, run) = (key.to_string(), label.to_string(), run.to_string());
+        std::thread::Builder::new().name("tab-command".into()).spawn(move || {
+            let log = crate::settings::support_dir().join("command.log");
+            let status = match shell_to_log(&run, &log) {
+                // the output can hold secrets (setup tokens), so it is only kept when something failed
+                Ok(true) => { let _ = std::fs::remove_file(&log); format!("{label}: done") }
+                Ok(false) => { let out = std::fs::read(&log).unwrap_or_default(); let out = String::from_utf8_lossy(&out);
+                               format!("{label} failed: {}", first_line(out.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or(""))) }
+                Err(e) => format!("{label} failed: {e}"),
+            };
+            emit(Ev::Ran { key, status });
+        }).ok();
     }
 
     pub fn take_notice(&mut self) -> Option<String> { self.notice.take() }

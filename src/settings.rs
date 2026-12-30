@@ -48,6 +48,9 @@ pub struct Settings {
     pub sticky: Vec<AppId>,
     /// Layout: panel width, tab placement, list length, corner shape.
     pub layout: LayoutPrefs,
+    /// Your own buttons on an app's tab, set by hand in settings.json (kept as written):
+    /// {"web:artex": [{"label": "Start ARTEX", "run": "artex"}]}
+    pub commands: Value,
 }
 
 /// How the open island is laid out (Settings → Layout).
@@ -61,18 +64,44 @@ pub struct LayoutPrefs {
     pub rows: u8,
     /// 0 round, 1 soft, 2 square.
     pub corners: u8,
+    /// Reaction delays and open / close animation: 0 slow, 1 standard, 2 fast, 3 very fast.
+    pub speed: u8,
+    /// How far into the notch the pointer must go to open it: 0 just near it, 1 at its edge,
+    /// 2 halfway in, 3 at the very top of the screen.
+    pub hover: u8,
+    /// How far the pointer must move off the open island to close it: 0 barely, 1 a little,
+    /// 2 further, 3 far.
+    pub leave: u8,
 }
 
-impl Default for LayoutPrefs { fn default() -> Self { LayoutPrefs { width: 1, tabs: 0, rows: 0, corners: 0 } } }
+impl Default for LayoutPrefs { fn default() -> Self { LayoutPrefs { width: 1, tabs: 0, rows: 0, corners: 0, speed: 1, hover: 1, leave: 1 } } }
 
 impl LayoutPrefs {
     pub const WIDTHS: [(&'static str, f64); 4] = [("Narrow", 420.0), ("Regular", 500.0), ("Wide", 580.0), ("Extra wide", 680.0)];
-    pub const TABS: [&'static str; 3] = ["Automatic", "Below the notch", "Hidden (Tab or ⌘1–9)"];
+    pub const TABS: [&'static str; 4] = ["Automatic", "Below the notch", "Hidden (Tab or ⌘1–9)", "Left of the notch"];
+    /// Index in `TABS` (appended last so saved settings keep their meaning).
+    pub const TABS_LEFT: u8 = 3;
     pub const ROWS: [(&'static str, u8); 4] = [("Short · 2 rows", 2), ("Standard", 0), ("Long · 5 rows", 5), ("Extra long · 6 rows", 6)];
     pub const CORNERS: [(&'static str, f64); 3] = [("Round", 1.0), ("Soft", 0.6), ("Square", 0.3)];
+    pub const SPEEDS: [(&'static str, f64); 4] = [("Slow", 0.6), ("Standard", 1.0), ("Fast", 1.5), ("Very fast", 2.2)];
+    pub const HOVERS: [&'static str; 4] = ["High · just near it", "Standard · at the edge", "Low · halfway in", "Very low · top edge"];
+    pub const LEAVES: [(&'static str, f64); 4] = [("High · just off it", 2.0), ("Standard", 12.0), ("Low · further away", 45.0), ("Very low · far away", 100.0)];
     pub const MAX_ROWS: usize = 6;
     pub fn base_width(&self) -> f64 { Self::WIDTHS[(self.width as usize).min(3)].1 }
     pub fn corner_k(&self) -> f64 { Self::CORNERS[(self.corners as usize).min(2)].1 }
+    /// How much faster than standard the island opens and closes.
+    pub fn speed_k(&self) -> f64 { Self::SPEEDS[(self.speed as usize).min(3)].1 }
+    /// Hover area of the closed notch, as (extra width per side, extra height below) for a notch
+    /// of this size. Negative values mean the pointer has to go further in.
+    pub fn hover_pad(&self, w: f64, h: f64) -> (f64, f64) {
+        match self.hover { 0 => (12.0, 12.0), 2 => (-0.10 * w, -0.5 * h), 3 => (-0.15 * w, 4.0 - h), _ => (2.0, 2.0) }
+    }
+    /// Seconds the pointer must rest on the notch before it opens, and stay away before it closes.
+    pub fn hover_delays(&self) -> (f64, f64) {
+        match self.speed { 0 => (0.22, 0.40), 2 => (0.06, 0.10), 3 => (0.0, 0.03), _ => (0.13, 0.22) }
+    }
+    /// Margin around the open island (points) the pointer can stray into without closing it.
+    pub fn leave_pad(&self) -> f64 { Self::LEAVES[(self.leave as usize).min(3)].1 }
     /// Rows a list shows, given its standard length.
     pub fn rows(&self, standard: usize) -> usize { if self.rows == 0 { standard } else { (self.rows as usize).clamp(2, Self::MAX_ROWS) } }
 }
@@ -98,7 +127,7 @@ impl Default for Settings {
         Settings { expanded_scale: DEFAULT_SCALE, model: "sonnet".into(), smart_screen: true, haptics: true, login: false,
                    last_five: -1.0, last_week: -1.0, auto_send: true,
                    apps: default_apps(), last_app: "claude".into(), music_live: true, notif_banners: true,
-                   sticky: default_sticky(), layout: LayoutPrefs::default() }
+                   sticky: default_sticky(), layout: LayoutPrefs::default(), commands: Value::Null }
     }
 }
 
@@ -119,9 +148,10 @@ impl Settings {
                 s.auto_send = b("auto_send", true);
                 s.music_live = b("music_live", true);
                 s.notif_banners = b("notif_banners", true);
+                s.commands = v["commands"].clone();
                 let l = &v["layout"];
                 let u = |k: &str, d: u8, max: u8| l[k].as_u64().map(|x| (x as u8).min(max)).unwrap_or(d);
-                s.layout = LayoutPrefs { width: u("width", 1, 3), tabs: u("tabs", 0, 2), rows: u("rows", 0, 6), corners: u("corners", 0, 2) };
+                s.layout = LayoutPrefs { width: u("width", 1, 3), tabs: u("tabs", 0, 3), rows: u("rows", 0, 6), corners: u("corners", 0, 2), speed: u("speed", 1, 3), hover: u("hover", 1, 3), leave: u("leave", 1, 3) };
                 if s.layout.rows == 1 { s.layout.rows = 2; }
                 if let Some(arr) = v["sticky"].as_array() {
                     s.sticky = arr.iter().filter_map(|k| AppId::from_key(k.as_str()?)).collect();
@@ -143,6 +173,11 @@ impl Settings {
             }
         }
         s
+    }
+
+    /// The (label, shell command) buttons for an app, at most 3.
+    pub fn commands_for(&self, key: &str) -> Vec<(String, String)> {
+        self.commands[key].as_array().map(|a| a.iter().filter_map(|c| Some((c["label"].as_str()?.to_string(), c["run"].as_str()?.to_string()))).take(3).collect()).unwrap_or_default()
     }
 
     pub fn close_mode(&self, a: AppId) -> CloseMode {
@@ -172,7 +207,8 @@ impl Settings {
             "haptics": self.haptics, "login": self.login, "last_five": self.last_five, "last_week": self.last_week, "auto_send": self.auto_send,
             "music_live": self.music_live, "notif_banners": self.notif_banners, "last_app": self.last_app,
             "sticky": self.sticky.iter().map(|a| a.key()).collect::<Vec<_>>(),
-            "layout": {"width": self.layout.width, "tabs": self.layout.tabs, "rows": self.layout.rows, "corners": self.layout.corners},
+            "commands": self.commands,
+            "layout": {"width": self.layout.width, "tabs": self.layout.tabs, "rows": self.layout.rows, "corners": self.layout.corners, "speed": self.layout.speed, "hover": self.layout.hover, "leave": self.layout.leave},
             "apps": self.apps.iter().map(|(a, on)| json!({"id": a.key(), "on": on})).collect::<Vec<_>>(),
         });
         let _ = std::fs::write(support_dir().join("settings.json"), serde_json::to_string_pretty(&v).unwrap());
@@ -316,8 +352,8 @@ pub struct SettingsWindow {
     window: Retained<NSWindow>,
     size: Retained<NSSlider>,
     size_val: Retained<NSTextField>,
-    /// Layout pop-ups: width, tabs, rows, corners.
-    layout_pops: [Retained<NSPopUpButton>; 4],
+    /// Layout pop-ups: width, tabs, rows, corners, speed, hover, leave.
+    layout_pops: [Retained<NSPopUpButton>; 7],
     rows: Vec<AppRow>,
     /// Slot order of the app rows.
     order: std::cell::RefCell<Vec<AppId>>,
@@ -368,7 +404,7 @@ impl SettingsWindow {
         let closing: Vec<AppId> = s.apps.iter().filter(|a| a.1).map(|a| a.0).collect();
         let close_label_y = apps_y + apps_h + 40.0; let close_y = close_label_y + 20.0; let close_h = ROW * closing.len() as f64;
         let live_label_y = if closing.is_empty() { close_label_y } else { close_y + close_h + 40.0 }; let live_y = live_label_y + 20.0; let live_h = ROW * 2.0;
-        let lay_label_y = live_y + live_h + 20.0; let lay_y = lay_label_y + 20.0; let lay_h = SLIDER_ROW + ROW * 5.0;
+        let lay_label_y = live_y + live_h + 20.0; let lay_y = lay_label_y + 20.0; let lay_h = SLIDER_ROW + ROW * 8.0;
         let ask_label_y = lay_y + lay_h + 48.0; let ask_y = ask_label_y + 20.0; let ask_h = ROW * 4.0;
         let upd_label_y = ask_y + ask_h + 48.0; let upd_y = upd_label_y + 20.0; let upd_h = ROW;
         let dh = upd_y + upd_h + 28.0;
@@ -504,11 +540,11 @@ impl SettingsWindow {
             checks.push(("notif_banners", opt_row(&lcv, live_h, 1, "Notification banners", "New notifications drop down from the notch", s.notif_banners)));
             doc.addSubview(&live);
 
-            // ---- layout card: size slider on top, then four pop-ups ----
+            // ---- layout card: size slider on top, then seven pop-ups ----
             doc.addSubview(&section("Layout", lay_label_y));
             let lay = card(mtm, lay_y, lay_h, dh);
             let ycv = lay.contentView().unwrap();
-            for i in 0..5 { ycv.addSubview(&hairline(mtm, 16.0, ROW * (i as f64 + 1.0), CW - 32.0)); }
+            for i in 0..8 { ycv.addSubview(&hairline(mtm, 16.0, ROW * (i as f64 + 1.0), CW - 32.0)); }
             let sy = lay_h - SLIDER_ROW;
             ycv.addSubview(&label(mtm, "Size", 13.0, false, false, r(16.0, sy + (SLIDER_ROW - 17.0) / 2.0, 90.0, 17.0)));
             let size = NSSlider::sliderWithValue_minValue_maxValue_target_action(s.expanded_scale, 0.7, 1.3, Some(t), act, mtm);
@@ -520,11 +556,14 @@ impl SettingsWindow {
             ycv.addSubview(&size_val);
             let lp = s.layout;
             let rows_sel = LayoutPrefs::ROWS.iter().position(|r| r.1 == lp.rows).unwrap_or(1);
-            let specs: [(&str, &str, Vec<&str>, usize); 4] = [
+            let specs: [(&str, &str, Vec<&str>, usize); 7] = [
                 ("Width", "How wide the open island is", LayoutPrefs::WIDTHS.iter().map(|w| w.0).collect(), lp.width as usize),
                 ("Tabs", "Where the app icons sit", LayoutPrefs::TABS.to_vec(), lp.tabs as usize),
                 ("List length", "Rows in notifications, calendar and app lists", LayoutPrefs::ROWS.iter().map(|r| r.0).collect(), rows_sel),
                 ("Corners", "Shape of the open island", LayoutPrefs::CORNERS.iter().map(|c| c.0).collect(), lp.corners as usize),
+                ("Animation speed", "How soon it reacts, and how fast it moves", LayoutPrefs::SPEEDS.iter().map(|c| c.0).collect(), lp.speed as usize),
+                ("Open sensitivity", "How far into the notch before it opens", LayoutPrefs::HOVERS.to_vec(), lp.hover as usize),
+                ("Close sensitivity", "How far away before it closes", LayoutPrefs::LEAVES.iter().map(|c| c.0).collect(), lp.leave as usize),
             ];
             let mut pops: Vec<Retained<NSPopUpButton>> = Vec::new();
             for (i, (title, sub, items, sel)) in specs.into_iter().enumerate() {
@@ -543,10 +582,10 @@ impl SettingsWindow {
                 ycv.addSubview(&pop);
                 pops.push(pop);
             }
-            let layout_pops: [Retained<NSPopUpButton>; 4] = pops.try_into().ok().unwrap();
+            let layout_pops: [Retained<NSPopUpButton>; 7] = pops.try_into().ok().unwrap();
             // last row: back to the standard layout (100%, regular width, automatic tabs, standard lists, round)
             ycv.addSubview(&label(mtm, "Restore defaults", 13.0, false, false, r(16.0, 26.0, 200.0, 17.0)));
-            ycv.addSubview(&label(mtm, "90% size, regular width, standard lists, round corners", 11.0, false, true, r(16.0, 9.0, 300.0, 15.0)));
+            ycv.addSubview(&label(mtm, "90% size, regular width, standard lists and hover, round corners", 11.0, false, true, r(16.0, 9.0, 300.0, 15.0)));
             ycv.addSubview(&small_button(mtm, t, "Restore Defaults", TAG_LAYOUT_RESET, r(CW - 16.0 - 124.0, (ROW - 22.0) / 2.0, 124.0, 22.0)));
             doc.addSubview(&lay);
             doc.addSubview(&label(mtm, "The island opens while you change these, so you can see them.", 11.0, false, true, r(M + 4.0, top(lay_y + lay_h + 8.0, 14.0), CW, 14.0)));
@@ -681,8 +720,8 @@ impl SettingsWindow {
             let mut s = old.clone();
             s.expanded_scale = (self.size.doubleValue() * 100.0).round() / 100.0;
             let sel = |i: usize| self.layout_pops[i].indexOfSelectedItem().max(0) as usize;
-            s.layout = LayoutPrefs { width: sel(0).min(3) as u8, tabs: sel(1).min(2) as u8,
-                rows: LayoutPrefs::ROWS[sel(2).min(3)].1, corners: sel(3).min(2) as u8 };
+            s.layout = LayoutPrefs { width: sel(0).min(3) as u8, tabs: sel(1).min(3) as u8,
+                rows: LayoutPrefs::ROWS[sel(2).min(3)].1, corners: sel(3).min(2) as u8, speed: sel(4).min(3) as u8, hover: sel(5).min(3) as u8, leave: sel(6).min(3) as u8 };
             s.apps = self.apps_state();
             for (k, b) in &self.checks {
                 let on = b.state() == 1;
@@ -718,6 +757,9 @@ impl SettingsWindow {
             self.layout_pops[1].selectItemAtIndex(l.tabs as isize);
             self.layout_pops[2].selectItemAtIndex(LayoutPrefs::ROWS.iter().position(|r| r.1 == l.rows).unwrap_or(1) as isize);
             self.layout_pops[3].selectItemAtIndex(l.corners as isize);
+            self.layout_pops[4].selectItemAtIndex(l.speed as isize);
+            self.layout_pops[5].selectItemAtIndex(l.hover as isize);
+            self.layout_pops[6].selectItemAtIndex(l.leave as isize);
         }
     }
 
