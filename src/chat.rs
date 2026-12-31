@@ -65,10 +65,8 @@ impl Runner {
         self.cancel();
         let gen = self.gen.fetch_add(1, Ordering::SeqCst) + 1;
         let tx = Tagged { tx: txg, gen };
-        let Some(bin) = claude_bin() else {
-            let _ = tx.send(ChatEv::Error("Couldn't find Claude Code. Install it from claude.com/claude-code and sign in.".into()));
-            return;
-        };
+        // No Claude Code on the machine: quietly do nothing — no nagging, no installing.
+        let Some(bin) = claude_bin() else { return };
         let mut prompt = message.trim().to_string();
         if prompt.is_empty() { prompt = "What's on my screen? Help me with it.".into(); }
         if let Some(p) = &image {

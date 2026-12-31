@@ -586,12 +586,16 @@ struct Island {
     /// While browsing history: (index shown, what was in the field before browsing).
     hist_pos: Option<(usize, String)>,
     hover_in: Option<Instant>,
+    /// Just sent: the pointer is still on the notch, so hovering must not reopen until it leaves.
+    hover_hold: bool,
     hover_out: Option<Instant>,
     key_code: Rc<Cell<u8>>,
     prev_app: Option<Retained<NSRunningApplication>>,
     /// Settings → Layout preview: the island is shown open (without taking focus) until then.
     preview_until: Option<Instant>,
     screen_override: Option<bool>,
+    /// Last camera click, to ignore the second half of a double click.
+    cam_at: Option<Instant>,
 
     send_target: AppId,
     pending_shot: Option<(Instant, String)>,
@@ -709,6 +713,10 @@ impl Island {
         if !self.tab.takes_images() { return false; }
         self.screen_override.unwrap_or_else(|| !self.settings.smart_screen || ask::wants_screen(&self.field_text()))
     }
+    /// What the camera shows: like `will_attach`, but dark while the box is empty (Return alone still sends the screen).
+    fn cam_lit(&self) -> bool {
+        self.will_attach() && (self.screen_override.is_some() || !self.settings.smart_screen || !self.field_text().trim().is_empty())
+    }
 
     fn icon_for_bundle(&mut self, bundle: &str) -> Option<Retained<NSImage>> {
         if let Some(i) = self.icon_cache.get(bundle) { return i.clone(); }
@@ -814,8 +822,12 @@ impl Island {
             .or(self.enabled.first().copied())
     }
 
+    /// A message is on its way to an app (screenshot, then scripted keys).
+    fn sending(&self) -> bool { self.job.is_some() || self.pending_shot.is_some() || self.shot_rx.is_some() }
+
     fn peek(&mut self) {
-        if self.open { return; }
+        // opening takes focus: mid-send it would catch the Return meant for the AI app
+        if self.open || self.sending() { return; }
         if let Some(t) = self.contextual_tab() { self.set_tab(t, false); }
         self.open = true;
         self.pinned = false;
@@ -827,7 +839,7 @@ impl Island {
         if self.tab == AppId::Calendar && self.cal.access() == calendar::Access::NotAsked { self.cal.request_access(); }
     }
 
-    fn open_panel(&mut self) { if !self.open { self.peek(); } self.pinned = self.sticky(); }
+    fn open_panel(&mut self) { if !self.open { self.peek(); } if !self.open { return; } self.pinned = self.sticky(); }
 
     /// Does a click keep the current app open (until Esc / a click elsewhere)?
     fn sticky(&self) -> bool { self.settings.close_mode(self.tab) == settings::CloseMode::ClickAway }
@@ -1124,6 +1136,9 @@ impl Island {
         let text = self.field_text();
         let attach = self.will_attach();
         if text.trim().is_empty() && !attach { return; }
+        if std::env::var_os("NI_DEBUG").is_some() { // why a screenshot was (not) attached; never the text itself
+            eprintln!("[send] {} attach={attach} override={:?} smart={} wants={} chars={}", now_unix() as u64, self.screen_override, self.settings.smart_screen, ask::wants_screen(&text), text.chars().count());
+        }
         self.remember(&text);
         self.hist_pos = None;
         unsafe { self.ask.field.setStringValue(&ns("")); }
@@ -1132,6 +1147,7 @@ impl Island {
         set_app_icon(&self.compact.icon, self.tab);
         self.prev_app = None; // we're about to switch to the AI app anyway
         self.close_panel();
+        self.hover_hold = true;
         if attach {
             // ScreenCaptureKit leaves the island out of the picture; a permission prompt
             // belongs to us and stays up until answered, so we wait for it (up to 2 min).
@@ -1404,12 +1420,13 @@ impl Island {
             if over {
                 self.hover_out = None;
                 let since = *self.hover_in.get_or_insert(now);
-                if !self.open {
+                if !self.open && !self.hover_hold && !self.sending() {
                     let left = self.settings.layout.hover_delays().0 - since.elapsed().as_secs_f64();
                     if left <= 0.0 { self.peek(); } else { soon(left); }
                 }
             } else {
                 self.hover_in = None;
+                self.hover_hold = false;
                 // typing counts as a click for apps that stay open after one (the draft is in history anyway)
                 if self.open && !self.pinned && self.tab_field() && self.sticky() && !self.field_text().trim().is_empty() { self.pinned = true; }
                 if self.open && !self.pinned {
@@ -1651,8 +1668,8 @@ impl Island {
             }
         }
         place(&self.ask.field, fx, top + (hh - 22.0 * s) / 2.0, fw.max(60.0), 22.0 * s, H, a);
-        let attach = self.will_attach();
-        let ready = !self.field_text().trim().is_empty() || attach;
+        let attach = self.cam_lit();
+        let ready = !self.field_text().trim().is_empty() || self.will_attach();
         let accent = srgb(tab.accent());
         if self.cache[0] != attach as i8 {
             self.cache[0] = attach as i8;
@@ -1673,7 +1690,7 @@ impl Island {
         let hint = match &self.notice {
             Some((n, _)) => n.clone(),
             None => {
-                let mut h = if tab.takes_images() { format!("{}  ·  {}", if attach { "Screen attached" } else { "Text only" }, ask::send_target_hint(tab)) } else { ask::send_target_hint(tab).to_string() };
+                let mut h = if tab.takes_images() { format!("{}  ·  {}", if attach { "Screen attached" } else if self.will_attach() { "Empty: sends your screen" } else { "Text only" }, ask::send_target_hint(tab)) } else { ask::send_target_hint(tab).to_string() };
                 if tab == AppId::Claude && self.five >= 0.0 {
                     h.push_str(&format!("  ·  5-hour {:.0}%", self.five * 100.0));
                     if self.week >= 0.0 { h.push_str(&format!(" · week {:.0}%", self.week * 100.0)); }
@@ -2298,7 +2315,14 @@ impl Island {
         match hit {
             Some(Hit::Tab(t)) => { if t != self.tab { self.set_tab(t, true); self.tap(); } }
             Some(Hit::Gear) => { self.close_panel(); self.open_settings(); }
-            Some(Hit::Cam) => { let cur = self.will_attach(); self.screen_override = Some(!cur); self.want_focus = true; }
+            Some(Hit::Cam) => {
+                // toggle what the user sees, once: a double click must not switch it straight back
+                if self.cam_at.map(|t| t.elapsed() > Duration::from_millis(350)).unwrap_or(true) {
+                    self.screen_override = Some(!self.cam_lit());
+                    self.cam_at = Some(Instant::now());
+                }
+                self.want_focus = true;
+            }
             Some(Hit::Mic) => unsafe {
                 let _ = self.panel.makeFirstResponder(Some(&self.ask.field));
                 NSApplication::sharedApplication(self.mtm).sendAction_to_from(sel!(startDictation:), None, None);
@@ -2709,8 +2733,8 @@ fn main() {
         icon_cache: HashMap::new(), art_version: 0, art_img: None, bars_on: false,
         music_tint: (1.0, 1.0, 1.0), music_key: -1, mbars_on: false,
         players: [("Open Music", "com.apple.Music"), ("Open Spotify", "com.spotify.client")].into_iter().filter(|p| has_app(p.1)).collect(),
-        open: false, pinned: false, want_focus: false, focus_since: None, history: load_history(), hist_pos: None, hover_in: None, hover_out: None,
-        key_code: key_code.clone(), prev_app: None, preview_until: None, screen_override: None,
+        open: false, pinned: false, want_focus: false, focus_since: None, history: load_history(), hist_pos: None, hover_in: None, hover_hold: false, hover_out: None,
+        key_code: key_code.clone(), prev_app: None, preview_until: None, screen_override: None, cam_at: None,
         send_target: AppId::Claude, pending_shot: None, shot_rx: None, job: None, sent_at: None, notice: None,
         banner: None, cal_live: None,
         updater: updater::Updater::new(pacer_h.waker()), upd: upd_v, vis_prompt: 0.0, prompt_at: None, prompt_tucked: false, save_at: None,

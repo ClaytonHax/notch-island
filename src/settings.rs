@@ -349,7 +349,7 @@ fn app_status(id: AppId) -> &'static str {
 }
 
 pub struct SettingsWindow {
-    window: Retained<NSWindow>,
+    window: Retained<NSPanel>,
     size: Retained<NSSlider>,
     size_val: Retained<NSTextField>,
     /// Layout pop-ups: width, tabs, rows, corners, speed, hover, leave.
@@ -367,6 +367,9 @@ pub struct SettingsWindow {
 }
 
 impl SettingsWindow {
+    /// The underlying window (for ordering it on screen).
+    pub fn window(&self) -> &NSWindow { &self.window }
+
     /// Rebuilds the contents in place (same window, same scroll position), e.g. after apps were
     /// switched on/off so the Closing card only lists the enabled ones.
     pub fn rebuild(&mut self, mtm: MainThreadMarker, target: &ActionTarget, s: &Settings) {
@@ -409,10 +412,13 @@ impl SettingsWindow {
         let upd_label_y = ask_y + ask_h + 48.0; let upd_y = upd_label_y + 20.0; let upd_h = ROW;
         let dh = upd_y + upd_h + 28.0;
         unsafe {
-            let window = NSWindow::initWithContentRect_styleMask_backing_defer(
-                NSWindow::alloc(mtm), r(0.0, 0.0, W, H),
-                NSWindowStyleMask::Titled | NSWindowStyleMask::Closable | NSWindowStyleMask::Miniaturizable | NSWindowStyleMask::FullSizeContentView,
-                NSBackingStoreType::Buffered, false);
+            // Nonactivating panel: interacting with the island (which activates the app) never
+            // raises or orders this window; it only comes forward when clicked directly.
+            let window = unsafe { Retained::cast::<NSPanel>(NSPanel::initWithContentRect_styleMask_backing_defer(
+                NSPanel::alloc(mtm), r(0.0, 0.0, W, H),
+                NSWindowStyleMask::Titled | NSWindowStyleMask::Closable | NSWindowStyleMask::Miniaturizable
+                    | NSWindowStyleMask::Resizable | NSWindowStyleMask::FullSizeContentView | NSWindowStyleMask::NonactivatingPanel,
+                NSBackingStoreType::Buffered, false)) };
             window.setTitle(&ns("Dynamic Island"));
             window.setTitlebarAppearsTransparent(true);
             window.setTitleVisibility(NSWindowTitleVisibility::Hidden);
@@ -684,6 +690,9 @@ impl SettingsWindow {
     }
 
     pub fn is_visible(&self) -> bool { unsafe { self.window.isVisible() } }
+
+    /// True when the settings window is the key (focused) window — i.e. the user clicked it.
+    pub fn is_key(&self) -> bool { unsafe { self.window.isKeyWindow() } }
 
     fn apps_state(&self) -> Vec<(AppId, bool)> {
         let order = self.order.borrow();

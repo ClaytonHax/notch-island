@@ -18,6 +18,8 @@ use crate::pacer::Waker;
 
 const API: &str = "https://api.github.com/repos/ClaytonHax/notch-island/releases/latest";
 const BUNDLE_ID: &str = "com.clayton.dynamicisland";
+/// Local signing identity made by `scripts/make_signing_cert.sh` (only on machines that build from source).
+const DEV_IDENTITY: &str = "Dynamic Island Dev";
 const FIRST_CHECK: Duration = Duration::from_secs(10);
 const EVERY: Duration = Duration::from_secs(6 * 3600);
 
@@ -335,6 +337,14 @@ fn install_inner(app: &Path, tmp: &Path, url: &str, size: u64, progress: &impl F
         return Err("The update failed its signature check.".into());
     }
     run("/usr/bin/xattr", &["-dr", "com.apple.quarantine", &new_app.to_string_lossy()]);
+    // Releases are ad-hoc signed, and macOS ties permissions to the signature. On a Mac that has the local
+    // signing identity, re-sign so Accessibility / Screen Recording survive the update. Best effort.
+    if run("/usr/bin/security", &["find-certificate", "-c", DEV_IDENTITY]) {
+        run("/usr/bin/codesign", &["--force", "--deep", "--sign", DEV_IDENTITY, "--identifier", BUNDLE_ID, &new_app.to_string_lossy()]);
+        if !run("/usr/bin/codesign", &["--verify", "--deep", &new_app.to_string_lossy()]) {
+            return Err("Couldn't sign the update.".into());
+        }
+    }
 
     // 3. swap the bundle: stage beside the old one (same volume), rename old -> backup, new -> place
     let parent = app.parent().ok_or("Couldn't find the install folder.")?;

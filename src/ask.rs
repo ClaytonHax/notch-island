@@ -40,20 +40,46 @@ impl KeyPanel {
 // ---------------------------------------------------------------------------
 
 pub fn wants_screen(text: &str) -> bool {
-    let t = text.to_lowercase();
+    let t = text.to_lowercase().replace('\u{2019}', "'");
     if t.trim().is_empty() { return true; } // empty message = "look at this"
     let words: Vec<&str> = t.split(|c: char| !c.is_alphanumeric() && c != '\'').filter(|w| !w.is_empty()).collect();
-    const WORDS: [&str; 34] = [
-        "this", "these", "here", "screen", "see", "look", "error", "errors", "explain", "fix", "solve", "answer",
-        "page", "window", "tab", "chart", "graph", "diagram", "image", "picture", "photo", "screenshot",
-        "translate", "summarise", "summarize", "summary", "highlighted", "selected", "above", "below",
-        "debug", "bug", "wrong", "review",
-    ];
-    const PHRASES: [&str; 10] = [
-        "what's on", "whats on", "what is on", "what am i", "help me with", "how do i do", "what does it",
-        "is this", "check my", "on my screen",
-    ];
-    words.iter().any(|w| WORDS.contains(w)) || PHRASES.iter().any(|p| t.contains(p))
+    // clearly about the screen, wherever they appear
+    const SCREEN: [&str; 3] = ["screen", "screenshot", "highlighted"];
+    const PHRASES: [&str; 6] = ["what am i looking at", "do you see", "can you see", "look at my", "selected text", "help me with it"];
+    // "this" / "these" / "here" point at the screen, unless they're about time ("this week")
+    const POINTERS: [&str; 3] = ["this", "these", "here"];
+    const TIMES: [&str; 13] = ["week", "weekend", "month", "year", "morning", "afternoon", "evening", "time", "summer", "winter", "spring", "autumn", "days"];
+    // things on a screen: only when pointed at ("the error", "my window"), not "a chart of..."
+    const THINGS: [&str; 14] = ["error", "errors", "page", "window", "tab", "chart", "graph", "diagram", "image", "picture", "photo", "bug", "popup", "dialog"];
+    const DETS: [&str; 4] = ["the", "my", "that", "those"];
+    // bare commands: "explain", "fix error". With a subject of their own ("explain gravity to me") they don't need it
+    const VERBS: [&str; 10] = ["explain", "fix", "solve", "answer", "translate", "summarise", "summarize", "debug", "review", "look"];
+    words.iter().any(|w| SCREEN.contains(w))
+        || PHRASES.iter().any(|p| t.contains(p))
+        || words.iter().enumerate().any(|(i, w)| POINTERS.contains(w) && !words.get(i + 1).map(|n| TIMES.contains(n)).unwrap_or(false))
+        || words.windows(2).any(|w| DETS.contains(&w[0]) && THINGS.contains(&w[1]))
+        || (VERBS.contains(&words.first().copied().unwrap_or("")) && (words.len() == 1 || (words.len() == 2 && (words[1] == "it" || THINGS.contains(&words[1])))))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::wants_screen;
+
+    #[test]
+    fn plain_questions_send_no_screenshot() {
+        for t in ["hi", "whats 1+1", "Island test 1: reply with OK", "explain gravity to me", "translate hello to french",
+                  "what's happening this week", "answer in one word: capital of France", "see you later", "draw a chart of rainfall", "what is wrong with communism"] {
+            assert!(!wants_screen(t), "{t}");
+        }
+    }
+
+    #[test]
+    fn screen_questions_send_one() {
+        for t in ["", "where is this", "what's on my screen", "what app is on my screen? one line", "explain", "fix it", "what's the error",
+                  "explain this", "what do these mean", "summarize the page", "what am i looking at"] {
+            assert!(wants_screen(t), "{t}");
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -380,6 +406,8 @@ pub struct SendJob {
     saved_clip: Option<String>,
     clip_saved: bool,
     ax: bool,
+    /// Since when the target hasn't been in front (while keys are due).
+    lost: Option<Instant>,
     pub notice: Option<String>,
 }
 
@@ -389,12 +417,21 @@ impl SendJob {
     pub fn new(target: AppId, text: String, shot: Option<String>, auto_send: bool) -> SendJob {
         SendJob { target, text: text.trim().to_string(), shot, auto_send, step: Step::Open, at: Instant::now(),
                   plan: None, queue: VecDeque::new(), saved_clip: None, clip_saved: false,
-                  ax: accessibility(false), notice: None }
+                  ax: accessibility(false), lost: None, notice: None }
     }
 
     pub fn done(&self) -> bool { matches!(self.step, Step::Done) }
     /// When `advance()` next has work to do (None once done). Lets the pacer sleep between steps.
     pub fn next_at(&self) -> Option<Instant> { (!self.done()).then_some(self.at) }
+
+    /// Is the app we're scripting still the one receiving keys?
+    fn target_in_front(&self) -> bool {
+        let front = frontmost_bundle();
+        match self.plan.as_ref().and_then(|p| p.wait.as_ref()) {
+            Some(Wait::Bundle(b)) => front == *b || (*b == SABINE && front == "org.python.python"),
+            _ => front != OWN_BUNDLE, // Siri's panel and browsers: just never type into the island itself
+        }
+    }
 
     fn save_clip(&mut self) {
         if !self.clip_saved { self.saved_clip = clipboard_text(); self.clip_saved = true; }
@@ -465,6 +502,16 @@ impl SendJob {
                 } else { self.at = now + Duration::from_millis(80); }
             }
             Step::Run => {
+                // Keys go to whatever has focus, so only press them with the target in front.
+                if self.queue.front().map(|a| a.0 != Act::Restore).unwrap_or(false) && !self.target_in_front() {
+                    let since = *self.lost.get_or_insert(now);
+                    if now.duration_since(since) > Duration::from_secs(5) {
+                        self.notice = Some(format!("{} lost focus, so your message wasn't sent. Press Enter there to send it.", name(self.target)));
+                        self.finish();
+                    } else { self.at = now + Duration::from_millis(80); }
+                    return;
+                }
+                if self.lost.take().is_some() { self.at = now + Duration::from_millis(250); return; } // just back: let its text box take focus
                 let Some((act, pause)) = self.queue.pop_front() else { self.finish(); return };
                 match act {
                     Act::NewChat => press(KEY_N, true),
